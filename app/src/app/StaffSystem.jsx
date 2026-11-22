@@ -988,12 +988,22 @@ import { buildDatePicker } from '../ui/datePicker';
                 setDismissedReturnIds(prev => [...prev, period.id]);
             };
 
+            // الدورة لا تشمل الجمعة والسبت ولا العطلة الرسمية (طلب أسامة 2026-11-22، يعدّل قرار 2026-10-24 للدورة وحدها):
+            // اليوم داخلها يأخذ موقف العطلة نفسه، للصباحي والمناوب. بقية الفترات (الإجازات والإيفاد...) تشملها كما كانت.
+            const courseDayOffStatus = (period, dateStr) => {
+                if (!period || period.type !== 'في دورة' || !dateStr) return null;
+                if (officialHolidays.includes(dateStr)) return 'عطلة رسمية';
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const day = new Date(y, m - 1, d).getDay();
+                return (day === 5 || day === 6) ? 'استراحة نهاية الأسبوع' : null;
+            };
+
             // الحصول على الموقف الطبيعي الافتراضي للمنتسب بدون أي تعديلات (الحضور/الدوام الأصلي)
             const getEmployeeDefaultNaturalStatus = (empRaw, dateStr) => {
                 const emp = employeeOn(empRaw, dateStr);
                 const activePeriod = getActivePeriod(emp, dateStr);
                 if (activePeriod) {
-                    return activePeriod.type;
+                    return courseDayOffStatus(activePeriod, dateStr) || activePeriod.type;
                 }
                 const isOfficialHoliday = officialHolidays.includes(dateStr);
                 if (emp.workType === 'صباحي') {
@@ -1084,7 +1094,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 }
                 const activePeriod = getActivePeriod(emp, dateStr);
                 if (activePeriod) {
-                    return activePeriod.type;
+                    return courseDayOffStatus(activePeriod, dateStr) || activePeriod.type;
                 }
 
                 // 2. فحص العطل الرسمية المحددة بالنظام
