@@ -373,14 +373,15 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     </div>
                                     <div className="col-span-1 md:col-span-3">
                                         <label className="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer">
-                                            <input type="checkbox" checked={!!editingEmployee.caregiverEarlyLeaveFrom}
-                                                onChange={(e) => updateEditField('caregiverEarlyLeaveFrom', e.target.checked ? localDateStr() : '')}
+                                            <input type="checkbox" checked={typeof editingEmployee.caregiverEarlyLeaveFrom === 'string'}
+                                                onChange={(e) => updateEditField('caregiverEarlyLeaveFrom', e.target.checked ? localDateStr() : undefined)}
                                                 className="w-4 h-4" />
                                             ♿ إذن خروج مبكر يومي (رعاية ذوي الاحتياجات الخاصة)
                                         </label>
-                                        {editingEmployee.caregiverEarlyLeaveFrom && (
+                                        {/* العلامة وحدها تلغي الإذن: مسح التاريخ أثناء كتابة غيره لا يُخفي الحقل (التاريخ الفارغ = لا إذن) */}
+                                        {typeof editingEmployee.caregiverEarlyLeaveFrom === 'string' && (
                                             <div className="mt-2 max-w-xs">
-                                                <label className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من</label>
+                                                <label htmlFor="edit-caregiverEarlyLeaveFrom" className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من</label>
                                                 <input id="edit-caregiverEarlyLeaveFrom"
                                                     ref={el => { if (el) buildDatePicker('edit-caregiverEarlyLeaveFrom'); }}
                                                     type="text"
