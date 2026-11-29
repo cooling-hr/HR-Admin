@@ -115,6 +115,8 @@ export const LONG_ABSENCE_TYPES: string[] = PERIOD_TYPES.filter(t => !NOT_LONG_A
 // التقييم بالشهر (المواصفة 2026-11-29): أيام الإجازة الطويلة = أيام الشهر التقويمية التي تغطيها فترة طويلة؛
 // أيام الحضور = أيام الدوام الرسمي (isWorkDay) غير المغطاة بها. إجازة بلا حضور ← يُحذف؛ إجازة مع حضور ← يُؤشَّر.
 export const evaluationMonthInfo = (emp: Employee | null | undefined, monthStr: string, isWorkDay: (dateStr: string) => boolean): { excluded: boolean; marked: boolean; leaveDays: number; types: string[] } => {
+    // شهر فارغ أو تالف (زر المسح في المنتقي) لا يُحسب، فلا يعود المحذوفون بلا تأشير
+    if (!/^\d{4}-\d{2}$/.test(monthStr || '')) return { excluded: false, marked: false, leaveDays: 0, types: [] };
     let leaveDays = 0;
     let presentDays = 0;
     const types: string[] = [];

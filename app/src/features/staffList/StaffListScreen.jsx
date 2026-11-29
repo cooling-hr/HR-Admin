@@ -75,7 +75,9 @@ export const StaffListScreen = ({ ctx }) => {
                         <input
                             type="month"
                             value={evalMonth}
-                            onChange={(e) => setEvalMonth(e.target.value)}
+                            onChange={(e) => { if (e.target.value) setEvalMonth(e.target.value); }}
+                            required
+                            aria-label="شهر التقييم"
                             className="border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none"
                         />
                         <span className="text-[11px] text-amber-800 font-bold">
