@@ -151,7 +151,9 @@ export const PreviewModal = ({ ctx }) => {
                                                         ) : key === 'ت' ? (
                                                             <span className="font-bold text-gray-700">{value}</span>
                                                         ) : (
+                                                            // الملاحظات: الحقل يتسع لنصه (العرض الافتراضي ~20 حرفاً كان يقصّ «إجازة ذوي الاحتياجات الخاصة»)
                                                             <input type="text" value={value || ''}
+                                                                size={key === 'الملاحظات' ? Math.max(20, String(value || '').length + 2) : undefined}
                                                                 onChange={(e) => updateCell(idx, key, e.target.value)}
                                                                 className="editable-cell" />
                                                         )}
