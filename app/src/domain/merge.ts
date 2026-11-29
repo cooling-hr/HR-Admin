@@ -44,6 +44,7 @@ export const FIELD_NAMES_AR: Record<string, string> = {
     globalPriorityRank: 'أولوية الترتيب العامة',
     unitPriorityRank: 'أولوية الترتيب ضمن الوحدة',
     safetyRosterExempt: 'استثناء من قائمة معدات السلامة',
+    caregiverEarlyLeaveFrom: 'إذن الخروج المبكر اليومي (اعتباراً من)',
     // حقل منظَّم (مصفوفة نقاط) يُعالَج في analyzeMerge معالجة خاصة لا كنصّ
     workHistory: 'سجل طبيعة العمل'
 };

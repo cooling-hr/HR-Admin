@@ -19,6 +19,12 @@ export const dailyStatusNote = (status: string, timing?: string | null, overtime
     return '';
 };
 
+// إذن الخروج المبكر اليومي (2026-11-29): الصباحي الذي يعيل ذويه المرضى يظهر في كشف الموقف اليومي
+// بموقف «دوام صباحي» وهذه الملاحظة، اعتباراً من تاريخ الإذن (YYYY-MM-DD تُقارن معجمياً).
+export const CAREGIVER_EARLY_LEAVE_NOTE = 'إجازة ذوي الاحتياجات الخاصة';
+export const hasCaregiverEarlyLeaveOn = (emp: { caregiverEarlyLeaveFrom?: string } | null | undefined, date: string): boolean =>
+    !!emp?.caregiverEarlyLeaveFrom && date >= emp.caregiverEarlyLeaveFrom;
+
 // إضافي الصباحي في يوم دوام اعتيادي يُكتب في الكشف «دوام صباحي حضور فعلي» (بطلب المستخدم): حضر دوامه
 // كاملاً وزاد عليه، وساعات الزيادة في الملاحظات. في الجمعة والسبت والعطلة الرسمية يبقى «دوام إضافي».
 export const dailyReportStatusLabel = (status: string, workType?: string, isOffDay?: boolean): string =>

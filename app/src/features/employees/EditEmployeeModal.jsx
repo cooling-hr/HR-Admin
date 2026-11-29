@@ -1,5 +1,6 @@
 import React from 'react';
 import { CONTRACT_TITLES, isContractEmployee } from '../../domain/employees';
+import { localDateStr } from '../../core/dates';
 
 // نافذة إضافة/تعديل بيانات الموظف. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -369,6 +370,27 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                 className="w-4 h-4" />
                                             استثناء من قائمة معدات السلامة
                                         </label>
+                                    </div>
+                                    <div className="col-span-1 md:col-span-3">
+                                        <label className="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer">
+                                            <input type="checkbox" checked={!!editingEmployee.caregiverEarlyLeaveFrom}
+                                                onChange={(e) => updateEditField('caregiverEarlyLeaveFrom', e.target.checked ? localDateStr() : '')}
+                                                className="w-4 h-4" />
+                                            ♿ إذن خروج مبكر يومي (رعاية ذوي الاحتياجات الخاصة)
+                                        </label>
+                                        {editingEmployee.caregiverEarlyLeaveFrom && (
+                                            <div className="mt-2 max-w-xs">
+                                                <label className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من</label>
+                                                <input id="edit-caregiverEarlyLeaveFrom"
+                                                    ref={el => { if (el) buildDatePicker('edit-caregiverEarlyLeaveFrom'); }}
+                                                    type="text"
+                                                    placeholder="السنة-الشهر-اليوم (مثال: 2026-11-29)"
+                                                    value={editingEmployee.caregiverEarlyLeaveFrom || ''}
+                                                    onChange={(e) => updateEditField('caregiverEarlyLeaveFrom', e.target.value)}
+                                                    className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                            </div>
+                                        )}
+                                        <div className="text-xs text-gray-500 mt-1">يظهر في كشف الموقف اليومي بموقف دوام صباحي وملاحظة: إجازة ذوي الاحتياجات الخاصة</div>
                                     </div>
                                 </div>
                             </div>

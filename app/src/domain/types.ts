@@ -73,6 +73,7 @@ export interface Employee {
   // الأصغر يظهر أولاً. اختيارية: تبقى القائمة العادية لمن لا يحمل قيمة هنا.
   globalPriorityRank?: number;                  // أولوية عامة تسبق كل الوحدات (sortByJobNumber/sortByJobTitleHierarchy/ensureTopTwo)
   unitPriorityRank?: number;                    // أولوية ضمن وحدته فقط (sortByJobTitleHierarchy)
+  caregiverEarlyLeaveFrom?: string;             // إذن خروج مبكر يومي (يعيل ذويه المرضى) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
   safetyRosterExempt?: boolean;                 // استثناء إداري من قائمة تجهيزات السلامة (isInSafetyRoster)
   [key: string]: unknown;                       // بقية الحقول تُعلَن عند الحاجة
 }
