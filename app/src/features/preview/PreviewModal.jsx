@@ -3,7 +3,7 @@ import React from 'react';
 // نافذة معاينة الجداول وتصديرها. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const PreviewModal = ({ ctx }) => {
-    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth } = ctx;
+    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth } = ctx;
     return (
         <div className="preview-overlay">
             <div className="preview-container">
@@ -17,7 +17,7 @@ export const PreviewModal = ({ ctx }) => {
                               view === 'maa' ? `جدول الماء - ${waterMonth}` :
                               view === 'maaMorning' ? `ماء صباحي - ${waterMonth}` :
                               view === 'maaShift' ? `ماء مناوبين - ${waterMonth}` :
-                              view === 'evaluation' ? 'جدول التقييم' : 
+                              view === 'evaluation' ? `جدول التقييم - ${evalMonth}` : 
                               view === 'units' && selectedUnit ? `منتسبو ${selectedUnit.name}` :
                               view === 'dashboard' ? 'نتائج البحث والاستعلام' :
                               'الملاك الكامل')}

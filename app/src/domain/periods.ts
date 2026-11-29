@@ -1,4 +1,4 @@
-import { addMonthsClamped, localDateStr } from '../core/dates.js';
+import { addMonthsClamped, daysInMonth, localDateStr } from '../core/dates.js';
 import type { Employee, PeriodDraft, PeriodType, StatusPeriod } from './types.js';
 
 // ===== الفترات المؤرَّخة للحالات (Dated Status Periods) =====
@@ -111,6 +111,26 @@ export const statusButtonLabelWithIcon = (type: string): string => {
 // بحالتهم، فالإخفاء منه يبقى بـisLongOrMaternityLeave. الدورة والإيفاد والغياب وسحب اليد لا تستبعد.
 const NOT_LONG_ABSENCE: string[] = ['في دورة', 'إيفاد', 'إيفاد خارج العراق', 'غياب', 'سحب يد'];
 export const LONG_ABSENCE_TYPES: string[] = PERIOD_TYPES.filter(t => !NOT_LONG_ABSENCE.includes(t));
+
+// التقييم بالشهر (المواصفة 2026-11-29): أيام الإجازة الطويلة = أيام الشهر التقويمية التي تغطيها فترة طويلة؛
+// أيام الحضور = أيام الدوام الرسمي (isWorkDay) غير المغطاة بها. إجازة بلا حضور ← يُحذف؛ إجازة مع حضور ← يُؤشَّر.
+export const evaluationMonthInfo = (emp: Employee | null | undefined, monthStr: string, isWorkDay: (dateStr: string) => boolean): { excluded: boolean; marked: boolean; leaveDays: number; types: string[] } => {
+    let leaveDays = 0;
+    let presentDays = 0;
+    const types: string[] = [];
+    const total = daysInMonth(monthStr);
+    for (let d = 1; d <= total; d++) {
+        const dateStr = monthStr + '-' + String(d).padStart(2, '0');
+        const p = getActivePeriod(emp, dateStr);
+        if (p && LONG_ABSENCE_TYPES.includes(p.type)) {
+            leaveDays++;
+            if (!types.includes(p.type)) types.push(p.type);
+        } else if (isWorkDay(dateStr)) {
+            presentDays++;
+        }
+    }
+    return { excluded: leaveDays > 0 && presentDays === 0, marked: leaveDays > 0 && presentDays > 0, leaveDays, types };
+};
 
 export const periodsOf = (emp?: Employee | null): StatusPeriod[] => (emp && Array.isArray(emp.statusPeriods)) ? emp.statusPeriods : [];
 

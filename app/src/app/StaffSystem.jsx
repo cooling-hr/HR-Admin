@@ -8,7 +8,7 @@ import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, 
 import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd } from '../domain/workHistory';
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
 import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
-import { PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
+import { evaluationMonthInfo, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
 import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeArabicForSearch, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber, expandAbbrev } from '../core/arabic';
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
 import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
@@ -930,6 +930,7 @@ import { buildDatePicker } from '../ui/datePicker';
             }, [staff, officialHolidays]);
 
             const [waterMonth, setWaterMonth] = useState(() => localDateStr().slice(0, 7));
+            const [evalMonth, setEvalMonth] = useState(() => localDateStr().slice(0, 7));
 
             // أيام الدوام الفعلي لكل مجموعة (صباحي/ثلاثية/ثنائية) لكل شهر — رقم تشغيلي لا يُحسب
             // من البيانات (يختلف باختلاف نمط المناوبة)، يُدخله الإداري يدوياً عند تحضير الاستمارة.
@@ -1208,6 +1209,13 @@ import { buildDatePicker } from '../ui/datePicker';
                 (staff || []).forEach(s => { if (isExcludedFromWater(s, waterMonth)) set.add(s.id); });
                 return set;
             }, [staff, waterMonth, officialHolidays, dailyStatusOverrides]);
+
+            // التقييم لشهر evalMonth: لكل موظف { excluded, marked, leaveDays, types } (domain/periods.ts)
+            const evaluationInfo = React.useMemo(() => {
+                const map = new Map();
+                (staff || []).forEach(s => { map.set(s.id, evaluationMonthInfo(s, evalMonth, isWorkDay)); });
+                return map;
+            }, [staff, evalMonth, officialHolidays]);
 
 
             // أيام الدوام الفعلي مُحتسَبة تلقائياً من نفس منظومة "الموقف" ودورة المناوبة الموجودة
@@ -3001,8 +3009,8 @@ import { buildDatePicker } from '../ui/datePicker';
                 ).length,
                 evaluation: staffToday.filter(s => {
                     if (isContractEmployee(s)) return false;
-                    const p = getActivePeriod(s, localDateStr());
-                    return !(p && (LONG_ABSENCE_TYPES.includes(p.type)));
+                    const info = evaluationInfo.get(s.id);
+                    return !(info && info.excluded);
                 }).length,
                 active: staffToday.filter(s => s.status === 'نشط').length,
                 inCourse: staffToday.filter(s => s.status === 'في دورة').length,
@@ -3010,7 +3018,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 female: staffToday.filter(s => s.gender === 'أنثى').length,
                 safety: staffToday.filter(isInSafetyRoster).length,
                 missingData: staffToday.filter(s => getMissingFields(s).length > 0).length
-            }), [staffToday, waterMonth, excludedWaterIds]);
+            }), [staffToday, waterMonth, excludedWaterIds, evaluationInfo]);
 
             const filtered = useMemo(() => {
                 if (!search) return staffToday;
@@ -3130,12 +3138,11 @@ import { buildDatePicker } from '../ui/datePicker';
                 )).flatMap(g => g[1]);
             }
                 else if (view === 'evaluation') {
-                    // التقييم لحظة واحدة لا مدى شهري، فيُفحص تاريخ اليوم فقط
-                    const evalDate = localDateStr();
+                    // التقييم بالشهر المختار: يُحذف من غطّت إجازته الطويلة كل أيام دوامه، ومن حضر ولو يوماً يبقى (مؤشَّراً في العرض)
                     result = data.filter(s => {
                         if (isContractEmployee(s)) return false;
-                        const p = getActivePeriod(s, evalDate);
-                        return !(p && (LONG_ABSENCE_TYPES.includes(p.type)));
+                        const info = evaluationInfo.get(s.id);
+                        return !(info && info.excluded);
                     });
                     result = sortByJobNumber(result); // ترتيب حسب الأرقام الوظيفية
                 }
@@ -3173,7 +3180,7 @@ import { buildDatePicker } from '../ui/datePicker';
                     const nonContracts = result.filter(s => !isContractEmployee(s));
                     return [...nonContracts, ...contracts];
                 }
-            }, [staffToday, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter]);
+            }, [staffToday, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
 
             // أعداد خيارات فلتر السلامة من نفس القائمة التي يُصفّيها (بعد البحث، قبل الفلتر)
             const safetyGroupCounts = useMemo(() => {
@@ -4873,7 +4880,7 @@ import { buildDatePicker } from '../ui/datePicker';
                             // جدول تجهيزات السلامة - 6 أعمدة فقط
                             return {...base, 'الرقم الوظيفي': s.jobNumber, 'الأسم الثلاثي': threeName, 'العنوان الوظيفي': s.jobTitle, 'قياس البدله': s.uniformSize || '-', 'قياس حذاء السلامة': s.shoeSafetySize || '-'};
                         } else if (view === 'evaluation') {
-                            return {...base, 'الرقم الوظيفي': s.jobNumber, 'الاسم الكامل': threeName, 'العنوان الوظيفي': s.jobTitle, 'التقييم': ''};
+                            return {...base, 'الرقم الوظيفي': s.jobNumber, 'الاسم الكامل': threeName, 'العنوان الوظيفي': s.jobTitle, 'التقييم': '', 'ملاحظات': (() => { const info = evaluationInfo.get(s.id); return (info && info.marked) ? `⚠ ${info.types.map(statusButtonLabel).join('، ')}: ${info.leaveDays} يوماً` : ''; })()};
                         } else if (view === 'maaMorning') {
                             return {...base, 'الرقم الوظيفي': s.jobNumber, 'الاسم الكامل': threeName, 'العنوان الوظيفي': s.jobTitle, 'ملاحظات': ''};
 
@@ -5025,7 +5032,8 @@ import { buildDatePicker } from '../ui/datePicker';
                 else if (view === 'shift') ws['!cols'] = [{wch: 5.5}, {wch: 32}, {wch: 14.7}, {wch: 23}, {wch: 20}, {wch: 16.6}, {wch: 13.8}];
                 else if (view === 'safety') ws['!cols'] = [{wch: 5.8}, {wch: 14}, {wch: 30}, {wch: 22}, {wch: 14}, {wch: 18}];
                 else if (view === 'units') ws['!cols'] = [{wch: 5.8}, {wch: 35}, {wch: 14}, {wch: 22}, {wch: 22}, {wch: 12}];
-                else if (view === 'morning' || view === 'maa' || view === 'evaluation') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}];
+                else if (view === 'evaluation') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}, {wch: 30}];
+                else if (view === 'morning' || view === 'maa') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}];
                 else if (view === 'contract') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}];
                 else ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}, {wch: 25.8}, {wch: 40.8}, {wch: 20.8}, {wch: 12.8}, {wch: 12.8}, {wch: 12.8}, {wch: 15.8}, {wch: 15.8}, {wch: 20.8}, {wch: 12.8}, {wch: 20.8}, {wch: 10.8}, {wch: 25.8}, {wch: 15.8}, {wch: 15.8}, {wch: 12.8}, {wch: 25.8}];
                 
@@ -5222,7 +5230,9 @@ import { buildDatePicker } from '../ui/datePicker';
                             worksheet.columns = [{key: 'ت', width: 6}, {key: 'الاسم الكامل', width: 32}, {key: 'الرقم الوظيفي', width: 15}, {key: 'العنوان الوظيفي', width: 23}, {key: 'الوحدة', width: 20}, {key: 'نوع المناوبة', width: 17}, {key: 'مبررات التشغيل', width: 14}];
                         } else if (view === 'units') {
                             worksheet.columns = [{key: 'ت', width: 6}, {key: 'الاسم الكامل', width: 35}, {key: 'الرقم الوظيفي', width: 14}, {key: 'العنوان الوظيفي', width: 22}, {key: 'الموقع', width: 22}, {key: 'الحالة', width: 12}];
-                        } else if (view === 'morning' || view === 'maaMorning' || view === 'maaShift' || view === 'evaluation') {
+                        } else if (view === 'evaluation') {
+                            worksheet.columns = [{key: 'ت', width: 6}, {key: 'الرقم الوظيفي', width: 13}, {key: 'الاسم الكامل', width: 31}, {key: 'العنوان الوظيفي', width: 21}, {key: 'التقييم', width: 16}, {key: 'ملاحظات', width: 30}];
+                        } else if (view === 'morning' || view === 'maaMorning' || view === 'maaShift') {
                             worksheet.columns = [{key: 'ت', width: 6}, {key: 'الرقم الوظيفي', width: 13}, {key: 'الاسم الكامل', width: 31}, {key: 'العنوان الوظيفي', width: 21}, {key: columns[4], width: 16}];
                         } else if (view === 'contract') {
                             worksheet.columns = [{key: 'ت', width: 6}, {key: 'الاسم الكامل', width: 31}, {key: 'الرقم الوظيفي', width: 13}, {key: 'العنوان الوظيفي', width: 21}];
@@ -5427,7 +5437,7 @@ return (
                         ) : view === 'units' ? (
                             <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeIds, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeIds, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, search, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSearch, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
+                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, search, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSearch, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}
                         </div>
                     </main>
@@ -5440,7 +5450,7 @@ return (
                     {/* قالب طباعة استمارة ضبط الوقت — يظهر أثناء الطباعة فقط (body.printing-timeform) */}
                     <TimeFormPrint ctx={{ org, timeFormData, timeFormKind }} />
 
-                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth }} />}
+                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth }} />}
                     
                     
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}

@@ -2,7 +2,7 @@ import React from 'react';
 import { getThreeName } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import { getMissingFields } from '../../domain/employees';
-import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, statusStyle, getActivePeriod, periodsOf } from '../../domain/periods';
+import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, statusButtonLabel, statusStyle, getActivePeriod, periodsOf } from '../../domain/periods';
 import { getSafetyStatus } from '../../domain/safety';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
@@ -13,7 +13,7 @@ import { Segmented } from '../../ui/Segmented';
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, search, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSearch, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, search, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSearch, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
     return (
         <div className="space-y-4">
             <div className="sticky-search bg-white rounded-xl shadow-lg p-4">
@@ -29,7 +29,7 @@ export const StaffListScreen = ({ ctx }) => {
                     title={{ all: 'الملاك', morning: 'الملاك', shift: 'الملاك', contract: 'الملاك', evaluation: 'التقييم', maa: 'الماء', maaMorning: 'الماء', maaShift: 'الماء', safety: 'تجهيزات السلامة' }[view]}
                     description={
                         (view === 'maa' && 'استبعاد من كان في دورة أو إيفاد الشهر السابق، ومن بلغت إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر، ومن استُثني دائماً') ||
-                        (view === 'evaluation' && 'استبعاد الإجازات الطويلة طويلة وأمومة') ||
+                        (view === 'evaluation' && 'حذف من لم يحضر في الشهر بسبب إجازة طويلة، وتأشير من له إجازة طويلة فيه') ||
                         (view === 'morning' && 'الاسم الثلاثي فقط') ||
                         (view === 'contract' && `عقود 315: ${stats.contract315} · عقود المحافظة: ${stats.contractGov}${stats.contractUnclassified ? ` · غير مصنّف: ${stats.contractUnclassified}` : ''}`) ||
                         (view === 'shift' && 'مرتب حسب الوحدات') ||
@@ -68,6 +68,21 @@ export const StaffListScreen = ({ ctx }) => {
                     }
                 />
                 </div>
+
+                {view === 'evaluation' && (
+                    <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center gap-3 no-print">
+                        <span className="text-xs font-black text-amber-900">⭐ شهر التقييم:</span>
+                        <input
+                            type="month"
+                            value={evalMonth}
+                            onChange={(e) => setEvalMonth(e.target.value)}
+                            className="border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none"
+                        />
+                        <span className="text-[11px] text-amber-800 font-bold">
+                            يُحذف من غطّت إجازته الطويلة كل أيام الدوام في الشهر، ومن حضر ولو يوماً يظهر واسمه مؤشَّر.
+                        </span>
+                    </div>
+                )}
 
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
                     <div className="mb-3 p-3 bg-cyan-50 border border-cyan-200 rounded-xl flex flex-wrap items-center gap-3 no-print">
@@ -728,6 +743,15 @@ export const StaffListScreen = ({ ctx }) => {
                                                     );
                                                 }
                                                 return null;
+                                            })()}
+                                            {view === 'evaluation' && (() => {
+                                                const info = evaluationInfo.get(s.id);
+                                                if (!info || !info.marked) return null;
+                                                return (
+                                                    <span title={info.types.map(statusButtonLabel).join('، ')} className="text-[10px] font-bold self-start bg-amber-50 text-amber-800 border border-amber-200 px-1 py-0.5 rounded-md">
+                                                        ⚠ إجازة {info.leaveDays} يوماً
+                                                    </span>
+                                                );
                                             })()}
                                         </div>
                                     </td>
