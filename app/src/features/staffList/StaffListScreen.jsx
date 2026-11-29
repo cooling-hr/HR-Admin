@@ -70,15 +70,15 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 {view === 'evaluation' && (
-                    <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center gap-3 no-print">
-                        <span className="text-xs font-black text-amber-900">⭐ شهر التقييم:</span>
+                    <div className="mb-3 p-3 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center gap-3 no-print">
+                        <label htmlFor="eval-month-input" className="text-xs font-black text-amber-900">⭐ شهر التقييم:</label>
                         <input
+                            id="eval-month-input"
                             type="month"
                             value={evalMonth}
                             onChange={(e) => { if (e.target.value) setEvalMonth(e.target.value); }}
                             required
-                            aria-label="شهر التقييم"
-                            className="border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none"
+                            className="border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-amber-500"
                         />
                         <span className="text-[11px] text-amber-800 font-bold">
                             يُحذف من غطّت إجازته الطويلة كل أيام الدوام في الشهر، ومن حضر ولو يوماً يظهر واسمه مؤشَّر.
@@ -750,8 +750,8 @@ export const StaffListScreen = ({ ctx }) => {
                                                 const info = evaluationInfo.get(s.id);
                                                 if (!info || !info.marked) return null;
                                                 return (
-                                                    <span title={info.types.map(statusButtonLabel).join('، ')} className="text-[10px] font-bold self-start bg-amber-50 text-amber-800 border border-amber-200 px-1 py-0.5 rounded-md">
-                                                        ⚠ إجازة {info.leaveDays} يوماً
+                                                    <span title={info.types.map(statusButtonLabel).join('، ')} className="text-[10px] font-bold self-start whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-300 px-1 py-0.5 rounded-md">
+                                                        ⚠️ إجازة {info.leaveDays} يوماً
                                                     </span>
                                                 );
                                             })()}
