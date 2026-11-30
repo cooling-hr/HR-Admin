@@ -58,6 +58,14 @@ const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة 
 import { ensureLibs } from '../core/lazyLibs';
 import { buildDatePicker } from '../ui/datePicker';
 
+// بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
+// المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
+const BUILD_LABEL = (() => {
+    const d = new Date(__BUILD_ID__ + 3 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+})();
+
             // يمنع المتصفح من إعادة موضع التمرير القديم عند إقلاع النظام (فتح الملف أو تحديث
             // الصفحة) — بلا هذا، إعادة تحميل الصفحة وأنت في وسط الجدول تُبقيك هناك بدل بداية الصفحة.
             try { if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'; } catch (e) {}
@@ -5536,7 +5544,7 @@ return (
                     
                     <footer className="bg-gray-800 text-white mt-12 py-6 text-center">
                         <p>© 2026 {org.company} - {org.section}</p>
-                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v9.9 Enterprise Cloud Edition</p>
+                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v9.9 Enterprise Cloud Edition | البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></p>
                     </footer>
                 </div>
             );
