@@ -13,14 +13,10 @@ import { Segmented } from '../../ui/Segmented';
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, search, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSearch, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
     return (
         <div className="space-y-4">
-            <div className="sticky-search bg-white rounded-xl shadow-lg p-4">
-                <input type="text" placeholder="🔍 بحث..." value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full max-w-sm px-4 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
-            </div>
+            {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
 
             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                 <div className="px-6 pt-6">

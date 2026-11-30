@@ -65,7 +65,7 @@ export const TimeFormView = ({ ctx }) => {
                     disabled={rows.length === 0}
                     className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm transition ${rows.length === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'}`}
                 >
-                    📊 تصدير Excel
+                    📥 تصدير Excel
                 </button>
                 <button
                     onClick={() => setShowCodesGuide(true)}
