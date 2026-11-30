@@ -8,7 +8,7 @@ import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, 
 import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd } from '../domain/workHistory';
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
 import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
-import { evaluationMonthInfo, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
+import { evaluationMonthInfo, statusOn, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
 import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeArabicForSearch, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber, expandAbbrev } from '../core/arabic';
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
 import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
@@ -106,7 +106,12 @@ import { buildDatePicker } from '../ui/datePicker';
             }, [staff]);
             // نسخة «اليوم» المشتقة في الذاكرة للشاشات بلا تاريخ؛ الكتابة والحفظ تبقى على staff الخام
             const todayStr = localDateStr();
-            const staffToday = useMemo(() => staff.map(s => employeeOn(s, todayStr)), [staff, todayStr]);
+            // نسخة «اليوم»: نوع الدوام والوجبة بتاريخ اليوم، والحالة من الفترة السارية اليوم (statusOn) لا لقطة emp.status
+            const staffToday = useMemo(() => staff.map(s => {
+                const e = employeeOn(s, todayStr);
+                const st = statusOn(e, todayStr);
+                return st === e.status ? e : { ...e, status: st };
+            }), [staff, todayStr]);
             // دورات الترشيح القائمة (من السجل الخام): نقاط مناوب بلا وجبة لم تنتهِ ولم يحلّ محلّها قرار سارٍ، مجمّعة بزوج (البداية، النهاية)
             const nominationCycles = useMemo(() => {
                 const groups = new Map();
@@ -865,7 +870,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 staff.forEach(raw => {
                     // الحالة بتاريخ بداية الفترة (نوع الدوام والوجبة ونوع المناوبة)
                     const s = employeeOn(raw, periodStartDate);
-                    if (s.workType !== 'مناوب' || s.status !== 'نشط') return;
+                    if (s.workType !== 'مناوب' || statusOn(raw, todayStr) !== 'نشط') return;
                     const bucket = isThreeShiftOn(raw, periodStartDate) ? triple : doubleFlat;
                     if (bucket[s.squad]) bucket[s.squad].push({ id: s.id, name: s.name, unit: String(s.unit || '').trim() || 'غير محدد' });
                 });
