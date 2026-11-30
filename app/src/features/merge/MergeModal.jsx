@@ -9,7 +9,7 @@ import { StatusBadge } from '../../ui/StatusBadge';
 // نافذة دمج البيانات المستوردة مع الموجودة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const MergeModal = ({ ctx }) => {
-    const { attendanceValueJsx, cancelMerge, confirmCloudFreshness, handleFullOverwrite, handleSmartMerge, incomingBundle, incomingStaff, mergeAddCount, mergeAddSelection, mergeAnalysis, mergeAttendance, mergeAttendanceCount, mergeAttendancePending, mergeAttendanceSelection, mergeClearDaysSelection, mergeDeleteCount, mergeDeleteSelection, mergePendingPeriodWarnings, mergePeriodCount, mergePeriodSelection, mergeSelectedCount, mergeSelection, mergeTotalChanges, periodRangeJsx, setMergeAddScope, setMergeAttendanceScope, setMergePeriodScope, setMergeScope, toggleMergeAdd, toggleMergeAttendance, toggleMergeClearDays, toggleMergeDelete, toggleMergeField, toggleMergePeriod } = ctx;
+    const { attendanceValueJsx, cancelMerge, confirmCloudFreshness, handleFullOverwrite, handleSmartMerge, incomingBundle, incomingStaff, mergeAddCount, mergeAddSelection, mergeAnalysis, mergeAttendance, mergeAttendanceCount, mergeAttendancePending, mergeAttendanceSelection, mergeClearDaysSelection, mergeDeleteCount, mergeTimingFillCount, mergeDeleteSelection, mergePendingPeriodWarnings, mergePeriodCount, mergePeriodSelection, mergeSelectedCount, mergeSelection, mergeTotalChanges, periodRangeJsx, setMergeAddScope, setMergeAttendanceScope, setMergePeriodScope, setMergeScope, toggleMergeAdd, toggleMergeAttendance, toggleMergeClearDays, toggleMergeDelete, toggleMergeField, toggleMergePeriod } = ctx;
     return (() => {
         // التحليل يأتي جاهزاً من useMemo — مربّعات الاختيار مبنية عليه،
         // وإعادة حسابه هنا في كل رسم كانت تُعيد ترقيم ما يشير إليه الاختيار
@@ -444,7 +444,7 @@ export const MergeModal = ({ ctx }) => {
                         {(() => {
                             // ملخّص بلا تفاعل: الزرّ الفعلي انتقل إلى الذيل الثابت أسفل النافذة، فلا يبقى الوصول
                             // إليه مرهوناً بالتمرير حتى آخر القائمة مهما طال عرض الفروقات
-                            const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0;
+                            const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0 && !mergeTimingFillCount;
                             return (
                         <div className={`w-full text-right p-4 rounded-2xl border-2 flex gap-4 items-start ${
                                 nothingToDo ? 'border-slate-100 opacity-50' : 'border-indigo-100 bg-indigo-50/10'
@@ -455,7 +455,7 @@ export const MergeModal = ({ ctx }) => {
                                 <p className="text-slate-500 text-[11px] mt-1 leading-relaxed">
                                     {nothingToDo
                                         ? 'لم تختر شيئاً بعد — أشِّر ما تريد نقله من الملف أعلاه.'
-                                        : `يطبّق الحقول المؤشَّرة أعلاه وحدها${mergeAddCount > 0 ? ` ويضيف ${mergeAddCount} موظفاً` : ''}${mergePeriodCount > 0 ? ` ويطبّق ${mergePeriodCount} فترة مؤرخة` : ''}${mergeAttendanceCount > 0 ? ` ومن المواقف والعطل والرموز والإعدادات ${mergeAttendanceCount}` : ''}. كل حقل لم تؤشّره يبقى على قيمته الحالية بلا مساس. زرّ التطبيق أسفل النافذة.`}
+                                        : `يطبّق الحقول المؤشَّرة أعلاه وحدها${mergeAddCount > 0 ? ` ويضيف ${mergeAddCount} موظفاً` : ''}${mergePeriodCount > 0 ? ` ويطبّق ${mergePeriodCount} فترة مؤرخة` : ''}${mergeAttendanceCount > 0 ? ` ومن المواقف والعطل والرموز والإعدادات ${mergeAttendanceCount}` : ''}${mergeTimingFillCount > 0 ? ` ويُكمل ${mergeTimingFillCount} من توقيتات الإجازات الزمنية الناقصة لديك` : ''}. كل حقل لم تؤشّره يبقى على قيمته الحالية بلا مساس. زرّ التطبيق أسفل النافذة.`}
                                 </p>
                             </div>
                         </div>
@@ -486,7 +486,7 @@ export const MergeModal = ({ ctx }) => {
                             إلغاء العملية
                         </Button>
                         {(() => {
-                            const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0;
+                            const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0 && !mergeTimingFillCount;
                             return (
                         <Button
                             variant="primary"

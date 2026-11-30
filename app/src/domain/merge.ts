@@ -457,3 +457,57 @@ export const analyzeMerge = (
 
     return { added, updated, periods: periodItems, localOnlyPeriods, deletedElsewhere, previouslyDeleted, ambiguousJobs: Array.from(ambiguousJobs), totalIncoming: incoming.length };
 };
+
+// توقيتات الإجازات الزمنية الناقصة لديك وموجودة في الملف: يُكتب توقيت الملف حيث لا توقيت لديك وساعات اليوم لديك
+// تساوي ساعاته في الملف. إضافة لا تمحو شيئاً، ومستقلة عن التأشير (الساعات المطابقة لا تظهر في القائمة أصلاً).
+// تُستدعى من التطبيق (بالساعات بعد ما اختير والموظفين المضافين) ومن التحليل قبله (بالساعات الحالية) ليُعدّ ما سيُملأ،
+// فلا يبقى زرّ التطبيق معطّلاً حين تكون التوقيتات الناقصة وحدها الفرق (ملاحظة Codex على ffa92e0، 2026-11-30).
+export const fillMissingTimings = (
+    incomingBundle: any,
+    incomingFallback: any,
+    currentMap: Record<string, Employee>,
+    deletedJobs: Set<string>,
+    newIdOfBundleId: Map<string, string>,
+    finalHourly: any,
+    currentTimings: any,
+): { timings: Record<string, Record<string, string>> | null; count: number } => {
+    const incomingTimings = incomingBundle ? incomingBundle.hourlyLeaveTimings : null;
+    const incomingHourly = incomingBundle ? incomingBundle.hourlyLeaveRecords : null;
+    let next: Record<string, Record<string, string>> | null = null;
+    let count = 0;
+    if (!incomingTimings || typeof incomingTimings !== 'object' || Array.isArray(incomingTimings)
+        || !incomingHourly || typeof incomingHourly !== 'object' || Array.isArray(incomingHourly)) return { timings: null, count: 0 };
+    const bundleStaff = Array.isArray(incomingBundle.staff) ? incomingBundle.staff : Array.isArray(incomingBundle.staffData) ? incomingBundle.staffData : incomingFallback;
+    const jobOfBundleId = new Map<string, string>();
+    const duplicateBundleIds = new Set<string>();
+    (Array.isArray(bundleStaff) ? bundleStaff : []).forEach((e: any) => {
+        if (!e || e.id === undefined || e.id === null) return;
+        const b = String(e.id);
+        if (jobOfBundleId.has(b)) duplicateBundleIds.add(b);
+        jobOfBundleId.set(b, normalizeJobNumber(e.jobNumber));
+    });
+    const hourlyMap = finalHourly || {};
+    const current = currentTimings || {};
+    Object.keys(incomingTimings).forEach(date => {
+        const row = incomingTimings[date];
+        const hoursRow = incomingHourly[date];
+        if (!ISO_DAY.test(date) || !row || typeof row !== 'object' || Array.isArray(row) || !hoursRow || typeof hoursRow !== 'object') return;
+        Object.keys(row).forEach(bundleId => {
+            const timing = row[bundleId];
+            if (typeof timing !== 'string' || !timing.trim() || timing.length > 60 || duplicateBundleIds.has(bundleId)) return;
+            const job = jobOfBundleId.get(bundleId);
+            if (!job || deletedJobs.has(job)) return;
+            // currentMap يستبعد الرقم الوظيفي المكرر لديك: لا يُعرف لمن يذهب التوقيت
+            const empId: any = currentMap[job] ? currentMap[job].id : newIdOfBundleId.get(bundleId);
+            if (empId === undefined || empId === null) return;
+            const hours = ownKey(hourlyMap, date) && hourlyMap[date] ? hourlyMap[date][empId] : undefined;
+            if (hours === undefined || hours === null || hours === '' || String(hours) !== String(hoursRow[bundleId])) return;
+            const have: any = next || current;
+            if (ownKey(have, date) && have[date] && have[date][empId]) return;
+            if (!next) next = { ...current };
+            next![date] = { ...(ownKey(next, date) ? next![date] : {}), [empId]: timing };
+            count++;
+        });
+    });
+    return { timings: next, count };
+};

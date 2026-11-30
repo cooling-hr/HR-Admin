@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';   // لـcreatePortal في بطاقة الموظف، لا للتركيب (التركيب في ملف المدخل)
-import { FIELD_NAMES_AR, mergeKeyOf, ownKey, ATTENDANCE_PARTS, isValidAttendanceValue, analyzeMergePeriods, analyzeMergeAttendance, analyzeMerge } from '../domain/merge';
+import { FIELD_NAMES_AR, mergeKeyOf, ownKey, ATTENDANCE_PARTS, isValidAttendanceValue, analyzeMergePeriods, analyzeMergeAttendance, analyzeMerge, fillMissingTimings } from '../domain/merge';
 import { getJobRank, sortByJobNumber, sortByJobNumberOnly, sortByJobTitleHierarchy, ensureTopTwo, sortByUnit } from '../domain/sorting';
 import { headquartersUnit, unitJustification, unitNames } from '../domain/org';
 import { CONTRACT_TITLES, isContractEmployee, contractTypeOf, getMissingFields } from '../domain/employees';
@@ -2528,46 +2528,11 @@ const BUILD_LABEL = (() => {
                 });
                 // توقيتات الإجازات الزمنية تتبع ساعاتها: توقيت الملف يُكتب حيث لا توقيت لديك وساعات اليوم لديك (بعد ما اختير أعلاه)
                 // تساوي ساعاته في الملف. إضافة لا تمحو شيئاً، ومستقلة عن التأشير: الساعات المطابقة لا تظهر في القائمة أصلاً.
-                let nextTimings = null;
-                const incomingTimings = incomingBundle ? incomingBundle.hourlyLeaveTimings : null;
-                const incomingHourly = incomingBundle ? incomingBundle.hourlyLeaveRecords : null;
-                if (incomingTimings && typeof incomingTimings === 'object' && !Array.isArray(incomingTimings)
-                    && incomingHourly && typeof incomingHourly === 'object' && !Array.isArray(incomingHourly)) {
-                    const bundleStaff = Array.isArray(incomingBundle.staff) ? incomingBundle.staff : Array.isArray(incomingBundle.staffData) ? incomingBundle.staffData : incoming;
-                    const jobOfBundleId = new Map();
-                    const duplicateBundleIds = new Set();
-                    (Array.isArray(bundleStaff) ? bundleStaff : []).forEach(e => {
-                        if (!e || e.id === undefined || e.id === null) return;
-                        const b = String(e.id);
-                        if (jobOfBundleId.has(b)) duplicateBundleIds.add(b);
-                        jobOfBundleId.set(b, normalizeJobNumber(e.jobNumber));
-                    });
-                    const newIdOfBundleId = new Map();
-                    bundleIdOfNew.forEach((b, newId) => { if (b && (bundleIdUses.get(b) || 0) === 1) newIdOfBundleId.set(b, newId); });
-                    const finalHourly = nextHourly || hourlyLeaveRecords || {};
-                    const currentTimings = hourlyLeaveTimings || {};
-                    Object.keys(incomingTimings).forEach(date => {
-                        const row = incomingTimings[date];
-                        const hoursRow = incomingHourly[date];
-                        if (!ISO_DAY.test(date) || !row || typeof row !== 'object' || Array.isArray(row) || !hoursRow || typeof hoursRow !== 'object') return;
-                        Object.keys(row).forEach(bundleId => {
-                            const timing = row[bundleId];
-                            if (typeof timing !== 'string' || !timing.trim() || timing.length > 60 || duplicateBundleIds.has(bundleId)) return;
-                            const job = jobOfBundleId.get(bundleId);
-                            if (!job || deletedJobs.has(job)) return;
-                            // currentMap يستبعد الرقم الوظيفي المكرر لديك: لا يُعرف لمن يذهب التوقيت
-                            const empId = currentMap[job] ? currentMap[job].id : newIdOfBundleId.get(bundleId);
-                            if (empId === undefined || empId === null) return;
-                            const hours = ownKey(finalHourly, date) && finalHourly[date] ? finalHourly[date][empId] : undefined;
-                            if (hours === undefined || hours === null || hours === '' || String(hours) !== String(hoursRow[bundleId])) return;
-                            const have = nextTimings || currentTimings;
-                            if (ownKey(have, date) && have[date] && have[date][empId]) return;
-                            if (!nextTimings) nextTimings = { ...currentTimings };
-                            writeDay(nextTimings, date, empId, timing);
-                            appliedAttendanceCount++;
-                        });
-                    });
-                }
+                const newIdOfBundleId = new Map();
+                bundleIdOfNew.forEach((b, newId) => { if (b && (bundleIdUses.get(b) || 0) === 1) newIdOfBundleId.set(b, newId); });
+                const timingFill = fillMissingTimings(incomingBundle, incoming, currentMap, deletedJobs, newIdOfBundleId, nextHourly || hourlyLeaveRecords || {}, hourlyLeaveTimings || {});
+                const nextTimings = timingFill.timings;
+                appliedAttendanceCount += timingFill.count;
                 // commitBundleMetadata يستبدل التوقيتات كلها كلما حملت الحزمة ساعات (طريق الاستبدال الكامل)، فتُمرَّر هنا مع
                 // الساعات دائماً: كان تأشير ساعة واحدة يمحو توقيتات الجهاز كلها لأن الحزمة لا تحملها
                 if (nextTimings && !nextHourly) nextHourly = { ...hourlyLeaveRecords };
@@ -2976,6 +2941,20 @@ const BUILD_LABEL = (() => {
                 () => Object.values(mergeAttendanceSelection).filter(Boolean).length,
                 [mergeAttendanceSelection]
             );
+            // التوقيتات الناقصة لديك التي سيملؤها الملف بالساعات الحالية: تُعدّ قبل التطبيق، فإن كانت وحدها الفرق
+            // لا يبقى زرّ التطبيق معطّلاً (التأشير لا يشملها، فهي إضافة لا تمحو شيئاً)
+            const mergeTimingFillCount = useMemo(() => {
+                if (!showMergeModal || !incomingBundle) return 0;
+                const map = Object.create(null);
+                const dup = new Set();
+                staff.forEach(s => {
+                    const key = normalizeJobNumber(s.jobNumber);
+                    if (!key) return;
+                    if (key in map) dup.add(key); else map[key] = s;
+                });
+                dup.forEach(key => { delete map[key]; });
+                return fillMissingTimings(incomingBundle, incomingStaff, map, new Set(), new Map(), hourlyLeaveRecords || {}, hourlyLeaveTimings || {}).count;
+            }, [showMergeModal, incomingBundle, incomingStaff, staff, hourlyLeaveRecords, hourlyLeaveTimings]);
             const mergeAttendancePending = useMemo(
                 () => mergeAttendance ? mergeAttendance.items.filter(item => (item.kind !== 'new' || item.deletedLocally) && !mergeAttendanceSelection[item.key]).length : 0,
                 [mergeAttendance, mergeAttendanceSelection]
@@ -5504,7 +5483,7 @@ return (
                         </div>
                     </main>
 
-                    {showMergeModal && incomingStaff && <MergeModal ctx={{ attendanceValueJsx, cancelMerge, confirmCloudFreshness, handleFullOverwrite, handleSmartMerge, incomingBundle, incomingStaff, mergeAddCount, mergeAddSelection, mergeAnalysis, mergeAttendance, mergeAttendanceCount, mergeAttendancePending, mergeAttendanceSelection, mergeClearDaysSelection, mergeDeleteCount, mergeDeleteSelection, mergePendingPeriodWarnings, mergePeriodCount, mergePeriodSelection, mergeSelectedCount, mergeSelection, mergeTotalChanges, periodRangeJsx, setMergeAddScope, setMergeAttendanceScope, setMergePeriodScope, setMergeScope, toggleMergeAdd, toggleMergeAttendance, toggleMergeClearDays, toggleMergeDelete, toggleMergeField, toggleMergePeriod }} />}
+                    {showMergeModal && incomingStaff && <MergeModal ctx={{ attendanceValueJsx, cancelMerge, confirmCloudFreshness, handleFullOverwrite, handleSmartMerge, incomingBundle, incomingStaff, mergeAddCount, mergeAddSelection, mergeAnalysis, mergeAttendance, mergeAttendanceCount, mergeAttendancePending, mergeAttendanceSelection, mergeClearDaysSelection, mergeDeleteCount, mergeTimingFillCount, mergeDeleteSelection, mergePendingPeriodWarnings, mergePeriodCount, mergePeriodSelection, mergeSelectedCount, mergeSelection, mergeTotalChanges, periodRangeJsx, setMergeAddScope, setMergeAttendanceScope, setMergePeriodScope, setMergeScope, toggleMergeAdd, toggleMergeAttendance, toggleMergeClearDays, toggleMergeDelete, toggleMergeField, toggleMergePeriod }} />}
 
                     {/* نافذة استيراد النص المنسوخ JSON (للهواتف) */}
                     {showPasteModal && <PasteJsonModal ctx={{ pastedJsonText, setIncomingBundle, setIncomingStaff, setPastedJsonText, setShowMergeModal, setShowPasteModal }} />}
