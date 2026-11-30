@@ -7,7 +7,7 @@ import { localDateStr } from '../core/dates.js';
 import type { WorkPoint } from './workHistory.js';
 import type { TimeFormCodeEdits } from './timeForm.js';
 import type {
-    Employee, LocalAttendanceState, MergeAttendanceItem, MergeAttendanceResult,
+    Employee, EmployeeDocument, LocalAttendanceState, MergeAttendanceItem, MergeAttendanceResult,
     MergeContradictingDay, MergeFieldChange, MergeLocalOnlyPeriod, MergePeriodItem,
     MergePeriodsResult, MergeResult, MergeUpdatedEmployee, OverridesMap, StatusPeriod, Tombstones,
 } from './types.js';
@@ -92,6 +92,22 @@ export const formatTypedMergeValue = (value: number | boolean): string =>
 export const mergeKeyOf = (jobNumber: string, field: string): string => `${jobNumber}::${field}`;
 
 export const ownKey = (obj: unknown, k: PropertyKey): boolean => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, k);
+
+// الوثائق الصالحة وحدها (لها محتوى)، ومفتاح كل وثيقة معرّفها، أو اسمها وحجمها إن لم يكن لها معرّف
+export const documentsOf = (docs: unknown): EmployeeDocument[] =>
+    (Array.isArray(docs) ? docs : []).filter((d): d is EmployeeDocument => !!d && typeof d === 'object' && typeof (d as EmployeeDocument).data === 'string' && !!(d as EmployeeDocument).data);
+const documentKeyOf = (d: EmployeeDocument): string =>
+    d.id !== undefined && d.id !== null && d.id !== '' ? `id:${String(d.id)}` : `nd:${d.name || ''}|${(d.data || '').length}`;
+// وثائق الملف التي ليست لدى الجهاز، بلا تكرار داخل الملف نفسه
+export const missingDocumentsOf = (incoming: unknown, local: unknown): EmployeeDocument[] => {
+    const have = new Set(documentsOf(local).map(documentKeyOf));
+    return documentsOf(incoming).filter(d => {
+        const k = documentKeyOf(d);
+        if (have.has(k)) return false;
+        have.add(k);
+        return true;
+    });
+};
 
 export const ATTENDANCE_PARTS: [string, string][] = [['status', 'dailyStatusOverrides'], ['hourly', 'hourlyLeaveRecords'], ['overtime', 'overtimeHoursRecords']];
 
@@ -394,6 +410,23 @@ export const analyzeMerge = (
                     });
                 }
             });
+
+            // الوثائق الرسمية: ما في الملف وليس لديك يُعرض كسباً يُلحق بوثائقك، ولا يُحذف منها شيء.
+            // بلا هذا لم تكن وثائق موظف ضاعت تعود من أي نسخة احتياطية إلا بالاستبدال الكامل.
+            const missingDocs = missingDocumentsOf(inc.documents, existing.documents);
+            if (missingDocs.length > 0) {
+                const localDocs = documentsOf(existing.documents);
+                employeeChanges.push({
+                    field: 'documents',
+                    fieldNameAr: 'الوثائق الرسمية',
+                    oldVal: localDocs.length > 0 ? `${localDocs.length} وثيقة` : 'فارغ',
+                    newVal: `تُضاف ${missingDocs.length} من الملف: ${missingDocs.map(d => d.name || 'بلا اسم').join('، ')}`,
+                    newValTyped: [...localDocs, ...missingDocs],
+                    // إضافة خالصة لا تمحو شيئاً لديك، فتُؤشَّر افتراضاً كالحقل الفارغ
+                    wasEmpty: true,
+                    cosmeticOnly: false
+                });
+            }
 
             // الفترات المؤرخة تُقارَن سجلاً سجلاً بمعرّفها، لا كحقل
             const periodDiff = analyzeMergePeriods(inc, existing, key, overrides, tombstones && tombstones.periods);

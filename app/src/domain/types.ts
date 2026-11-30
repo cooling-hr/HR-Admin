@@ -75,7 +75,15 @@ export interface Employee {
   unitPriorityRank?: number;                    // أولوية ضمن وحدته فقط (sortByJobTitleHierarchy)
   caregiverEarlyLeaveFrom?: string;             // إذن خروج مبكر يومي (يعيل ذويه المرضى) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
   safetyRosterExempt?: boolean;                 // استثناء إداري من قائمة تجهيزات السلامة (isInSafetyRoster)
+  documents?: EmployeeDocument[];               // الوثائق الرسمية (EditEmployeeModal): الملف نفسه بصيغة data URL
   [key: string]: unknown;                       // بقية الحقول تُعلَن عند الحاجة
+}
+
+export interface EmployeeDocument {
+  id?: string | number;
+  name?: string;
+  type?: string;
+  data?: string;
 }
 
 // مسوّدة الفترة في نافذة الإجراء السريع: count نصّ لأنه يأتي من input.value مباشرة
@@ -114,7 +122,7 @@ export interface MergeFieldChange {
   newVal: string;
   // القيمة بنوعها الحقيقي للحقول غير النصية (انظر TYPED_MERGE_FIELDS). newVal نصّ للعرض
   // وحده هنا؛ التطبيق يسند هذه، وإلا صار الاستثناء المنطقي نصّ "false" وهو قيمة صادقة.
-  newValTyped?: number | boolean | WorkPoint[];
+  newValTyped?: number | boolean | WorkPoint[] | EmployeeDocument[];
   wasEmpty: boolean;
   cosmeticOnly: boolean;
 }

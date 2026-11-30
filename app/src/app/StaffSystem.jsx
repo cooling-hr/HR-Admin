@@ -2518,6 +2518,51 @@ import { buildDatePicker } from '../ui/datePicker';
                         });
                     });
                 });
+                // توقيتات الإجازات الزمنية تتبع ساعاتها: توقيت الملف يُكتب حيث لا توقيت لديك وساعات اليوم لديك (بعد ما اختير أعلاه)
+                // تساوي ساعاته في الملف. إضافة لا تمحو شيئاً، ومستقلة عن التأشير: الساعات المطابقة لا تظهر في القائمة أصلاً.
+                let nextTimings = null;
+                const incomingTimings = incomingBundle ? incomingBundle.hourlyLeaveTimings : null;
+                const incomingHourly = incomingBundle ? incomingBundle.hourlyLeaveRecords : null;
+                if (incomingTimings && typeof incomingTimings === 'object' && !Array.isArray(incomingTimings)
+                    && incomingHourly && typeof incomingHourly === 'object' && !Array.isArray(incomingHourly)) {
+                    const bundleStaff = Array.isArray(incomingBundle.staff) ? incomingBundle.staff : Array.isArray(incomingBundle.staffData) ? incomingBundle.staffData : incoming;
+                    const jobOfBundleId = new Map();
+                    const duplicateBundleIds = new Set();
+                    (Array.isArray(bundleStaff) ? bundleStaff : []).forEach(e => {
+                        if (!e || e.id === undefined || e.id === null) return;
+                        const b = String(e.id);
+                        if (jobOfBundleId.has(b)) duplicateBundleIds.add(b);
+                        jobOfBundleId.set(b, normalizeJobNumber(e.jobNumber));
+                    });
+                    const newIdOfBundleId = new Map();
+                    bundleIdOfNew.forEach((b, newId) => { if (b && (bundleIdUses.get(b) || 0) === 1) newIdOfBundleId.set(b, newId); });
+                    const finalHourly = nextHourly || hourlyLeaveRecords || {};
+                    const currentTimings = hourlyLeaveTimings || {};
+                    Object.keys(incomingTimings).forEach(date => {
+                        const row = incomingTimings[date];
+                        const hoursRow = incomingHourly[date];
+                        if (!ISO_DAY.test(date) || !row || typeof row !== 'object' || Array.isArray(row) || !hoursRow || typeof hoursRow !== 'object') return;
+                        Object.keys(row).forEach(bundleId => {
+                            const timing = row[bundleId];
+                            if (typeof timing !== 'string' || !timing.trim() || timing.length > 60 || duplicateBundleIds.has(bundleId)) return;
+                            const job = jobOfBundleId.get(bundleId);
+                            if (!job || deletedJobs.has(job)) return;
+                            // currentMap يستبعد الرقم الوظيفي المكرر لديك: لا يُعرف لمن يذهب التوقيت
+                            const empId = currentMap[job] ? currentMap[job].id : newIdOfBundleId.get(bundleId);
+                            if (empId === undefined || empId === null) return;
+                            const hours = ownKey(finalHourly, date) && finalHourly[date] ? finalHourly[date][empId] : undefined;
+                            if (hours === undefined || hours === null || hours === '' || String(hours) !== String(hoursRow[bundleId])) return;
+                            const have = nextTimings || currentTimings;
+                            if (ownKey(have, date) && have[date] && have[date][empId]) return;
+                            if (!nextTimings) nextTimings = { ...currentTimings };
+                            writeDay(nextTimings, date, empId, timing);
+                            appliedAttendanceCount++;
+                        });
+                    });
+                }
+                // commitBundleMetadata يستبدل التوقيتات كلها كلما حملت الحزمة ساعات (طريق الاستبدال الكامل)، فتُمرَّر هنا مع
+                // الساعات دائماً: كان تأشير ساعة واحدة يمحو توقيتات الجهاز كلها لأن الحزمة لا تحملها
+                if (nextTimings && !nextHourly) nextHourly = { ...hourlyLeaveRecords };
                 const pickedHolidays = attendance.holidays.filter(h => isAttendancePicked(h.key)).map(h => h.date);
                 if (pickedHolidays.length > 0) {
                     nextHolidays = Array.from(new Set([...(officialHolidays || []), ...pickedHolidays])).sort();
@@ -2537,6 +2582,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 commitBundleMetadata({
                     dailyStatusOverrides: nextOverrides || undefined,
                     hourlyLeaveRecords: nextHourly || undefined,
+                    hourlyLeaveTimings: nextHourly ? (nextTimings || hourlyLeaveTimings || {}) : undefined,
                     overtimeHoursRecords: nextOvertime || undefined,
                     officialHolidaysList: nextHolidays || undefined,
                     timeFormCodeEdits: nextCodeEdits
