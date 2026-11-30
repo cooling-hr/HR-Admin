@@ -1195,7 +1195,7 @@ const [syncStatus, setSyncStatus] = useState({
     isSyncing: false
 });
                         // ===== محرك المزامنة السحابية الحية الرسمي (Google Firebase Realtime DB) =====
-const [cloudSyncStatus, setCloudSyncStatusRaw] = useState({ connected: true, syncing: false, lastSync: null, error: null });
+const [cloudSyncStatus, setCloudSyncStatusRaw] = useState({ connected: true, syncing: false, lastSync: null, lastSaved: null, error: null });
 // كل تغيير في هذه الحالة يعيد رسم الشاشة كلها (الطبقة تعيش داخل StaffSystem)، وهي تتغير مع كل
 // استطلاع وكل حفظ: الحالة المطابقة لما قبلها تُعاد كما هي فلا يُعاد الرسم بلا داعٍ
 const setCloudSyncStatus = (next) => setCloudSyncStatusRaw(prev => {
@@ -1411,7 +1411,8 @@ const fetchCloudData = async () => {
                     // تعديل غير محفوظ: لا نمسح علامة الفشل القائمة (ونضع تنبيه التعارض إن حُجبت لقطة)
                     setCloudSyncStatus(prev => ({ ...prev, syncing: false, error: heldBack ? 'حفظ مستخدم آخر تعديلات بينما تعديلاتك على هذا الجهاز لم تُحفظ بعد. صدّر نسخة احتياطية (JSON) قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.' : prev.error }));
                 } else {
-                    setCloudSyncStatus({ connected: true, syncing: false, lastSync: syncClockLabel(), error: null });
+                    // ...prev يُبقي lastSaved: الجلب الناجح ليس حفظاً، ووقت آخر حفظ يبقى ظاهراً في الشريط
+                    setCloudSyncStatus(prev => ({ ...prev, connected: true, syncing: false, lastSync: syncClockLabel(), error: null }));
                 }
             }
         } else {
@@ -1711,7 +1712,9 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             // وإن دُمج: لا يُقدَّم الأساس ولا ختم الاستطلاع، ليجلب الاستطلاع التالي الحزمة المدموجة
             // ويطبّقها على الشاشة (تطبيقها يضبط المرجعين) فيظهر فيها تعديل الزميل
             markPushSaved();
-            setCloudSyncStatus({ connected: true, syncing: false, lastSync: syncClockLabel(), error: null });
+            // lastSaved يتغير هنا وحده (حفظ وصل السحابة من هذا الجهاز)، أما lastSync فيتغير مع الجلب أيضاً.
+            // الحفظ الناجح صامت، فهذا الوقت في الشريط هو ما يطمئن المستخدم أن تعديله حُفظ (طلب أسامة 2026-11-30)
+            setCloudSyncStatus(prev => ({ ...prev, connected: true, syncing: false, lastSync: syncClockLabel(), lastSaved: syncClockLabel(), error: null }));
             logAuditEvent('save_system_bundle', currentUserName);
 
             // 3. حفظ لقطة أرشيفية تلقائية يومية غير قابلة للإلغاء في الأرشيف السحابي (Immutable Daily

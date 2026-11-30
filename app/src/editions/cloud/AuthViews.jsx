@@ -40,6 +40,12 @@ export const HeaderExtras = ({ ctx }) => {
                 <span className="text-xs font-bold">
                     {(typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
                 </span>
+                {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع */}
+                {cloudSyncStatus && cloudSyncStatus.lastSaved && (
+                    <span className="text-xs font-bold whitespace-nowrap border-r border-white/20 pr-2" title="آخر حفظ وصل السحابة من هذا الجهاز">
+                        💾 حُفظ {cloudSyncStatus.lastSaved}
+                    </span>
+                )}
             </div>
         </>
     );
@@ -83,6 +89,7 @@ export const SyncModal = ({ ctx }) => {
                             <div className="text-xs text-indigo-800 space-y-1 pt-1 border-t border-indigo-200/60">
                                 <div>☁️ حالة السحابة: <span className="font-bold text-emerald-700">متصلة وشغالة بنجاح</span></div>
                                 <div>🕒 آخر مزامنة سحابية: <span>{cloudSyncStatus.lastSync || 'الآن'}</span></div>
+                                <div>💾 آخر حفظ من هذا الجهاز: <span className="font-bold">{cloudSyncStatus.lastSaved || 'لا حفظ بعد في هذه الجلسة'}</span></div>
                             </div>
                         </div>
                     ) : syncStatus.connected ? (
