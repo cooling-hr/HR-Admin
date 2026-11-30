@@ -646,12 +646,16 @@ export const RevealPinsToggle = () => null;      // كلمات المرور لا
 export const UpdateBanner = ({ ctx }) => {
     const { updateAvailable, reloadForUpdate } = ctx;
     if (!updateAvailable) return null;
+    // أسفل الشاشة في الزاوية لا أعلاها: الأعلى يحجب العنوان وشريط التنقل اللاصق وشريط طلب الحذف.
+    // z-40 فوق التنقل (z-30) وتحت النوافذ (z-50). ألوان لا تعيد طبقة الوضع الليلي تعريفها
+    // (bg-white وtext-red-700 وborder-red-300 تتحول ليلاً فيتشوه الزر)
     return (
-        <div className="no-print fixed top-2 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-4 py-2 rounded-full bg-red-600 text-white border border-red-300 shadow-lg text-xs font-bold">
+        <div role="status" aria-live="polite" className="no-print fixed bottom-4 left-4 z-40 max-w-[calc(100vw-2rem)] flex flex-wrap items-center gap-2 px-4 py-2 rounded-2xl bg-red-600 text-white shadow-lg text-xs font-bold">
             <span>🔄 يتوفر تحديث جديد للنظام</span>
             <button
+                type="button"
                 onClick={reloadForUpdate}
-                className="px-3 py-1 rounded-full bg-white text-red-700 font-black hover:bg-red-50 cursor-pointer"
+                className="px-3 py-1 rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap"
             >
                 تحديث الآن
             </button>
