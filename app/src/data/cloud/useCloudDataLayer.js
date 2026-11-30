@@ -1315,7 +1315,8 @@ React.useEffect(() => {
             }
         } catch (e) { /* شبكة أو ملف غير موجود أو JSON تالف: يُتجاهل */ }
     };
-    const firstTimer = setTimeout(check, 10000);
+    // فور الفتح لا بعد مهلة: صفحة قديمة فُتحت من المخزَّن قد تحفظ في ثوانيها الأولى
+    const firstTimer = setTimeout(check, 0);
     const interval = setInterval(check, 60000);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
