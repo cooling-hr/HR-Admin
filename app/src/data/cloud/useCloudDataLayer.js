@@ -1223,6 +1223,9 @@ const serverBundleRef = React.useRef(null);
 // بدل عدّاد الدفعات الذي كان يُسقط أي جلب بدأ أو انتهى أثناء دفعة، فلا يستلم المنظم
 // الذي يحفظ كل بضع ثوانٍ حفظَ زميله أبداً
 const supersededStampsRef = React.useRef(new Set());
+// عدد الكتابات الناجحة من هذا الجهاز: جلبٌ اكتملت أثناءه كتابة قد يحمل لقطة أقدم منها بختم لم نره قط
+// (حفظ زميل بين أساس الشاشة وما دمجناه)، فيُسقط؛ والدفعة التي لم تكتمل لا تُسقطه (Codex)
+const writeCountRef = React.useRef(0);
 const markSuperseded = (...stamps) => {
     const set = supersededStampsRef.current;
     for (const s of stamps) if (s) set.add(s);
@@ -1314,6 +1317,7 @@ const fetchCloudData = async () => {
     }
     if (isFetchingCloudRef.current) return;
     isFetchingCloudRef.current = true;
+    const writesAtStart = writeCountRef.current;
     try {
         // موثَّق عمداً: بيانات الملاك (أسماء وهواتف وعناوين) لم تعد مقروءة للعموم،
         // فقراءتها تحتاج توكن حساب له دور مسند — لذا cloudFetch لا fetch عارياً
@@ -1347,7 +1351,7 @@ const fetchCloudData = async () => {
                         // وتطبيقه يعيد كتابة كل الحالة فوق ما على الشاشة. وختمٌ تجاوزه حفظ هذا الجهاز
                         // (supersededStampsRef) هو لقطة ما قبل حفظنا: لا يُطبَّق، وإلا رجعت الشاشة إلى ما قبله.
                         // أما جلبٌ تقاطع مع دفعة وحمل ختماً جديداً فيُطبَّق: هو حفظ زميل
-                        if (isPushingRef.current || supersededStampsRef.current.has(cloudData.lastCloudUpdate)) {
+                        if (isPushingRef.current || writeCountRef.current !== writesAtStart || supersededStampsRef.current.has(cloudData.lastCloudUpdate)) {
                             // لا شيء يُطبَّق الآن
                         } else if (unsavedPushRef.current) {
                             // عندنا تعديل محلي لم يصل السحابة: تطبيق اللقطة الآن يمحوه صمتاً.
@@ -1649,6 +1653,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             // الختم المحلي يتقدّم بعد نجاح الكتابة لا قبلها — وإلا ظنّ الجهاز خطأً أن
             // لديه الأحدث بينما حفظه لم يصل، فيتوقف عن سحب تحديثات الزملاء لاحقاً
             knownServerUpdateRef.current = nowIso;
+            writeCountRef.current += 1;
             serverBundleRef.current = dataPayload;
             lastSyncedSignatureRef.current = payloadSignature;
             // الأختام التي تجاوزها هذا الحفظ: جلبٌ متأخر يحملها هو لقطة ما قبله فلا يُطبَّق
