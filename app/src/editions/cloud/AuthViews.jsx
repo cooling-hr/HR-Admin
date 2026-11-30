@@ -641,3 +641,20 @@ export const RoleOptions = () => (
 
 export const DeviceAdminPinPanel = () => null;   // لا رمز مدير محلي: الدخول بحساب موثّق
 export const RevealPinsToggle = () => null;      // كلمات المرور لا تُخزَّن هنا فلا تُكشَف
+
+// شريط «يتوفر تحديث»: ثابت أعلى الشاشة، لا يُطبع
+export const UpdateBanner = ({ ctx }) => {
+    const { updateAvailable, reloadForUpdate } = ctx;
+    if (!updateAvailable) return null;
+    return (
+        <div className="no-print fixed top-2 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-4 py-2 rounded-full bg-red-600 text-white border border-red-300 shadow-lg text-xs font-bold">
+            <span>🔄 يتوفر تحديث جديد للنظام</span>
+            <button
+                onClick={reloadForUpdate}
+                className="px-3 py-1 rounded-full bg-white text-red-700 font-black hover:bg-red-50 cursor-pointer"
+            >
+                تحديث الآن
+            </button>
+        </div>
+    );
+};

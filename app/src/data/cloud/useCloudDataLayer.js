@@ -1295,6 +1295,45 @@ React.useEffect(() => {
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
 }, []);
+// ===== اكتشاف نسخة أحدث منشورة =====
+// build.json يُنشر بجانب الصفحة برقم بناء أكبر عند كل نشر؛ إن زاد على رقم هذه الصفحة فهي قديمة
+// (قد تكون مخزّنة في عامل الخدمة) ولا يجوز لها أن تحفظ فوق السحابة. أي فشل في الفحص يُتجاهل بصمت.
+const [updateAvailable, setUpdateAvailable] = React.useState(false);
+const updateAvailableRef = React.useRef(false);
+React.useEffect(() => {
+    if (window.location.protocol === 'file:') return;
+    let stopped = false;
+    const check = async () => {
+        if (stopped || updateAvailableRef.current) return;
+        try {
+            const res = await fetch('./build.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (typeof json.build === 'number' && json.build > __BUILD_ID__) {
+                updateAvailableRef.current = true;
+                setUpdateAvailable(true);
+            }
+        } catch (e) { /* شبكة أو ملف غير موجود أو JSON تالف: يُتجاهل */ }
+    };
+    const firstTimer = setTimeout(check, 10000);
+    const interval = setInterval(check, 60000);
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+        stopped = true;
+        clearTimeout(firstTimer);
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVisible);
+    };
+}, []);
+// زر «تحديث الآن»: لا يُعلَق بتحذير المتصفح؛ يسأل صراحةً إن كان هناك تعديل لم يُحفظ
+const reloadForUpdate = () => {
+    if (unsavedPushRef.current && !window.confirm('آخر تعديل لديك لم يُحفظ في السحابة وسيضيع عند التحديث. هل تريد التحديث الآن؟')) {
+        return;
+    }
+    unsavedPushRef.current = false;
+    window.location.reload();
+};
 // بصمة آخر حمولة نعلم أنها على الخادم — تمنع إعادة بثّ ما استقبلناه للتو
 const lastSyncedSignatureRef = React.useRef(null);
 const CLOUD_SIGNATURE_KEYS = ['staffData', 'systemUsersList', 'officialHolidaysList', 'hourlyLeaveRecords', 'hourlyLeaveTimings', 'timeFormCodeEdits', 'mealAuthorizations', 'overtimeHoursRecords', 'dailyStatusOverrides', 'shiftAnchorDate', 'threeShiftAnchorSquad', 'twoShiftAnchorSquad', 'overtimeSelectedIds', 'pendingDeletionRequest'];
@@ -1425,6 +1464,11 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
     }
     // المستعرض والزائر لا يكتبان شيئاً: الحارس هنا يمنع دورة رفض/خروج لا معنى لها
     if (!currentUserRole || currentUserRole === 'viewer') {
+        return;
+    }
+    // الصفحة قديمة (نُشرت نسخة أحدث): لا تُحفظ فوق السحابة. الشريط العلوي يكفي، فلا alert في كل دفعة
+    if (updateAvailableRef.current) {
+        failPush('يتوفر تحديث للنظام وهذه الصفحة قديمة فلا تحفظ في السحابة. تعديلك الأخير لم يُحفظ؛ اضغط «تحديث الآن» أعلى الشاشة ثم أعد إدخاله بعد التحديث.', { retry: false, connected: true });
         return;
     }
     // 2. منع رفع الكاش المحلي القديم إلى السحابة قبل إتمام الجلب الأولي للبيانات السحابية
@@ -2128,6 +2172,8 @@ const isSelfUser = (u) => { const key = sessionKeyFor(u); return !!key && key ==
     handleSaveUser,
     handleToggleUserActive,
     isCheckingLogin,
+    reloadForUpdate,
+    updateAvailable,
     isDarkTheme,
     isInitialCloudLoadCompleteRef,
     isLoadingSnapshots,

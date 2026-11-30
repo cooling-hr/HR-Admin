@@ -717,6 +717,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 pendingTakeover,
                 pushDataToCloud,
                 pushDataToServer,
+                reloadForUpdate,
                 revealedPinUsers,
                 selectedSnapshotPreview,
                 sessionKeyFor,
@@ -752,6 +753,7 @@ import { buildDatePicker } from '../ui/datePicker';
                 syncStatus,
                 systemUsers,
                 updateLocalOfflineAdminPin,
+                updateAvailable,
                 useAnotherAccount,
                 userFormLocalPart,
                 userFormManualUid,
@@ -5388,6 +5390,7 @@ return (
                     {/* رأس الصفحة الكلاسيكي المطور بألوان زاهية وراقية كالسابق */}
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
+                    <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate }} />
                     <AppHeader ctx={{ org, AuthViews, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
                     
                     {/* ================================================================= */}

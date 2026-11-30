@@ -10,9 +10,19 @@ export default defineConfig(({ mode }) => {
     throw new Error(`vite: --mode يجب أن يكون offline أو cloud، وصل: ${mode}`);
   }
   const edition = mode;
+  // بصمة البناء: رقم واحد لكل بناء، يُضمَّن في الصفحة ويُنشر بجانبها في build.json (النسخة السحابية)
+  // لتكتشف الصفحة المفتوحة أن نسخة أحدث نُشرت حتى لو لم يتغيّر رقم الإصدار المعروض
+  const buildId = Date.now();
+  const buildJsonPlugin = {
+    name: 'emit-build-json',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify({ build: buildId }) });
+    },
+  };
   return {
+    define: { __BUILD_ID__: JSON.stringify(buildId) },
     // الكود القديم يستعمل React.createElement مباشرة ويعرّف React بنفسه، فالنمط الكلاسيكي هو الأمين
-    plugins: [react({ jsxRuntime: 'classic' }), viteSingleFile()],
+    plugins: [react({ jsxRuntime: 'classic' }), viteSingleFile(), ...(edition === 'cloud' ? [buildJsonPlugin] : [])],
     publicDir: edition === 'cloud' ? 'public' : false,
     build: {
       outDir: `dist/${edition}`,
