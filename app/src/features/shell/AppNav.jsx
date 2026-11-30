@@ -43,6 +43,7 @@ export const AppNav = ({ ctx }) => {
               views: [{ v: 'safety', l: 'تجهيزات السلامة' }] }
         ];
         const activeSection = sections.find(s => s.views.some(x => x.v === view));
+        const hasTableSearch = !!activeSection && ['staff', 'evaluation', 'water', 'safety'].includes(activeSection.id);
         const openSection = (s) => {
             const remembered = sectionMemory[s.id];
             const target = (remembered && s.views.some(x => x.v === remembered))
@@ -88,24 +89,24 @@ export const AppNav = ({ ctx }) => {
             تُرفَع فيه الشريحة النشطة حبّةً بيضاء، بأعمدة متساوية بعرض أطول خياراتها أيّاً كان
             عددها (grid-flow-col + auto-cols-fr)، وتتكدّس عمودياً على الهاتف.
             حلّ محلّ شرائح باهتة (bg-indigo-50 وحدّ رفيع) كادت لا تُرى بجوار الأقسام. */}
-        {activeSection && activeSection.views.length > 1 && (
-            <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-100">
-                <Segmented
-                    ariaLabel={`شرائح ${activeSection.label}`}
-                    stackBelow="sm"
-                    options={activeSection.views.map(x => ({ value: x.v, label: x.l }))}
-                    value={view}
-                    onChange={(v) => { setView(v); setSectionMemory(m => ({ ...m, [activeSection.id]: v })); }}
-                />
-            </div>
-        )}
-        {/* بحث أقسام الجدول المشترك (الملاك، التقييم، الماء، السلامة) في الشريط الملتصق نفسه،
-            بشكل بحث «الوحدات والموقف» ومكوّنه، فيبقى ظاهراً مع التمرير في كل التبويبات
-            (فلسفة تصميم واحدة). كان مربعاً منفصلاً فوق الجدول بثبات مستقل ينزلق تحت الشريط.
-            لا بحث في لوحة التحكم. */}
-        {activeSection && ['staff', 'evaluation', 'water', 'safety'].includes(activeSection.id) && (
-            <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-100 flex">
-                <SearchBox value={search} onChange={setSearch} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${activeSection.label}`} />
+        {/* سطر واحد للشرائح والبحث معاً، كسطر «الوحدات والموقف»: البحث يجاور الشرائح ويلتفّ تحتها
+            حين يضيق العرض، فلا يصير الشريط ثلاثة أسطر بفواصل مكرّرة. البحث لأقسام الجدول المشترك
+            (الملاك، التقييم، الماء، السلامة) في الشريط الملتصق، فيبقى ظاهراً مع التمرير كبحث الوحدات
+            (فلسفة تصميم واحدة)؛ كان مربعاً منفصلاً فوق الجدول ينزلق تحت الشريط. لا بحث في لوحة التحكم. */}
+        {activeSection && (activeSection.views.length > 1 || hasTableSearch) && (
+            <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                {activeSection.views.length > 1 && (
+                    <div className="w-full sm:w-auto min-w-0">
+                    <Segmented
+                        ariaLabel={`شرائح ${activeSection.label}`}
+                        stackBelow="sm"
+                        options={activeSection.views.map(x => ({ value: x.v, label: x.l }))}
+                        value={view}
+                        onChange={(v) => { setView(v); setSectionMemory(m => ({ ...m, [activeSection.id]: v })); }}
+                    />
+                    </div>
+                )}
+                {hasTableSearch && <SearchBox value={search} onChange={setSearch} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${activeSection.label}`} />}
             </div>
         )}
         {/* ============================================================= */}
