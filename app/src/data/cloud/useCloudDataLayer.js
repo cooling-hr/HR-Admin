@@ -4,6 +4,7 @@
 // الأصلي داخل App.jsx)، وإخضاعه لفحص tsc الآن يحتاج كتابة عشرات الأنواع على منطق مزامنة
 // حسّاس أثبتته التجربة الفعلية لا الأنواع — تقويته بأنواع حقيقية عمل منفصل لاحق مقصود.
 import React from 'react';
+import { mergeBundles } from '../../domain/threeWayMerge';
 
 export function useCloudDataLayer(deps) {
   const {
@@ -1214,8 +1215,19 @@ const syncClockLabel = () => new Date().toLocaleTimeString('ar-IQ', { hour: '2-d
 const knownServerUpdateRef = React.useRef(null);
 const lastCloudTimeRef = React.useRef(null);
 const isInitialCloudLoadCompleteRef = React.useRef(false);
-// يزيد مع كل دفعة: جلبٌ بدأ قبل دفعة من هذا الجهاز قد يحمل ما قبلها، فلا يُطبَّق (الاستطلاع التالي يجلب الأحدث)
-const pushGenerationRef = React.useRef(0);
+// آخر حزمة خادم بُنيت عليها حالة الشاشة: أساس الدمج الثلاثي (ما غيّره هذا الجهاز = الشاشة مقابل هذه)
+const stateBaseRef = React.useRef(null);
+// آخر حزمة نعرف أنها على الخادم (قد تكون حزمة دمجها هذا الجهاز ولم تصل الشاشة بعد)
+const serverBundleRef = React.useRef(null);
+// أختام حفظات تجاوزها حفظ هذا الجهاز: جلبٌ يحمل أحدها لقطة ما قبل حفظنا فلا يُطبَّق.
+// بدل عدّاد الدفعات الذي كان يُسقط أي جلب بدأ أو انتهى أثناء دفعة، فلا يستلم المنظم
+// الذي يحفظ كل بضع ثوانٍ حفظَ زميله أبداً
+const supersededStampsRef = React.useRef(new Set());
+const markSuperseded = (...stamps) => {
+    const set = supersededStampsRef.current;
+    for (const s of stamps) if (s) set.add(s);
+    while (set.size > 50) set.delete(set.values().next().value);
+};
 // حارس عدم التداخل: فعلٌ واحد قد يغيّر حالتين فيُطلق دفعتين متزامنتين
 const isPushingRef = React.useRef(false);
 const pendingPushRef = React.useRef(false);
@@ -1302,7 +1314,6 @@ const fetchCloudData = async () => {
     }
     if (isFetchingCloudRef.current) return;
     isFetchingCloudRef.current = true;
-    const pushGenAtStart = pushGenerationRef.current;
     try {
         // موثَّق عمداً: بيانات الملاك (أسماء وهواتف وعناوين) لم تعد مقروءة للعموم،
         // فقراءتها تحتاج توكن حساب له دور مسند — لذا cloudFetch لا fetch عارياً
@@ -1333,9 +1344,10 @@ const fetchCloudData = async () => {
                         // applyDataBundleToState فعلاً بلا استثناء، فتُعاد المحاولة
                         // تلقائياً في الاستطلاع التالي (كل 5 ثوانٍ) حتى تصل لقطة سليمة
                         // حفظ هذا الجهاز جارٍ: ما وصل الآن قد يكون حزمته هو (يسبق ردُّ الخادم ختمَه المحلي)،
-                        // وتطبيقه يعيد كتابة كل الحالة فوق ما على الشاشة. الاستطلاع التالي يجد الختم متطابقاً
-                        // وما جُلب قبل دفعة بدأت أثناء الجلب قد يكون ما قبلها: يُترك للاستطلاع التالي
-                        if (isPushingRef.current || pushGenerationRef.current !== pushGenAtStart) {
+                        // وتطبيقه يعيد كتابة كل الحالة فوق ما على الشاشة. وختمٌ تجاوزه حفظ هذا الجهاز
+                        // (supersededStampsRef) هو لقطة ما قبل حفظنا: لا يُطبَّق، وإلا رجعت الشاشة إلى ما قبله.
+                        // أما جلبٌ تقاطع مع دفعة وحمل ختماً جديداً فيُطبَّق: هو حفظ زميل
+                        if (isPushingRef.current || supersededStampsRef.current.has(cloudData.lastCloudUpdate)) {
                             // لا شيء يُطبَّق الآن
                         } else if (unsavedPushRef.current) {
                             // عندنا تعديل محلي لم يصل السحابة: تطبيق اللقطة الآن يمحوه صمتاً.
@@ -1432,14 +1444,14 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         pushRetryTimerRef.current = null;
     }
     isPushingRef.current = true;
-    pushGenerationRef.current += 1;
     // الختم الذي بُنيت عليه هذه الحزمة يُلتقط الآن لا بعد قراءة ختم الخادم: جلبٌ يُطبَّق في أثناء
     // الحفظ لا يجعل حزمة بُنيت قبله تبدو مبنية على أحدث ما على الخادم
     const knownAtStart = knownServerUpdateRef.current;
     attemptBundleRef.current = bundle;
     try {
         const nowIso = (bundle && bundle.lastCloudUpdate) ? bundle.lastCloudUpdate : new Date().toISOString();
-        const dataPayload = { ...(bundle || (buildCloudBundleRef.current || buildCloudBundle)()), lastCloudUpdate: nowIso };
+        // let لا const: حين يسبقنا زميل تُستبدل الحمولة بنسخة مدموجة فيها تعديله وتعديلنا معاً
+        let dataPayload = { ...(bundle || (buildCloudBundleRef.current || buildCloudBundle)()), lastCloudUpdate: nowIso };
         // عقدة القفل writeClaim ليست حقلاً من حزمة البيانات (لا تدخل بصمة التكرار
         // أدناه)، لكن هذه الكتابة الكاملة تستبدل الجذر بأكمله — فبلا إدراجها هنا
         // صراحة كانت ستُمحى من كل حفظة ناجحة. تُدرَج بنفس ختم هذه الحفظة تحديداً حتى
@@ -1449,7 +1461,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         // لا نُعيد بثّ ما استقبلناه للتو من جهاز آخر: لو كانت الحمولة مطابقة تماماً
         // لآخر ما نعلم أنه على الخادم فليس فيها ما يُحفظ، وبثّها يُنتج قيد تدقيق ولقطة
         // أرشيفية لكل جهاز متصل عن كل حفظة واحدة.
-        const payloadSignature = cloudPayloadSignature(dataPayload);
+        let payloadSignature = cloudPayloadSignature(dataPayload);
         if (!bundle && payloadSignature !== null && payloadSignature === lastSyncedSignatureRef.current) {
             // لا شيء غير محفوظ: الحمولة مطابقة لما على الخادم
             markPushSaved();
@@ -1457,16 +1469,57 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             return;
         }
 
-        // قراءة تسبق الحفظ: هل كتب زميل شيئاً بعد آخر ما رآه هذا الجهاز؟ وتعذّرها يوقف
-        // الحفظ الآن — لا يسمح به صامتاً كما كان، فتعذّر التحقق ليس دليل أمان
-        try {
+        // حمولة هذا الجهاز قبل أي دمج: تبقى الأصل في كل إعادة دمج (الدمج يُعاد من الخادم الأحدث لا فوق دمج سابق)
+        const localPayload = dataPayload;
+        // الختم الذي يجب أن يبقى على الخادم حتى لحظة الكتابة، وهل دُمجت حمولتنا مع حفظ زميل
+        let basisStamp = knownAtStart;
+        let wasMerged = false;
+        // فشل التعارض حيث لا أساس للدمج (لا حزمة خادم بُنيت عليها الشاشة): السلوك القديم، لا نكتب فوق عمل زميل
+        const failConflict = () => {
+            failPush('حفظ مستخدم آخر تعديلات بعد آخر تحديث لديك، وتعديلاتك على هذا الجهاز لم تُحفظ. صدّر نسخة احتياطية (JSON) من «النسخ الاحتياطي» قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.', { retry: false, connected: true });
+            if (!opts.auto) {
+                alert('⚠️ حفظ مستخدم آخر تعديلات بعد آخر تحديث وصل إلى جهازك.\n\nلو حفظت الآن ستمحو عمله.\n\nصدّر نسخة احتياطية (JSON) أولاً من «النسخ الاحتياطي»، ثم أعد تحميل الصفحة (Ctrl+F5) وأعد إدخال تعديلك.');
+            }
+        };
+        // ضمّ حمولتنا إلى حزمة خادم معيّنة: ما غيّره الطرفان معاً يُدمج، وتعارض القيمة الواحدة يفوز فيه جهازنا
+        const mergeInto = (serverData, basis) => {
+            const merged = mergeBundles(stateBaseRef.current, localPayload, serverData);
+            dataPayload = { ...merged, lastCloudUpdate: nowIso, writeClaim: nowIso };
+            payloadSignature = cloudPayloadSignature(dataPayload);
+            basisStamp = basis;
+            wasMerged = true;
+        };
+        // جلب الحزمة الكاملة ودمجها: تعذّر الجلب أو حزمة بلا ملاك لا تصلح أساساً للدمج، فيُعاد الحفظ تلقائياً
+        const fetchAndMerge = async () => {
+            let serverData = null;
+            try {
+                const fullRes = await cloudFetch(FIREBASE_DB_URL + '?t=' + Date.now(), { headers: { 'Cache-Control': 'no-cache' } });
+                if (fullRes.ok) serverData = await fullRes.json();
+            } catch (e) { serverData = null; }
+            if (!serverData || !Array.isArray(serverData.staffData) || serverData.staffData.length === 0) {
+                failPush('تعذّر جلب بيانات السحابة لدمج تعديلك. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+                return false;
+            }
+            mergeInto(serverData, serverData.lastCloudUpdate);
+            return true;
+        };
+        // قراءة ختم الخادم الحالي؛ تعذّرها يوقف الحفظ (يرجع null بعد تسجيل الفشل)
+        const readServerStamp = async () => {
             const stampRes = await cloudFetch(FIREBASE_DB_URL.replace('.json', '/lastCloudUpdate.json') + '?t=' + Date.now());
             if (!stampRes.ok) {
                 const willRetry = isTransientStatus(stampRes.status);
                 failPush(`تعذّر التحقق من حالة السحابة قبل الحفظ (رمز ${stampRes.status}). ` + (willRetry ? 'تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.' : 'تعديلك محفوظ على هذا الجهاز فقط.'), { retry: willRetry });
-                return;
+                return null;
             }
-            const serverStamp = await stampRes.json();
+            return { stamp: await stampRes.json() };
+        };
+
+        // قراءة تسبق الحفظ: هل كتب زميل شيئاً بعد آخر ما رآه هذا الجهاز؟ وتعذّرها يوقف
+        // الحفظ الآن — لا يسمح به صامتاً كما كان، فتعذّر التحقق ليس دليل أمان
+        try {
+            const first = await readServerStamp();
+            if (!first) return;
+            const serverStamp = first.stamp;
             if (serverStamp && !knownAtStart) {
                 // لم تصل بيانات السحابة إلى هذا الجهاز بعد (فُتح للتو، أو تعذّر الجلب): ما على الشاشة من
                 // ذاكرة المتصفح وقد يكون أقدم من عمل الزملاء، فلا يُحفظ. ولا يُعلَّم «غير محفوظ»، وإلا حُجب
@@ -1479,13 +1532,24 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                 fetchCloudData();
                 return;
             }
-            // تطابق لا «أكبر من»: أي ختم غير الذي بُنيت عليه الحزمة يعني أن زميلاً حفظ بعده
+            // تطابق لا «أكبر من»: أي ختم غير الذي بُنيت عليه الحزمة يعني أن زميلاً حفظ بعده.
+            // بدل رفض الحفظ (كان يُضيع تعديلات المنظمين المتزامنين) يُدمج تعديلنا مع حفظه ثم يُحفظ
             if (serverStamp && serverStamp !== knownAtStart) {
-                failPush('حفظ مستخدم آخر تعديلات بعد آخر تحديث لديك، وتعديلاتك على هذا الجهاز لم تُحفظ. صدّر نسخة احتياطية (JSON) من «النسخ الاحتياطي» قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.', { retry: false, connected: true });
-                if (!opts.auto) {
-                    alert('⚠️ حفظ مستخدم آخر تعديلات بعد آخر تحديث وصل إلى جهازك.\n\nلو حفظت الآن ستمحو عمله.\n\nصدّر نسخة احتياطية (JSON) أولاً من «النسخ الاحتياطي»، ثم أعد تحميل الصفحة (Ctrl+F5) وأعد إدخال تعديلك.');
+                if (!stateBaseRef.current) {
+                    failConflict();
+                    return;
                 }
-                return;
+                if (!(await fetchAndMerge())) return;
+            } else if (stateBaseRef.current && serverBundleRef.current && stateBaseRef.current !== serverBundleRef.current) {
+                // حفظ سابق من هذا الجهاز دمج تعديلات زميل ولم تصل الشاشة بعد: حمولة الشاشة خالية منها،
+                // وكتابتها كما هي تمحوها؛ فتُدمج مع آخر حزمة نعرف أنها على الخادم
+                if (payloadSignature === cloudPayloadSignature(stateBaseRef.current)) {
+                    // الشاشة لم تتغيّر عمّا بُنيت عليه: لا شيء عندنا يُحفظ
+                    markPushSaved();
+                    setCloudSyncStatus(prev => ({ ...prev, syncing: false }));
+                    return;
+                }
+                mergeInto(serverBundleRef.current, knownAtStart);
             }
         } catch (e) {
             failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
@@ -1502,53 +1566,78 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         // الجهاز فيمحو صمتاً ما لا يملكه محلياً. عقدة writeClaim لا يقرأها أحد لغرض
         // التحديث، فتغيّرها المؤقت بمعزل عن باقي الحزمة لا يضرّ أحداً؛ lastCloudUpdate
         // نفسها لا تتغيّر الآن إلا مع الحزمة الكاملة في كتابة واحدة أدناه.
-        let claimEtag = null;
-        try {
-            const claimStampRes = await cloudFetch(FIREBASE_DB_URL.replace('.json', '/writeClaim.json') + '?t=' + Date.now(), {
-                headers: { 'X-Firebase-ETag': 'true' }
-            });
-            if (claimStampRes.ok) {
-                // إيتاغ عقدة القفل الحالية: أساس المطالبة الذرّية أدناه (C1)
-                claimEtag = claimStampRes.headers.get('ETag');
-            }
-            // تشخيص مقصور على المدير: هل يُظهر المتصفح فعلاً ترويسة ETag عبر CORS، أم يحجبها
-            // ويستأنف الكود الفحص القديم وحده صامتاً؟ سؤال لم يحسمه بحث نظري — يحسمه أول حفظ حقيقي.
-            if (window.__IS_ADMIN_DEV_UNLOCKED) {
-                console.log(claimEtag
-                    ? '[حارس الحفظ] المطالبة الذرّية فعّالة — إيتاغ الخادم: ' + claimEtag
-                    : '[حارس الحفظ] لا إيتاغ من الخادم (المتصفح يحجبه أو الخادم لا يُرسله) — يُستأنف الفحص وحده بلا حماية ذرّية.');
-            }
-        } catch (e) {
-            failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
-            return;
-        }
-
-        // كتابة شرطية (if-match) على عقدة القفل وحدها: الخادم نفسه يقبل واحدة من
-        // دفعتين متزامنتين ويرفض الأخرى (412) — لا فحصنا من طرف واحد. خادم لا يُرجع
-        // إيتاغ: يُتجاوَز هذا الجزء ويُستأنف بالفحص وحده كما كان سابقاً.
-        if (claimEtag) {
+        // المطالبة ثم إعادة قراءة الختم قبل الكتابة الكاملة: زميل قد يحفظ بين قراءتنا الأولى والمطالبة،
+        // والمطالبة نفسها لا تكشفه (عقدتها غير عقدة الختم). فإن تغيّر الختم أُعيد الجلب والدمج
+        // والمطالبة، حتى 3 محاولات ثم يُعاد الحفظ تلقائياً
+        const MAX_MERGE_ATTEMPTS = 3;
+        for (let attempt = 1; attempt <= MAX_MERGE_ATTEMPTS; attempt++) {
+            let claimEtag = null;
             try {
-                const claimRes = await cloudFetch(FIREBASE_DB_URL.replace('.json', '/writeClaim.json'), {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', 'if-match': claimEtag },
-                    body: JSON.stringify(nowIso)
+                const claimStampRes = await cloudFetch(FIREBASE_DB_URL.replace('.json', '/writeClaim.json') + '?t=' + Date.now(), {
+                    headers: { 'X-Firebase-ETag': 'true' }
                 });
-                if (claimRes.status === 412) {
-                    failPush('حفظ مستخدم آخر تعديلات في اللحظة نفسها، وتعديلاتك على هذا الجهاز لم تُحفظ. صدّر نسخة احتياطية (JSON) من «النسخ الاحتياطي» قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.', { retry: false, connected: true });
-                    if (!opts.auto) {
-                        alert('⚠️ حفظ مستخدم آخر تعديلات في اللحظة نفسها بالضبط.\n\nلو حفظت الآن ستمحو عمله.\n\nصدّر نسخة احتياطية (JSON) أولاً من «النسخ الاحتياطي»، ثم أعد تحميل الصفحة (Ctrl+F5) وأعد إدخال تعديلك.');
-                    }
-                    return;
+                if (claimStampRes.ok) {
+                    // إيتاغ عقدة القفل الحالية: أساس المطالبة الذرّية أدناه (C1)
+                    claimEtag = claimStampRes.headers.get('ETag');
                 }
-                if (!claimRes.ok) {
-                    const willRetry = isTransientStatus(claimRes.status);
-                    failPush(`تعذّرت المطالبة بختم السحابة (رمز ${claimRes.status}). ` + (willRetry ? 'تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.' : 'تعديلك محفوظ على هذا الجهاز فقط.'), { retry: willRetry });
-                    return;
+                // تشخيص مقصور على المدير: هل يُظهر المتصفح فعلاً ترويسة ETag عبر CORS، أم يحجبها
+                // ويستأنف الكود الفحص القديم وحده صامتاً؟ سؤال لم يحسمه بحث نظري — يحسمه أول حفظ حقيقي.
+                if (window.__IS_ADMIN_DEV_UNLOCKED) {
+                    console.log(claimEtag
+                        ? '[حارس الحفظ] المطالبة الذرّية فعّالة — إيتاغ الخادم: ' + claimEtag
+                        : '[حارس الحفظ] لا إيتاغ من الخادم (المتصفح يحجبه أو الخادم لا يُرسله) — يُستأنف الفحص وحده بلا حماية ذرّية.');
                 }
             } catch (e) {
                 failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
                 return;
             }
+
+            // كتابة شرطية (if-match) على عقدة القفل وحدها: الخادم نفسه يقبل واحدة من
+            // دفعتين متزامنتين ويرفض الأخرى (412) — لا فحصنا من طرف واحد. خادم لا يُرجع
+            // إيتاغ: يُتجاوَز هذا الجزء ويُستأنف بالفحص وحده كما كان سابقاً.
+            if (claimEtag) {
+                try {
+                    const claimRes = await cloudFetch(FIREBASE_DB_URL.replace('.json', '/writeClaim.json'), {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'if-match': claimEtag },
+                        body: JSON.stringify(nowIso)
+                    });
+                    if (claimRes.status === 412) {
+                        failPush('حفظ مستخدم آخر تعديلات في اللحظة نفسها، وتعديلاتك على هذا الجهاز لم تُحفظ. صدّر نسخة احتياطية (JSON) من «النسخ الاحتياطي» قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.', { retry: false, connected: true });
+                        if (!opts.auto) {
+                            alert('⚠️ حفظ مستخدم آخر تعديلات في اللحظة نفسها بالضبط.\n\nلو حفظت الآن ستمحو عمله.\n\nصدّر نسخة احتياطية (JSON) أولاً من «النسخ الاحتياطي»، ثم أعد تحميل الصفحة (Ctrl+F5) وأعد إدخال تعديلك.');
+                        }
+                        return;
+                    }
+                    if (!claimRes.ok) {
+                        const willRetry = isTransientStatus(claimRes.status);
+                        failPush(`تعذّرت المطالبة بختم السحابة (رمز ${claimRes.status}). ` + (willRetry ? 'تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.' : 'تعديلك محفوظ على هذا الجهاز فقط.'), { retry: willRetry });
+                        return;
+                    }
+                } catch (e) {
+                    failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+                    return;
+                }
+            }
+
+            let recheck;
+            try {
+                recheck = await readServerStamp();
+            } catch (e) {
+                failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+                return;
+            }
+            if (!recheck) return;
+            if (!recheck.stamp || recheck.stamp === (basisStamp || knownAtStart)) break;
+            if (attempt === MAX_MERGE_ATTEMPTS) {
+                failPush('كثرة الحفظ المتزامن من أجهزة أخرى أعاقت حفظ تعديلك. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+                return;
+            }
+            if (!stateBaseRef.current) {
+                failConflict();
+                return;
+            }
+            if (!(await fetchAndMerge())) return;
         }
 
         // بث سريع مباشر عبر fetch بدون keepalive (لتفادي حظر المتصفح للحزم الأكبر من 64KB)
@@ -1560,9 +1649,18 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         if (res.ok) {
             // الختم المحلي يتقدّم بعد نجاح الكتابة لا قبلها — وإلا ظنّ الجهاز خطأً أن
             // لديه الأحدث بينما حفظه لم يصل، فيتوقف عن سحب تحديثات الزملاء لاحقاً
-            lastCloudTimeRef.current = nowIso;
             knownServerUpdateRef.current = nowIso;
+            serverBundleRef.current = dataPayload;
             lastSyncedSignatureRef.current = payloadSignature;
+            // الأختام التي تجاوزها هذا الحفظ: جلبٌ متأخر يحملها هو لقطة ما قبله فلا يُطبَّق
+            markSuperseded(knownAtStart, basisStamp);
+            if (!wasMerged) {
+                // الشاشة هي هذه الحزمة نفسها
+                stateBaseRef.current = dataPayload;
+                lastCloudTimeRef.current = nowIso;
+            }
+            // وإن دُمج: لا يُقدَّم الأساس ولا ختم الاستطلاع، ليجلب الاستطلاع التالي الحزمة المدموجة
+            // ويطبّقها على الشاشة (تطبيقها يضبط المرجعين) فيظهر فيها تعديل الزميل
             markPushSaved();
             setCloudSyncStatus({ connected: true, syncing: false, lastSync: syncClockLabel(), error: null });
             logAuditEvent('save_system_bundle', currentUserName);
@@ -1612,9 +1710,6 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         console.warn("Could not push to Firebase Cloud:", err);
         failPush('تعذّر الوصول إلى السحابة. تعديلاتك محفوظة على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
     } finally {
-        // ومرة ثانية عند الانتهاء: جلبٌ بدأ أثناء الدفعة (بعد الزيادة الأولى) قد يحمل ما قبلها،
-        // ويصل بعد نجاحها فيُرجع الشاشة إلى ما قبل الحفظ؛ هكذا يسقط هو أيضاً (Codex)
-        pushGenerationRef.current += 1;
         isPushingRef.current = false;
         if (pendingPushRef.current) {
             pendingPushRef.current = false;
@@ -1873,6 +1968,9 @@ const applyDataBundleToState = (bundle) => {
     // bundle.dataEntryOperator لا يُطبَّق: اسم منظم الموقف خاص بكل جهاز (يُملأ عند الدخول)
     if (bundle.lastCloudUpdate) {
         knownServerUpdateRef.current = bundle.lastCloudUpdate;
+        // الشاشة صارت مبنية على هذه الحزمة: أساس الدمج، وهي آخر ما نعرفه على الخادم
+        stateBaseRef.current = bundle;
+        serverBundleRef.current = bundle;
     }
     // حالتنا صارت هي هذه الحزمة، فبصمتها هي آخر ما نعلم أنه على الخادم:
     // أي دفعة تالية مطابقة لها هي صدى لما استقبلناه، لا تعديلاً يستحق البثّ.
