@@ -40,13 +40,18 @@ export const HeaderExtras = ({ ctx }) => {
                 <span className="text-xs font-bold">
                     {(typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
                 </span>
-                {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع */}
-                {cloudSyncStatus && cloudSyncStatus.lastSaved && (
-                    <span className="text-xs font-bold whitespace-nowrap border-r border-white/20 pr-2" title="آخر حفظ وصل السحابة من هذا الجهاز">
-                        💾 حُفظ {cloudSyncStatus.lastSaved}
-                    </span>
-                )}
             </div>
+            {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع. شارة مستقلة لا جزء
+                من المؤشر: داخله كانت تضيق عنه شاشة الهاتف فيُقصّ، وتحجب تلميحه (Antigravity). ويبقى ظاهراً مع شارة
+                الفشل عمداً: هو آخر حفظ نجح فعلاً */}
+            {cloudSyncStatus && cloudSyncStatus.lastSaved && (
+                <span
+                    className="px-3 py-1.5 rounded-full border text-xs font-bold shadow-md flex-shrink-0 whitespace-nowrap bg-emerald-950/70 border-emerald-400/40 text-emerald-200 cursor-help"
+                    title="آخر حفظ وصل السحابة من هذا الجهاز"
+                >
+                    💾 حُفظ {cloudSyncStatus.lastSaved}
+                </span>
+            )}
         </>
     );
 };
