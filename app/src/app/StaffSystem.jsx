@@ -3992,10 +3992,10 @@ const BUILD_LABEL = (() => {
                 };
                 if (isNewEmployee) {
                     updatedStaff = [...staff, employeeToSave];
-                    alert('✅ تم إضافة الموظف بنجاح!');
+                    alert('✅ تم إضافة الموظف بنجاح!' + AuthViews.editionTexts.saveNote);
                 } else {
                     updatedStaff = staff.map(s => s.id === editingEmployee.id ? employeeToSave : s);
-                    alert('✅ تم حفظ التعديلات بنجاح!');
+                    alert('✅ تم حفظ التعديلات بنجاح!' + AuthViews.editionTexts.saveNote);
                 }
                 
                 const sortedStaff = sortByUnit(updatedStaff, unitNames(org));
