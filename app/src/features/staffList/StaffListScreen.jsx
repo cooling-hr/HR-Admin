@@ -816,6 +816,8 @@ export const StaffListScreen = ({ ctx }) => {
                                             const periodList = periodsOf(s);
                                             if (periodList.length === 0) return null;
                                             const activeNow = getActivePeriod(s, localDateStr());
+                                            // الرابط لا يظهر إلا لفترة سارية اليوم: الفترة المنتهية لا تُبقي أثراً تحت الحالة (قرار المستخدم)
+                                            if (!activeNow || activeNow.legacy) return null;
                                             return (
                                                 <button
                                                     type="button"
@@ -823,7 +825,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     title="عرض سجل الفترات المؤرخة لهذا المنتسب"
                                                     className="mt-1 mx-auto block text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:underline cursor-pointer"
                                                 >
-                                                    📅 {(activeNow && !activeNow.legacy) ? periodSpanJsx(activeNow) : `سجل الفترات (${periodList.length})`}
+                                                    📅 {periodSpanJsx(activeNow)}
                                                 </button>
                                             );
                                         })()}
