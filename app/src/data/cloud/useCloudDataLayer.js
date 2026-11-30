@@ -1612,6 +1612,9 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         console.warn("Could not push to Firebase Cloud:", err);
         failPush('تعذّر الوصول إلى السحابة. تعديلاتك محفوظة على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
     } finally {
+        // ومرة ثانية عند الانتهاء: جلبٌ بدأ أثناء الدفعة (بعد الزيادة الأولى) قد يحمل ما قبلها،
+        // ويصل بعد نجاحها فيُرجع الشاشة إلى ما قبل الحفظ؛ هكذا يسقط هو أيضاً (Codex)
+        pushGenerationRef.current += 1;
         isPushingRef.current = false;
         if (pendingPushRef.current) {
             pendingPushRef.current = false;
