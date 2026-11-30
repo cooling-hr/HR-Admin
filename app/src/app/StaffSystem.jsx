@@ -889,7 +889,7 @@ import { buildDatePicker } from '../ui/datePicker';
                     double[q] = orderedUnits.map(u => ({ unit: u, employees: byUnit[u] }));
                 });
                 return { triple, double };
-            }, [staff, periodStartDate]);
+            }, [staff, periodStartDate, todayStr]);
 
 
 
