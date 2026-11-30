@@ -1508,6 +1508,10 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         // صراحة كانت ستُمحى من كل حفظة ناجحة. تُدرَج بنفس ختم هذه الحفظة تحديداً حتى
         // تبقى العقدة موجودة لقراءة إيتاغ الحفظة التالية عليها
         dataPayload.writeClaim = nowIso;
+        // رقم بناء هذه الصفحة: قاعدة Firebase على system_bundle ترفض حزمة بلا رقم أو برقم أقدم من حدّ
+        // تضعه، فلا تستطيع صفحة قديمة مخزّنة في متصفح زميل أن تكتب فوق السحابة (حادثة 2026-11-30).
+        // ليس من مفاتيح البصمة (CLOUD_SIGNATURE_KEYS)، فاختلافه بين الأجهزة لا يسبب إعادة حفظ
+        dataPayload.clientBuild = __BUILD_ID__;
 
         // لا نُعيد بثّ ما استقبلناه للتو من جهاز آخر: لو كانت الحمولة مطابقة تماماً
         // لآخر ما نعلم أنه على الخادم فليس فيها ما يُحفظ، وبثّها يُنتج قيد تدقيق ولقطة
@@ -1535,7 +1539,8 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         // ضمّ حمولتنا إلى حزمة خادم معيّنة: ما غيّره الطرفان معاً يُدمج، وتعارض القيمة الواحدة يفوز فيه جهازنا
         const mergeInto = (serverData, basis) => {
             const merged = mergeBundles(stateBaseRef.current, localPayload, serverData);
-            dataPayload = { ...merged, lastCloudUpdate: nowIso, writeClaim: nowIso };
+            // clientBuild بعد الدمج: الدمج قد يحمل رقم بناء صفحة الزميل من حزمة الخادم
+            dataPayload = { ...merged, lastCloudUpdate: nowIso, writeClaim: nowIso, clientBuild: __BUILD_ID__ };
             payloadSignature = cloudPayloadSignature(dataPayload);
             basisStamp = basis;
             wasMerged = true;
