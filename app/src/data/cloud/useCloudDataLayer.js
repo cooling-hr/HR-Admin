@@ -5,6 +5,7 @@
 // حسّاس أثبتته التجربة الفعلية لا الأنواع — تقويته بأنواع حقيقية عمل منفصل لاحق مقصود.
 import React from 'react';
 import { mergeBundles } from '../../domain/threeWayMerge';
+import { localDateStr } from '../../core/dates';
 
 export function useCloudDataLayer(deps) {
   const {
@@ -1721,7 +1722,8 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             // Snapshot) — هنا وحده، لا خارج الفرع: لقطة لحفظ لم يصل السحابة فعلاً كانت تُكتب سابقاً
             // فتحمل الأرشيف حالة وهمية وتُفسد لقطة سليمة سابقة لليوم نفسه (ملاحظة Codex)
             try {
-                const todayKey = nowIso.split('T')[0];
+                // تاريخ بغداد لا UTC: حفظ بين 00:00 و03:00 كان يُكتب في لقطة اليوم السابق فيمحوها (قاعدة localDateStr)
+                const todayKey = localDateStr();
                 const snapshotPayload = {
                     date: todayKey,
                     timestamp: nowIso,
@@ -1842,7 +1844,15 @@ const handleRestoreSnapshot = async (snapshot) => {
     setIsRestoringSnapshot(true);
     try {
         const bundle = snapshot.bundle;
+        // ما نعرفه عن الخادم قبل الاستعادة: تطبيق اللقطة يجعل ختمها القديم «آخر ما نعرفه» وحزمتها أساس الدمج،
+        // فكان الحارس يرى ختم الخادم مخالفاً فيدمج اللقطة مع الخادم على أساسها هي، فلا يبقى منها شيء (أو يُرفض الحفظ).
+        // فتُعاد المراجع إلى حال الخادم: الدفعة تُبنى عليه، واللقطة كلها «تعديلنا» عليه، وما حفظه زميل بعدُ يُدمج معها
+        const knownBefore = knownServerUpdateRef.current;
+        const serverBefore = serverBundleRef.current;
         applyDataBundleToState(bundle);
+        knownServerUpdateRef.current = knownBefore;
+        stateBaseRef.current = serverBefore;
+        serverBundleRef.current = serverBefore;
         // اللقطات القديمة (قبل إصلاح 2026-09-18) لا تحوي حسابات المستخدمين أصلاً؛
         // بثّ bundle كما هو كان يمحو حسابات النظام الحية سحابياً. الحسابات الحالية
         // تبقى كما هي دائماً هنا — الاستعادة تخص بيانات الملاك والمواقف لا الحسابات.

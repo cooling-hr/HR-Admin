@@ -1,4 +1,5 @@
 import React from 'react';
+import { localDateStr } from '../../core/dates';
 
 // مركز الاستعادة والأرشيف الزمني السحابي. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -151,7 +152,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
                                             {availableSnapshots.map((snap, idx) => {
-                                                const isToday = snap.date === new Date().toISOString().split('T')[0];
+                                                const isToday = snap.date === localDateStr();
                                                 return (
                                                     <tr key={snap.date} className={`hover:bg-teal-50/40 transition ${isToday ? 'bg-teal-50/20 font-bold' : ''}`}>
                                                         <td className="p-3 text-center font-bold text-slate-400">{idx + 1}</td>
