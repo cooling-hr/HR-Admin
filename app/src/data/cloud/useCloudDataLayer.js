@@ -1208,9 +1208,14 @@ const setCloudSyncStatus = (next) => setCloudSyncStatusRaw(prev => {
 // وقت آخر مزامنة بدقة الدقيقة: بالثواني كان يغيّر الحالة (فيعيد الرسم) مع كل استطلاع
 const syncClockLabel = () => new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
 // آخر lastCloudUpdate رآه هذا الجهاز من الخادم — يُقارَن قبل كل حفظ لمنع محو عمل زميل
+// الختمان يُقارَنان بالتطابق لا بـ«أكبر من»: كل ختم يكتبه الجهاز الحافظ من ساعته هو، فجهاز ساعته
+// متقدمة دقائق كان يرى ختم زميل حفظ بعده «أقدم» من ختمه: لا يطبّق حفظه، ويمرّ من الحارس، فيكتب فوقه
+// (هكذا زال إذن الخروج المبكر الذي أشّره أسامة على النظام السحابي، 2026-11-30)
 const knownServerUpdateRef = React.useRef(null);
 const lastCloudTimeRef = React.useRef(null);
 const isInitialCloudLoadCompleteRef = React.useRef(false);
+// يزيد مع كل دفعة: جلبٌ بدأ قبل دفعة من هذا الجهاز قد يحمل ما قبلها، فلا يُطبَّق (الاستطلاع التالي يجلب الأحدث)
+const pushGenerationRef = React.useRef(0);
 // حارس عدم التداخل: فعلٌ واحد قد يغيّر حالتين فيُطلق دفعتين متزامنتين
 const isPushingRef = React.useRef(false);
 const pendingPushRef = React.useRef(false);
@@ -1297,6 +1302,7 @@ const fetchCloudData = async () => {
     }
     if (isFetchingCloudRef.current) return;
     isFetchingCloudRef.current = true;
+    const pushGenAtStart = pushGenerationRef.current;
     try {
         // موثَّق عمداً: بيانات الملاك (أسماء وهواتف وعناوين) لم تعد مقروءة للعموم،
         // فقراءتها تحتاج توكن حساب له دور مسند — لذا cloudFetch لا fetch عارياً
@@ -1311,11 +1317,10 @@ const fetchCloudData = async () => {
                 let heldBack = false;
                 if (cloudData.lastCloudUpdate) {
                     const cloudTime = new Date(cloudData.lastCloudUpdate).getTime();
-                    const localTime = lastCloudTimeRef.current ? new Date(lastCloudTimeRef.current).getTime() : 0;
                     // ختم غير صالح (تلف بيانات، أو حقل بصيغة غير متوقعة) يُنتج NaN —
                     // وNaN لا يقارَن أكبر من شيء أبداً، فبلا هذا الفحص يُخزَّن ختماً
                     // فاسداً يُجمِّد المزامنة نهائياً (كل مقارنة لاحقة تفشل بصمت، ملاحظة Codex)
-                    if (Number.isFinite(cloudTime) && (!lastCloudTimeRef.current || cloudTime > localTime)) {
+                    if (Number.isFinite(cloudTime) && cloudData.lastCloudUpdate !== lastCloudTimeRef.current) {
                         // الختم يتقدّم فقط حين تُطبَّق اللقطة فعلاً بنجاح — لا مجرد رؤيتها
                         // ولا قبل التأكد من نجاح التطبيق. كان يتقدّم دائماً هنا حتى لو
                         // جاءت staffData فارغة أو غائبة (قراءة عابرة وقت كتابة جهاز آخر
@@ -1329,7 +1334,8 @@ const fetchCloudData = async () => {
                         // تلقائياً في الاستطلاع التالي (كل 5 ثوانٍ) حتى تصل لقطة سليمة
                         // حفظ هذا الجهاز جارٍ: ما وصل الآن قد يكون حزمته هو (يسبق ردُّ الخادم ختمَه المحلي)،
                         // وتطبيقه يعيد كتابة كل الحالة فوق ما على الشاشة. الاستطلاع التالي يجد الختم متطابقاً
-                        if (isPushingRef.current) {
+                        // وما جُلب قبل دفعة بدأت أثناء الجلب قد يكون ما قبلها: يُترك للاستطلاع التالي
+                        if (isPushingRef.current || pushGenerationRef.current !== pushGenAtStart) {
                             // لا شيء يُطبَّق الآن
                         } else if (unsavedPushRef.current) {
                             // عندنا تعديل محلي لم يصل السحابة: تطبيق اللقطة الآن يمحوه صمتاً.
@@ -1426,6 +1432,10 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         pushRetryTimerRef.current = null;
     }
     isPushingRef.current = true;
+    pushGenerationRef.current += 1;
+    // الختم الذي بُنيت عليه هذه الحزمة يُلتقط الآن لا بعد قراءة ختم الخادم: جلبٌ يُطبَّق في أثناء
+    // الحفظ لا يجعل حزمة بُنيت قبله تبدو مبنية على أحدث ما على الخادم
+    const knownAtStart = knownServerUpdateRef.current;
     attemptBundleRef.current = bundle;
     try {
         const nowIso = (bundle && bundle.lastCloudUpdate) ? bundle.lastCloudUpdate : new Date().toISOString();
@@ -1457,7 +1467,20 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                 return;
             }
             const serverStamp = await stampRes.json();
-            if (serverStamp && knownServerUpdateRef.current && serverStamp > knownServerUpdateRef.current) {
+            if (serverStamp && !knownAtStart) {
+                // لم تصل بيانات السحابة إلى هذا الجهاز بعد (فُتح للتو، أو تعذّر الجلب): ما على الشاشة من
+                // ذاكرة المتصفح وقد يكون أقدم من عمل الزملاء، فلا يُحفظ. ولا يُعلَّم «غير محفوظ»، وإلا حُجب
+                // الجلب الذي يأتي بالبيانات فبقي الجهاز عالقاً لا يجلب ولا يحفظ؛ ويُجلب الآن
+                markPushSaved();
+                setCloudSyncStatus(prev => ({ ...prev, syncing: false, error: 'لم يُحفظ آخر تعديل: لم تكتمل قراءة بيانات السحابة على هذا الجهاز بعد. انتظر لحظات ثم أعد التعديل.' }));
+                if (!opts.auto) {
+                    alert('⚠️ لم يُحفظ تعديلك: بيانات السحابة لم تصل إلى هذا الجهاز بعد.\n\nانتظر لحظات حتى تكتمل المزامنة، ثم أعد التعديل.');
+                }
+                fetchCloudData();
+                return;
+            }
+            // تطابق لا «أكبر من»: أي ختم غير الذي بُنيت عليه الحزمة يعني أن زميلاً حفظ بعده
+            if (serverStamp && serverStamp !== knownAtStart) {
                 failPush('حفظ مستخدم آخر تعديلات بعد آخر تحديث لديك، وتعديلاتك على هذا الجهاز لم تُحفظ. صدّر نسخة احتياطية (JSON) من «النسخ الاحتياطي» قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.', { retry: false, connected: true });
                 if (!opts.auto) {
                     alert('⚠️ حفظ مستخدم آخر تعديلات بعد آخر تحديث وصل إلى جهازك.\n\nلو حفظت الآن ستمحو عمله.\n\nصدّر نسخة احتياطية (JSON) أولاً من «النسخ الاحتياطي»، ثم أعد تحميل الصفحة (Ctrl+F5) وأعد إدخال تعديلك.');
