@@ -18,7 +18,7 @@ export const dutyMealSiteLabel = (org: Org, unit: string): string => org.units.f
 export const isTripleShiftSite = (unit: string): boolean => unit.includes('نهر بن عمر');
 
 // من يغيب عن موقعه ذلك اليوم لا تُحسب له وجبة: الإجازات (عدا الزمنية) والغياب وسحب اليد
-// والدورة والإيفاد والاستراحة. ما سواها (دوام، إضافي، ورقة عمل، مكلف بواجب، إجازة زمنية) حاضر.
+// والدورة والإيفاد والاستراحة. ما سواها (دوام، إضافي، ورقة عمل، مكلف بواجب، أعمال لجنة، إجازة زمنية) حاضر.
 export const isPresentForMeal = (status?: string | null): boolean => {
     const s = String(status || '');
     if (!s) return false;

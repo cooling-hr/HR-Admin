@@ -25,6 +25,8 @@ export const DAILY_STATUS_GROUPS = [
         { value: 'دوام صباحي', label: '🟢 دوام صباحي (حضور فعلي)', className: 'bg-white text-blue-700 font-bold' },
         { value: 'دوام إضافي', label: '⚡ دوام إضافي', className: 'bg-white text-emerald-800 font-bold' },
         { value: 'مكلف بواجب', label: '🛠️ مكلف بواجب', className: 'bg-white text-sky-700 font-bold' },
+        // أعمال لجنة: حاضر كالمكلف بواجب في كل الحسابات (طلب أسامة 2026-12-01)
+        { value: 'أعمال لجنة', label: '👥 أعمال لجنة', className: 'bg-white text-cyan-800 font-bold' },
         { value: 'تعذر حضور', label: '🚧 تعذر حضور', className: 'bg-white text-amber-800 font-bold' },
         { value: 'استراحة ذوي الاحتياجات الخاصة', label: '♿ استراحة ذوي الاحتياجات الخاصة', className: 'bg-white text-teal-800 font-bold' },
     ] },
@@ -407,7 +409,7 @@ export const UnitsScreen = ({ ctx }) => {
                             <span className="text-[11px] font-bold text-slate-600">🏢 الدوام الفعلي {org.terms.forThe}</span>
                             <span className="text-lg font-black text-slate-800">{dailyStats.onDuty}</span>
                         </div>
-                        <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-100 shadow-sm px-3 py-2" title="يشمل ورقة العمل والمكلف بواجب والإجازة الزمنية">
+                        <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-100 shadow-sm px-3 py-2" title="يشمل ورقة العمل والمكلف بواجب وأعمال اللجنة والإجازة الزمنية">
                             <span className="text-[11px] font-bold text-slate-600">☀️ الدوام الصباحي</span>
                             <span className="text-lg font-black text-blue-600">{dailyStats.morningOnDuty}</span>
                         </div>
@@ -627,6 +629,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status.includes('إضافي')) statusBadgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-bold';
                                                     else if (status === 'ورقة عمل') statusBadgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-bold';
                                                     else if (status === 'مكلف بواجب') statusBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100 font-bold';
+                                                    else if (status === 'أعمال لجنة') statusBadgeColor = 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100 font-bold';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) statusBadgeColor = 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 font-bold';
                                                     else if (status.includes('دورة')) statusBadgeColor = 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
                                                     else if (status === 'غياب') statusBadgeColor = 'bg-red-600 text-white border-red-600 hover:bg-red-700';

@@ -8,7 +8,7 @@ export type DailyCategory = 'present' | 'leave' | 'course' | 'mission' | 'detach
 
 export const DAILY_CATEGORY_ORDER: DailyCategory[] = ['present', 'leave', 'course', 'mission', 'detached', 'rest', 'excused', 'absent', 'suspended', 'other'];
 
-const PRESENT_STATUSES = ['دوام صباحي', 'حضور فعلي', 'دوام صباحي (12 ساعة)', 'دوام مسائي (12 ساعة)', 'دوام 24 ساعة', 'ورقة عمل', 'مكلف بواجب', 'إجازة زمنية'];
+const PRESENT_STATUSES = ['دوام صباحي', 'حضور فعلي', 'دوام صباحي (12 ساعة)', 'دوام مسائي (12 ساعة)', 'دوام 24 ساعة', 'ورقة عمل', 'مكلف بواجب', 'أعمال لجنة', 'إجازة زمنية'];
 
 // «خارج الشعبة» (detached): فئة مستقلة لمن يعمل في قسم آخر أو خرج من الخدمة (المواصفة 6.1).
 // والعدة وإصابة العمل إجازة. تُفحص بأسمائها قبل فحوص الكلمات، فلا كلمة «إجازة» فيهما ولا تقع «خارج» في غير موضعها.

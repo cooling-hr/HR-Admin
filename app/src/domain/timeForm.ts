@@ -189,7 +189,7 @@ export const validateCodeEdit = (
 export type TimeFormDayInput = { status: string; dateStr: string; fromPeriod: boolean; isShift: boolean; naturalStatus: string };
 
 // المواقف الحاضرة تُترك خانتها فارغة (الجدول 4.2، السطر الأول)
-const PRESENT_STATUSES = ['دوام صباحي', 'حضور فعلي', 'ورقة عمل', 'مكلف بواجب', 'إجازة زمنية'];
+const PRESENT_STATUSES = ['دوام صباحي', 'حضور فعلي', 'ورقة عمل', 'مكلف بواجب', 'أعمال لجنة', 'إجازة زمنية'];
 const isOvertime = (s: string): boolean => s.includes('إضافي');
 
 const weekDayOf = (dateStr: string): number => {

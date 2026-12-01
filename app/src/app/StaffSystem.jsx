@@ -1090,7 +1090,7 @@ const BUILD_LABEL = (() => {
                     overrideOf: (d) => dailyStatusOverrides[d] && dailyStatusOverrides[d][emp.id],
                     workedOn: (d) => {
                         const st = getEmployeeDailyStatus(empRaw, d);
-                        return isShiftOnDutyStatus(st) || st.includes('إضافي') || ['دوام صباحي', 'حضور فعلي', 'ورقة عمل', 'مكلف بواجب', 'إجازة زمنية'].includes(st);
+                        return isShiftOnDutyStatus(st) || st.includes('إضافي') || ['دوام صباحي', 'حضور فعلي', 'ورقة عمل', 'مكلف بواجب', 'أعمال لجنة', 'إجازة زمنية'].includes(st);
                     },
                 });
             };
@@ -1870,7 +1870,7 @@ const BUILD_LABEL = (() => {
                         if (isPastOrToday) {
                             if (countedLeaveNote) {
                                 leaves++;
-                            } else if (status === 'دوام صباحي' || status === 'حضور فعلي' || status === 'دوام صباحي (12 ساعة)' || status === 'دوام مسائي (12 ساعة)' || status === 'دوام 24 ساعة' || status === 'إجازة زمنية' || status === 'ورقة عمل' || status === 'مكلف بواجب') {
+                            } else if (status === 'دوام صباحي' || status === 'حضور فعلي' || status === 'دوام صباحي (12 ساعة)' || status === 'دوام مسائي (12 ساعة)' || status === 'دوام 24 ساعة' || status === 'إجازة زمنية' || status === 'ورقة عمل' || status === 'مكلف بواجب' || status === 'أعمال لجنة') {
                                 regularDuty++;
                             } else if (status === 'دوام إضافي' || status.includes('إضافي')) {
                                 overtimeDuty++;
