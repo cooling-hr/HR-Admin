@@ -1498,6 +1498,11 @@ const BUILD_LABEL = (() => {
                     const oldTiming = hourlyLeaveTimings[dateStr] && hourlyLeaveTimings[dateStr][empId];
                     setPendingHourlyLeave({ empId, dateStr, empName: emp ? emp.name : 'المنتسب', status: 'ورقة عمل', timing: oldTiming || '' });
                     return;
+                } else if (status === 'مكلف بواجب') {
+                    // نوع الواجب (أعمال لجنة أو غيرها، اختياري) نص في سجل التوقيت نفسه، ويظهر في ملاحظات الكشف (2026-12-01)
+                    const oldKind = hourlyLeaveTimings[dateStr] && hourlyLeaveTimings[dateStr][empId];
+                    setPendingHourlyLeave({ empId, dateStr, empName: emp ? emp.name : 'المنتسب', status: 'مكلف بواجب', timing: oldKind || '' });
+                    return;
                 } else if (status === 'دوام إضافي' || status.includes('إضافي')) {
                     try {
                         const empName = emp ? emp.name : 'المنتسب';
@@ -1529,6 +1534,16 @@ const BUILD_LABEL = (() => {
 
             const confirmHourlyLeave = () => {
                 const p = pendingHourlyLeave;
+                if (p && p.status === 'مكلف بواجب') {
+                    // نوع الواجب اختياري: الفارغ يُكتب فارغاً فيمحو نص يوم سابق لهذا الموظف
+                    const kind = String(p.timing || '').trim().slice(0, 60);
+                    setHourlyLeaveTimings(prev => withDayValue(prev, p.dateStr, p.empId, kind));
+                    commitDailyStatusOverride(p.empId, p.dateStr, 'مكلف بواجب', {
+                        hourlyLeaveTimings: withDayValue(hourlyLeaveTimings, p.dateStr, p.empId, kind),
+                    });
+                    setPendingHourlyLeave(null);
+                    return;
+                }
                 if (!p || !p.timing) return;
                 if (p.status === 'ورقة عمل') {
                     setHourlyLeaveTimings(prev => withDayValue(prev, p.dateStr, p.empId, p.timing));

@@ -9,9 +9,18 @@ export const HOURLY_LEAVE_TIMINGS: string[] = ['بداية الدوام', 'أث�
 // الموقفان اللذان يُسأل عن توقيتهما
 export const TIMED_DAY_STATUSES: string[] = ['إجازة زمنية', 'ورقة عمل'];
 
-// الزمنية وورقة العمل: التوقيت وحده (السجل القديم بلا توقيت يبقى فارغاً)؛ الإضافي: «2 ساعات عمل إضافي»
+// مكلف بواجب (طلب أسامة 2026-12-01): نوع الواجب نص يُكتب في السجل نفسه (موقف واحد في اليوم)، ويظهر في الملاحظات.
+// «أعمال لجنة» كانت موقفاً مستقلاً يوماً واحداً؛ ما حُفظ بها يُكتب في الكشف «مكلف بواجب» وملاحظته «أعمال لجنة».
+export const DUTY_STATUS = 'مكلف بواجب';
+export const LEGACY_COMMITTEE_STATUS = 'أعمال لجنة';
+export const DUTY_KIND_PRESETS: string[] = ['أعمال لجنة'];
+export const DUTY_KIND_MAX = 60; // حد الدمج للنص في السجل (merge.ts)
+
+// الزمنية وورقة العمل: التوقيت وحده (السجل القديم بلا توقيت يبقى فارغاً)؛ مكلف بواجب: نوع الواجب؛ الإضافي: «2 ساعات عمل إضافي»
 export const dailyStatusNote = (status: string, timing?: string | null, overtimeHours?: number | null): string => {
-    if (TIMED_DAY_STATUSES.includes(status)) return timing || '';
+    if (status === LEGACY_COMMITTEE_STATUS) return LEGACY_COMMITTEE_STATUS;
+    if (status === DUTY_STATUS) return timing && !HOURLY_LEAVE_TIMINGS.includes(timing) ? timing : '';
+    if (TIMED_DAY_STATUSES.includes(status)) return timing && HOURLY_LEAVE_TIMINGS.includes(timing) ? timing : '';
     if (String(status || '').includes('إضافي') && Number(overtimeHours) > 0) {
         const h = Number(overtimeHours);
         return `${h} ${h === 1 ? 'ساعة' : 'ساعات'} عمل إضافي`;
@@ -28,4 +37,5 @@ export const hasCaregiverEarlyLeaveOn = (emp: { caregiverEarlyLeaveFrom?: string
 // إضافي الصباحي في يوم دوام اعتيادي يُكتب في الكشف «دوام صباحي حضور فعلي» (بطلب المستخدم): حضر دوامه
 // كاملاً وزاد عليه، وساعات الزيادة في الملاحظات. في الجمعة والسبت والعطلة الرسمية يبقى «دوام إضافي».
 export const dailyReportStatusLabel = (status: string, workType?: string, isOffDay?: boolean): string =>
-    workType === 'صباحي' && !isOffDay && String(status || '').includes('إضافي') ? 'دوام صباحي حضور فعلي' : status;
+    status === LEGACY_COMMITTEE_STATUS ? DUTY_STATUS
+    : workType === 'صباحي' && !isOffDay && String(status || '').includes('إضافي') ? 'دوام صباحي حضور فعلي' : status;
