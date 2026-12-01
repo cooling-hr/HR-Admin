@@ -88,7 +88,7 @@ export const StaffListScreen = ({ ctx }) => {
                         <input
                             type="month"
                             value={waterMonth}
-                            onChange={(e) => setWaterMonth(e.target.value)}
+                            onChange={(e) => { if (e.target.value) setWaterMonth(e.target.value); }}
                             className="border border-cyan-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-cyan-600"
                         />
                         <span className="text-[11px] text-cyan-800 font-bold">
@@ -773,8 +773,8 @@ export const StaffListScreen = ({ ctx }) => {
                                     {view === 'shift' && (
                                         <td className="px-4 py-3 text-center">
                                             <span className={`px-3 py-1 rounded-full text-sm font-bold ${
-                                                s.shiftType === 'ثلاثية' ? 'bg-purple-100 text-purple-700' : 
-                                                s.shiftType === 'ثنائية' ? 'bg-orange-100 text-orange-700' : 
+                                                shiftType === 'ثلاثية' ? 'bg-purple-100 text-purple-700' : 
+                                                shiftType === 'ثنائية' ? 'bg-orange-100 text-orange-700' : 
                                                 'bg-gray-100 text-gray-700'
                                             }`}>
                                                 {shiftType || 'غير محدد'}
