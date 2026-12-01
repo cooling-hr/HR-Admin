@@ -19,7 +19,7 @@ export const DUTY_KIND_MAX = 60; // حد الدمج للنص في السجل (me
 // الزمنية وورقة العمل: التوقيت وحده (السجل القديم بلا توقيت يبقى فارغاً)؛ مكلف بواجب: نوع الواجب؛ الإضافي: «2 ساعات عمل إضافي»
 export const dailyStatusNote = (status: string, timing?: string | null, overtimeHours?: number | null): string => {
     if (status === LEGACY_COMMITTEE_STATUS) return LEGACY_COMMITTEE_STATUS;
-    if (status === DUTY_STATUS) return timing && !HOURLY_LEAVE_TIMINGS.includes(timing) ? timing : '';
+    if (status === DUTY_STATUS) return timing || ''; // يُقرأ بالموقف لا بمحتواه (ملاحظة Codex على f2dac9e)
     if (TIMED_DAY_STATUSES.includes(status)) return timing && HOURLY_LEAVE_TIMINGS.includes(timing) ? timing : '';
     if (String(status || '').includes('إضافي') && Number(overtimeHours) > 0) {
         const h = Number(overtimeHours);

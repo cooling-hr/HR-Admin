@@ -17,7 +17,8 @@ export const HourlyLeaveModal = ({ ctx }) => {
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (isDuty) {
-        const text = isTimingValue ? '' : (timing || '');
+        // النص يُقرأ بالموقف لا بمحتواه (واجب نصه يطابق توقيتاً يبقى ظاهراً، ملاحظة Codex)؛ بقايا التوقيت يفرّغها الفتح أعلاه
+        const text = timing || '';
         return (
             <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-fadeIn no-print">
                 <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
