@@ -1455,8 +1455,10 @@ const BUILD_LABEL = (() => {
                             const newStaff = baseStaff.map(s => s.id === emp.id ? { ...s, specialNeedsRest: points } : s);
                             setStaff(newStaff);
                             safeStorage.setItem('staffData', JSON.stringify(newStaff));
-                            // بقايا الآلية القديمة (مواقف يومية إلى آخر الشهر) بعد هذا اليوم تغطيها القاعدة الآن
-                            const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr
+                            // بقايا الآلية القديمة بعد هذا اليوم: كانت تكتب إلى آخر الشهر وحده، فيُحذف من هذا الشهر ما وقع
+                            // على يوم غير اليوم الجديد (اليوم القديم)، كما كانت تفعل. ما بعد الشهر أُدخل باليد فلا يُمسّ (Codex)
+                            const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr && d.slice(0, 7) === dateStr.slice(0, 7)
+                                && weekdayOf(d) !== weekday
                                 && dailyStatusOverrides[d] && dailyStatusOverrides[d][empId] === SPECIAL_NEEDS_REST);
                             updateTombstones({
                                 addDays: removed.map(d => tombstoneKeyOfDay(d, emp.jobNumber)),
@@ -1500,7 +1502,10 @@ const BUILD_LABEL = (() => {
                         const newStaff = baseStaff.map(s => s.id === emp.id ? { ...s, specialNeedsRest: points } : s);
                         setStaff(newStaff);
                         safeStorage.setItem('staffData', JSON.stringify(newStaff));
-                        const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr
+                        // بقايا الآلية القديمة وحدها: اليوم الملغى نفسه في بقية هذا الشهر؛ ما أُدخل باليد غيره يبقى (Codex)
+                        const cancelledDay = weekdayOf(dateStr);
+                        const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr && d.slice(0, 7) === dateStr.slice(0, 7)
+                            && weekdayOf(d) === cancelledDay
                             && dailyStatusOverrides[d] && dailyStatusOverrides[d][empId] === SPECIAL_NEEDS_REST);
                         if (removed.length) updateTombstones({ addDays: removed.map(d => tombstoneKeyOfDay(d, emp.jobNumber)) });
                         // revertToDefault يعالج اليوم نفسه (موقفه وحذفه الموثَّق وساعاته) دون أن يبثّ للسحابة

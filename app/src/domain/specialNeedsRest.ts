@@ -53,8 +53,12 @@ export const isFixedRestDay = (emp: { specialNeedsRest?: unknown } | null | unde
 
 // قرار جديد من تاريخ معيّن يحلّ محل ما بعده من نقاط؛ وإن لم يغيّر الساري قبله فلا نقطة جديدة
 export const setRestFrom = (emp: { specialNeedsRest?: unknown }, from: string, weekday: number | null): RestPoint[] => {
-    const before = restPointsOf(emp).filter(p => p.from < from);
+    const all = restPointsOf(emp);
+    const before = all.filter(p => p.from < from);
     const prev = before.length ? before[before.length - 1].weekday : null;
+    // الإلغاء من أول تاريخ في السجل يُكتب نقطة صريحة لا سجلاً فارغاً: الدمج يتجاهل الفارغ، فلا يصل الإلغاء
+    // إلى نسخة ما زالت تحمل التثبيت (ملاحظة Codex على ff940ee)
+    if (weekday === null && before.length === 0 && all.length > 0) return [{ from, weekday: null }];
     return prev === weekday ? before : [...before, { from, weekday }];
 };
 
