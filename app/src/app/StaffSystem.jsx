@@ -573,6 +573,14 @@ const BUILD_LABEL = (() => {
                 }
             }, [dailyStatusOverrides]);
 
+            // قائمة كشف الإضافي (إضافة أو حذف أو تصفير في شاشة الوحدات) تُحفظ محلياً هناك، وتُبثّ هنا كالموقف اليومي؛
+            // وإلا بقيت على الجهاز حتى حفظ آخر وقد يمحوها جلب من جهاز آخر (Antigravity). الجلب نفسه لا يُعاد بثّه (isSyncingRef)
+            const overtimeIdsFirstRun = React.useRef(true);
+            React.useEffect(() => {
+                if (overtimeIdsFirstRun.current) { overtimeIdsFirstRun.current = false; return; }
+                if (!isSyncingRef.current && isInitialCloudLoadCompleteRef.current) pushDataToCloud();
+            }, [overtimeIds]);
+
             // حفظ وبث الساعات الإضافية والإجازات الزمنية والعطل للسحابة فورياً
             React.useEffect(() => {
                 safeStorage.setItem('officialHolidaysList', JSON.stringify(officialHolidays));
@@ -4722,7 +4730,8 @@ const BUILD_LABEL = (() => {
                     );
                     if (!ok) return;
                 }
-                const keptPeriods = periodsOf(emp).filter(p => !conflicts.some(c => c.id === p.id) && p.id !== editingId);
+                // المتداخلة تُستبعد بالمرجع لا بالمعرّف: فترة قديمة بلا معرّف كانت تُسقط معها كل فترة أخرى بلا معرّف (Antigravity)
+                const keptPeriods = periodsOf(emp).filter(p => !conflicts.includes(p) && p.id !== editingId);
 
                 // موظف بحالة قديمة بلا فترات: إضافة أول فترة له تُسقِط الرجوع الضمني إلى emp.status
                 // (getActivePeriod يتوقف عن استخدامه بمجرد وجود أي فترة) — فتُرحَّل الحالة القديمة
@@ -5457,6 +5466,8 @@ const BUILD_LABEL = (() => {
             useEscapeClose(!!shiftAssignmentKey, () => setShiftAssignmentKey(null));
             useEscapeClose(!!nominateModal, () => setNominateModal(null));
             useEscapeClose(shiftEndOpen, () => setShiftEndOpen(false));
+            // نافذة التوقيت ونوع الواجب: Esc كزر «إلغاء» فيها، يبقى موقف اليوم كما كان
+            useEscapeClose(!!pendingHourlyLeave, () => setPendingHourlyLeave(null));
 
 
 return (
