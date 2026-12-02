@@ -39,6 +39,7 @@ import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
 import { CAREGIVER_EARLY_LEAVE_NOTE, dailyReportStatusLabel, dailyStatusNote, hasCaregiverEarlyLeaveOn } from '../domain/hourlyLeave';
 import { dailyStatusCategory, countDailyCategories, isOvertimeStatus } from '../domain/dailyCounts';
+import { SPECIAL_NEEDS_REST, isFixedRestDay, restWeekdayOn, setRestFrom, weekdayOf, weekdayName } from '../domain/specialNeedsRest';
 import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
 import { UserManagementModal } from '../features/users/UserManagementModal';
 import { WaterMemoModal } from '../features/water/WaterMemoModal';
@@ -1108,6 +1109,12 @@ const BUILD_LABEL = (() => {
                         return ov;
                     }
                 }
+                // يوم استراحة ذوي الاحتياجات الخاصة الثابت (2026-12-02): يسري في كل الأشهر حتى يُلغى، ويُطبَّق فقط
+                // إن كان الموقف الطبيعي حضوراً، فالعطلة والإجازة والفترة المؤرَّخة تبقى. ignoreOverride يتجاهله كالتعديل اليومي.
+                if (!ignoreOverride && isFixedRestDay(empRaw, dateStr)) {
+                    const natural = getEmployeeDailyStatus(empRaw, dateStr, true);
+                    return dailyStatusCategory(natural) === 'present' ? SPECIAL_NEEDS_REST : natural;
+                }
                 const activePeriod = getActivePeriod(emp, dateStr);
                 if (activePeriod) {
                     return courseDayOffStatus(activePeriod, dateStr) || activePeriod.type;
@@ -1419,51 +1426,39 @@ const BUILD_LABEL = (() => {
                     }
                 }
 
-                // استراحة ذوي الاحتياجات الخاصة أيامها ثابتة غالباً (طلب أسامة 2026-10-30): عند اختيارها يُسأل
-                // عن تثبيتها على يوم الأسبوع نفسه في كل الشهر، فتُكتب مواقف يومية عادية تظهر في الاستمارة والعدّادات كاليدوية.
-                // لا تُكتب فوق موقف مُدخل، ولا في يوم لا يداوم فيه أصلاً (عطلة، نهاية أسبوع، فترة مؤرَّخة، استراحة مناوبة).
-                // وإن غيّر الموظف يومه يُعاد السؤال: يُلغى اليوم القديم في الأيام التالية، ولا يُمسّ ما مضى من الشهر.
-                const SPECIAL_NEEDS_REST = 'استراحة ذوي الاحتياجات الخاصة';
+                // استراحة ذوي الاحتياجات الخاصة أيامها ثابتة غالباً (طلب أسامة 2026-10-30، وصارت قاعدة مؤرَّخة 2026-12-02):
+                // عند اختيارها يُسأل عن تثبيتها على يوم الأسبوع نفسه، فيُحفظ في سجل الموظف (specialNeedsRest) ويسري في كل الأشهر
+                // حتى يُلغى أو يُغيَّر؛ لا تُكتب مواقف يومية. getEmployeeDailyStatus يطبّقه حيث الموقف الطبيعي حضور فقط.
                 if (emp && status === SPECIAL_NEEDS_REST && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-                    const monthStr = dateStr.slice(0, 7);
-                    const weekdayOf = (d) => { const p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); };
                     const weekday = weekdayOf(dateStr);
-                    const dayName = getArabicDayName(dateStr);
-                    const ownOverride = (d) => dailyStatusOverrides[d] && dailyStatusOverrides[d][empId];
-                    const monthDays = [];
-                    for (let n = 1; n <= daysInMonth(monthStr); n++) monthDays.push(monthStr + '-' + String(n).padStart(2, '0'));
-                    // من اليوم المختار فصاعداً فقط: ما مضى من الشهر أُدخل يدوياً (قرار أسامة 2026-10-30)
-                    const laterDays = monthDays.filter(d => d > dateStr);
-                    const toFix = laterDays.filter(d => weekdayOf(d) === weekday && !ownOverride(d)
-                        && dailyStatusCategory(getEmployeeDailyStatus(emp, d, true)) === 'present');
-                    const toUnfix = laterDays.filter(d => weekdayOf(d) !== weekday && ownOverride(d) === SPECIAL_NEEDS_REST);
-                    if (toFix.length > 0 || toUnfix.length > 0) {
+                    const current = restWeekdayOn(emp, dateStr);
+                    if (current !== weekday) {
                         const NL = String.fromCharCode(10);
-                        // نص الزرّين يصف ما يحدث فعلاً: قد لا يبقى يوم مماثل بعده (آخر ثلاثاء في الشهر) وفيه يوم قديم يُلغى
-                        const oldNames = [...new Set(toUnfix.map(getArabicDayName))];
-                        const oldDayLabel = (oldNames.length > 1 ? 'أيام ' : 'يوم ') + oldNames.join(' و');
-                        const okAction = [
-                            toFix.length > 0 ? 'تثبيت الاستراحة كل يوم ' + dayName + ' من هذا اليوم إلى آخر الشهر' : 'استراحة هذا اليوم',
-                            toUnfix.length > 0 ? 'وإلغاء تثبيت ' + oldDayLabel + ' في الأيام التالية' : ''
-                        ].filter(Boolean).join('، ');
                         const fix = confirm('♿ تثبيت استراحة ذوي الاحتياجات الخاصة:' + NL + NL +
-                            (toFix.length > 0
-                                ? 'هل تريد تثبيت استراحة الموظف (' + emp.name + ') كل يوم ' + dayName + ' في هذا الشهر؟' + NL + 'الأيام: ' + toFix.join('، ') + NL
-                                : 'تغيّر يوم استراحة الموظف (' + emp.name + ') إلى ' + dayName + '.' + NL) +
-                            (toUnfix.length > 0 ? NL + 'المثبَّت سابقاً على ' + oldDayLabel + ' في: ' + toUnfix.join('، ') + NL : '') + NL +
-                            '• [موافق / OK]: ' + okAction + '.' + NL +
-                            '• [إلغاء / Cancel]: استراحة هذا اليوم وحده' + (toUnfix.length > 0 ? '، ويبقى ' + oldDayLabel + ' مثبَّتاً' : '') + '.');
+                            (current === null
+                                ? 'هل تريد تثبيت استراحة الموظف (' + emp.name + ') كل يوم ' + weekdayName(weekday) + ' اعتباراً من ' + dateStr + '، في هذا الشهر والأشهر التالية حتى تُلغى أو تُغيَّر؟'
+                                : 'استراحة الموظف (' + emp.name + ') مثبَّتة كل يوم ' + weekdayName(current) + '. هل تريد نقلها إلى يوم ' + weekdayName(weekday) + ' اعتباراً من ' + dateStr + '؟ (ما قبل هذا التاريخ يبقى كما هو)') + NL + NL +
+                            '• [موافق / OK]: التثبيت كل يوم ' + weekdayName(weekday) + ' اعتباراً من ' + dateStr + '.' + NL +
+                            '• [إلغاء / Cancel]: استراحة هذا اليوم وحده' + (current !== null ? '، ويبقى يوم ' + weekdayName(current) + ' مثبَّتاً' : '') + '.' + NL + NL +
+                            'لإلغاء التثبيت لاحقاً: اختر «الافتراضي» في أحد أيام الاستراحة.');
                         if (fix) {
-                            const setDays = [dateStr, ...toFix];
+                            const points = setRestFrom(emp, dateStr, weekday);
+                            const baseStaff = returnStaff || staff;
+                            const newStaff = baseStaff.map(s => s.id === emp.id ? { ...s, specialNeedsRest: points } : s);
+                            setStaff(newStaff);
+                            safeStorage.setItem('staffData', JSON.stringify(newStaff));
+                            // بقايا الآلية القديمة (مواقف يومية إلى آخر الشهر) بعد هذا اليوم تغطيها القاعدة الآن
+                            const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr
+                                && dailyStatusOverrides[d] && dailyStatusOverrides[d][empId] === SPECIAL_NEEDS_REST);
                             updateTombstones({
-                                addDays: toUnfix.map(d => tombstoneKeyOfDay(d, emp.jobNumber)),
-                                removeDays: setDays.map(d => tombstoneKeyOfDay(d, emp.jobNumber))
+                                addDays: removed.map(d => tombstoneKeyOfDay(d, emp.jobNumber)),
+                                removeDays: [tombstoneKeyOfDay(dateStr, emp.jobNumber)]
                             });
                             let nextOverrides;
                             setDailyStatusOverrides(prev => {
                                 const next = { ...prev };
-                                setDays.forEach(d => { next[d] = { ...(next[d] || {}), [empId]: SPECIAL_NEEDS_REST }; });
-                                toUnfix.forEach(d => {
+                                next[dateStr] = { ...(next[dateStr] || {}), [empId]: SPECIAL_NEEDS_REST };
+                                removed.forEach(d => {
                                     if (!next[d]) return;
                                     const day = { ...next[d] };
                                     delete day[empId];
@@ -1473,8 +1468,9 @@ const BUILD_LABEL = (() => {
                                 return next;
                             });
                             setTimeout(() => {
-                                if (nextOverrides) pushDataToCloud(buildCloudBundle({ staffData: returnStaff || staff, dailyStatusOverrides: nextOverrides }));
+                                if (nextOverrides) pushDataToCloud(buildCloudBundle({ staffData: newStaff, dailyStatusOverrides: nextOverrides }));
                             }, 50);
+                            logAuditEvent('special_needs_rest_fix:' + weekday + ':' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
                             return;
                         }
                     }
@@ -1483,6 +1479,43 @@ const BUILD_LABEL = (() => {
                 // سجلات الساعات بعد تعديلها هنا، للبثّ المؤجَّل أدناه — قيم الإغلاق قبل الحفظ
                 let freshRecords = {};
                 if (status === 'default') {
+                    // يوم استراحة مثبَّتة: «الافتراضي» يسأل عن إلغاء التثبيت من هذا اليوم فصاعداً
+                    if (emp && isFixedRestDay(emp, dateStr) && getEmployeeDailyStatus(emp, dateStr) === SPECIAL_NEEDS_REST) {
+                        const NL = String.fromCharCode(10);
+                        const cancelFix = confirm('♿ إلغاء تثبيت استراحة ذوي الاحتياجات الخاصة:' + NL + NL +
+                            'استراحة الموظف (' + emp.name + ') مثبَّتة كل يوم ' + weekdayName(weekdayOf(dateStr)) + '.' + NL + NL +
+                            '• [موافق / OK]: إلغاء التثبيت اعتباراً من ' + dateStr + ' (ما قبله يبقى كما هو).' + NL +
+                            '• [إلغاء / Cancel]: يبقى التثبيت كما هو.');
+                        if (!cancelFix) return;
+                        const points = setRestFrom(emp, dateStr, null);
+                        const baseStaff = returnStaff || staff;
+                        const newStaff = baseStaff.map(s => s.id === emp.id ? { ...s, specialNeedsRest: points } : s);
+                        setStaff(newStaff);
+                        safeStorage.setItem('staffData', JSON.stringify(newStaff));
+                        const removed = Object.keys(dailyStatusOverrides).filter(d => d > dateStr
+                            && dailyStatusOverrides[d] && dailyStatusOverrides[d][empId] === SPECIAL_NEEDS_REST);
+                        if (removed.length) updateTombstones({ addDays: removed.map(d => tombstoneKeyOfDay(d, emp.jobNumber)) });
+                        // revertToDefault يعالج اليوم نفسه (موقفه وحذفه الموثَّق وساعاته) دون أن يبثّ للسحابة
+                        revertToDefault();
+                        let nextOverrides;
+                        setDailyStatusOverrides(prev => {
+                            const next = { ...prev };
+                            [dateStr, ...removed].forEach(d => {
+                                if (!next[d]) return;
+                                const day = { ...next[d] };
+                                delete day[empId];
+                                if (Object.keys(day).length === 0) delete next[d]; else next[d] = day;
+                            });
+                            nextOverrides = next;
+                            return next;
+                        });
+                        // بثّ واحد بعد استقرار الحالتين: الملاك الجديد والمواقف بعد الإلغاء معاً
+                        setTimeout(() => {
+                            if (nextOverrides) pushDataToCloud(buildCloudBundle({ staffData: newStaff, dailyStatusOverrides: nextOverrides }));
+                        }, 50);
+                        logAuditEvent('special_needs_rest_cancel:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
+                        return;
+                    }
                     revertToDefault();
                     return;
                 } else if (status === 'إجازة زمنية') {
@@ -3579,6 +3612,7 @@ const BUILD_LABEL = (() => {
                                 relativePhone: relativePhoneVal,
                                 statusPeriods: existingEmp ? existingEmp.statusPeriods : undefined,
                                 workHistory: workHistoryVal,
+                                specialNeedsRest: existingEmp ? existingEmp.specialNeedsRest : undefined,
                                 excludeFromWaterLists: existingEmp ? existingEmp.excludeFromWaterLists : undefined
                             };
                         });

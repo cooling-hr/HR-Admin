@@ -3,6 +3,8 @@
 // [key: string]: unknown في Employee يغطّي بقية حقول السجل التي لا تقرؤها هذه الوحدات
 // (ولا تُحذف من البيانات) — فالسجلات الحقيقية أوسع من هذه القائمة.
 
+import type { RestPoint } from './specialNeedsRest.js';
+
 // الأنواع ثابتة وتطابق PERIOD_TYPES حرفياً؛ لا يُضاف نوع إلا بطلب صريح من أسامة.
 // كانت ثمانية، ووُسِّعت إلى 17 بطلبه (2026-10-22) بالمواقف الطويلة الرسمية في استمارة ضبط الوقت.
 // والإجازة خارج العراق نوع واحد، لا يُميَّز فيها براتب أو بدونه (طلبه 2026-10-24).
@@ -74,6 +76,7 @@ export interface Employee {
   globalPriorityRank?: number;                  // أولوية عامة تسبق كل الوحدات (sortByJobNumber/sortByJobTitleHierarchy/ensureTopTwo)
   unitPriorityRank?: number;                    // أولوية ضمن وحدته فقط (sortByJobTitleHierarchy)
   caregiverEarlyLeaveFrom?: string;             // إذن خروج مبكر يومي (يعيل ذويه المرضى) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
+  specialNeedsRest?: RestPoint[];               // يوم استراحة ذوي الاحتياجات الخاصة الثابت، مؤرَّخ (domain/specialNeedsRest.ts)
   safetyRosterExempt?: boolean;                 // استثناء إداري من قائمة تجهيزات السلامة (isInSafetyRoster)
   documents?: EmployeeDocument[];               // الوثائق الرسمية (EditEmployeeModal): الملف نفسه بصيغة data URL
   [key: string]: unknown;                       // بقية الحقول تُعلَن عند الحاجة
@@ -122,7 +125,7 @@ export interface MergeFieldChange {
   newVal: string;
   // القيمة بنوعها الحقيقي للحقول غير النصية (انظر TYPED_MERGE_FIELDS). newVal نصّ للعرض
   // وحده هنا؛ التطبيق يسند هذه، وإلا صار الاستثناء المنطقي نصّ "false" وهو قيمة صادقة.
-  newValTyped?: number | boolean | WorkPoint[] | EmployeeDocument[];
+  newValTyped?: number | boolean | WorkPoint[] | EmployeeDocument[] | RestPoint[];
   wasEmpty: boolean;
   cosmeticOnly: boolean;
 }

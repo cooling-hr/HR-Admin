@@ -8,6 +8,7 @@ import { isLongOrMaternityLeave } from '../../domain/periods';
 import { resolveCodeTable } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
+import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRest';
 import { unitJustification, unitNames } from '../../domain/org';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 
@@ -634,7 +635,9 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'غياب') statusBadgeColor = 'bg-red-600 text-white border-red-600 hover:bg-red-700';
                                                     else if (status === 'سحب يد') statusBadgeColor = 'bg-red-800 text-white border-red-800 hover:bg-red-900';
                                                     
-                                                    const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : 'default';
+                                                    // يوم الاستراحة المثبَّتة بقاعدة لا بتعديل يومي: يُعرض في القائمة ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
+                                                    const fixedRest = !isOverride && status === SPECIAL_NEEDS_REST && isFixedRestDay(emp, dailyReportDate);
+                                                    const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : (fixedRest ? SPECIAL_NEEDS_REST : 'default');
 
                                                     return (
                                                         <tr key={emp.id} className="border-b border-slate-100 hover:bg-slate-50/70 transition items-center">

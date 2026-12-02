@@ -3,6 +3,7 @@ import { normalizeArabicText, normalizeJobNumber } from '../core/arabic.js';
 import { ISO_DAY } from '../core/dates.js';
 import { normalizeTimeFormCodeEdits, resolveCodeTable } from './timeForm.js';
 import { describeWorkHistory, workOn } from './workHistory.js';
+import { describeRestHistory, restHistoryKey } from './specialNeedsRest.js';
 import { localDateStr } from '../core/dates.js';
 import type { WorkPoint } from './workHistory.js';
 import type { TimeFormCodeEdits } from './timeForm.js';
@@ -45,8 +46,9 @@ export const FIELD_NAMES_AR: Record<string, string> = {
     unitPriorityRank: 'أولوية الترتيب ضمن الوحدة',
     safetyRosterExempt: 'استثناء من قائمة معدات السلامة',
     caregiverEarlyLeaveFrom: 'إذن الخروج المبكر اليومي (اعتباراً من)',
-    // حقل منظَّم (مصفوفة نقاط) يُعالَج في analyzeMerge معالجة خاصة لا كنصّ
-    workHistory: 'سجل طبيعة العمل'
+    // حقلان منظَّمان (مصفوفة نقاط) يُعالَجان في analyzeMerge معالجة خاصة لا كنصّ
+    workHistory: 'سجل طبيعة العمل',
+    specialNeedsRest: 'يوم استراحة ذوي الاحتياجات الخاصة الثابت'
 };
 
 // نصّ JSON ثابت لسجل طبيعة العمل: النقاط مرتّبة بـfrom والمفاتيح مرتّبة؛ فارغ إن لا سجل
@@ -368,6 +370,22 @@ export const analyzeMerge = (
                         newVal: describeWorkHistory(incEmp),
                         newValTyped: incPts,
                         wasEmpty,
+                        cosmeticOnly: false
+                    });
+                    return;
+                }
+                // يوم الاستراحة الثابت سجل مؤرَّخ كسجل طبيعة العمل: يُقارَن بنصّ JSON ثابت ويُطبَّق كما هو
+                if (field === 'specialNeedsRest') {
+                    const incKey = restHistoryKey(inc.specialNeedsRest);
+                    const extKey = restHistoryKey(existing.specialNeedsRest);
+                    if (incKey === '' || incKey === extKey) return;
+                    employeeChanges.push({
+                        field: field,
+                        fieldNameAr: FIELD_NAMES_AR[field],
+                        oldVal: extKey === '' ? 'فارغ' : describeRestHistory(existing.specialNeedsRest),
+                        newVal: describeRestHistory(inc.specialNeedsRest),
+                        newValTyped: JSON.parse(incKey),
+                        wasEmpty: extKey === '',
                         cosmeticOnly: false
                     });
                     return;
