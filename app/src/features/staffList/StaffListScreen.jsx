@@ -6,6 +6,7 @@ import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, 
 import { getSafetyStatus } from '../../domain/safety';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
+import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { Segmented } from '../../ui/Segmented';
 
@@ -18,7 +19,7 @@ export const StaffListScreen = ({ ctx }) => {
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
 
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm overflow-hidden">
                 <div className="px-6 pt-6">
                 <PageHeader
                     accent={{ evaluation: 'amber', maa: 'sky', maaMorning: 'sky', maaShift: 'sky', safety: 'orange' }[view] || 'blue'}
@@ -52,20 +53,18 @@ export const StaffListScreen = ({ ctx }) => {
                                     ]}
                                 />
                             )}
-                            <button type="button" onClick={preparePreview} className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                            <Button variant={view === 'safety' ? 'secondary' : 'primary'} onClick={preparePreview}>
                                 <Icon name="eye" className="w-4 h-4" /> <span>معاينة وتصدير</span>
-                            </button>
+                            </Button>
                             {view === 'all' && (
-                                <button type="button" onClick={exportStandardExcel}
-                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                                <Button variant="secondary" onClick={exportStandardExcel}>
                                     <Icon name="file-spreadsheet" className="w-4 h-4" /> <span>تصدير جدول قياسي Excel</span>
-                                </button>
+                                </Button>
                             )}
                             {view === 'all' && (
-                                <button type="button" onClick={() => setShowPrintForm(true)} title="استمارة ورقية فارغة للتعبئة اليدوية"
-                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                                <Button variant="secondary" onClick={() => setShowPrintForm(true)} title="استمارة ورقية فارغة للتعبئة اليدوية">
                                     <span aria-hidden="true">🖨️</span> <span>طباعة استمارة موظف</span>
-                                </button>
+                                </Button>
                             )}
                         </>
                     }
@@ -73,40 +72,40 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 {view === 'evaluation' && (
-                    <div className="mb-3 p-3 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center gap-3 no-print">
-                        <label htmlFor="eval-month-input" className="text-xs font-black text-amber-900">⭐ شهر التقييم:</label>
+                    <div className="mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
+                        <label htmlFor="eval-month-input" className="text-xs font-black text-[color:var(--ink)]">⭐ شهر التقييم:</label>
                         <input
                             id="eval-month-input"
                             type="month"
                             value={evalMonth}
                             onChange={(e) => { if (e.target.value) setEvalMonth(e.target.value); }}
                             required
-                            className="border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-amber-500"
+                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-[color:var(--action)]"
                         />
-                        <span className="text-[11px] text-amber-800 font-bold">
+                        <span className="text-[11px] text-[color:var(--ink-2)] font-bold">
                             يُحذف من غطّت إجازته الطويلة كل أيام الدوام في الشهر، ومن حضر ولو يوماً يظهر واسمه مؤشَّر.
                         </span>
                     </div>
                 )}
 
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
-                    <div className="mb-3 p-3 bg-cyan-50 border border-cyan-200 rounded-xl flex flex-wrap items-center gap-3 no-print">
-                        <span className="text-xs font-black text-cyan-900">💧 شهر قائمة الماء:</span>
+                    <div className="mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
+                        <span className="text-xs font-black text-[color:var(--ink)]">💧 شهر قائمة الماء:</span>
                         <input
                             type="month"
                             value={waterMonth}
                             onChange={(e) => { if (e.target.value) setWaterMonth(e.target.value); }}
-                            className="border border-cyan-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-cyan-600"
+                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-[color:var(--action)]"
                         />
-                        <span className="text-[11px] text-cyan-800 font-bold">
+                        <span className="text-[11px] text-[color:var(--ink-2)] font-bold">
                             يُستبعد من كان في دورة أو إيفاد في الشهر السابق مهما قصر، ومن بلغت أيام إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر.
                         </span>
                     </div>
                 )}
 
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
-                    <div className="mb-3 p-3 bg-white border-2 border-cyan-300 rounded-xl no-print">
-                        <div className="text-xs font-black text-cyan-900 mb-2">📋 استمارة تجهيز مياه معدنية — {waterMonth}</div>
+                    <div className="mb-3 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl no-print">
+                        <div className="text-xs font-black text-[color:var(--ink)] mb-2">📋 استمارة تجهيز مياه معدنية — {waterMonth}</div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
                             {[
                                 { key: 'morning', label: 'صباحي', show: view === 'maa' || view === 'maaMorning' },
@@ -115,8 +114,8 @@ export const StaffListScreen = ({ ctx }) => {
                             ].filter(g => g.show).map(g => {
                                 const sum = getWaterGroupSummary(g.key, waterMonth);
                                 return (
-                                    <div key={g.key} className="border border-cyan-200 rounded-lg p-2 space-y-1">
-                                        <div className="font-black text-cyan-900">{g.label}</div>
+                                    <div key={g.key} className="border border-[color:var(--border)] rounded-lg p-2 space-y-1">
+                                        <div className="font-black text-[color:var(--ink)]">{g.label}</div>
                                         <div className="flex justify-between"><span>عدد المنتسبين:</span><span className="font-mono font-bold">{sum.headcount}</span></div>
                                         <div className="flex justify-between items-center gap-2">
                                             <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من تبويب الموقف ودورة المناوبة">(تلقائي 🔄)</span>}</span>
@@ -128,25 +127,25 @@ export const StaffListScreen = ({ ctx }) => {
                                                     placeholder="0"
                                                     title={sum.isAuto ? 'قيمة محسوبة تلقائياً — عدّلها لتثبيت رقم يدوي بدلاً منها' : 'قيمة مُعدَّلة يدوياً'}
                                                     onChange={(e) => setWaterGroupDays(g.key, waterMonth, parseInt(e.target.value, 10) || 0)}
-                                                    className={`w-16 border rounded px-1 py-0.5 text-center font-mono font-bold outline-none focus:border-cyan-600 ${sum.isAuto ? 'border-emerald-300 bg-emerald-50' : 'border-cyan-300'}`}
+                                                    className={`w-16 border rounded px-1 py-0.5 text-center font-mono font-bold outline-none focus:border-[color:var(--action)] ${sum.isAuto ? 'border-emerald-300 bg-emerald-50' : 'border-[color:var(--border-strong)]'}`}
                                                 />
                                                 {!sum.isAuto && (
-                                                    <button type="button" onClick={() => resetWaterGroupDaysToAuto(g.key, waterMonth)} title="إعادة للحساب التلقائي" className="text-cyan-700 hover:text-cyan-900 cursor-pointer">↺</button>
+                                                    <Button variant="ghost" size="sm" onClick={() => resetWaterGroupDaysToAuto(g.key, waterMonth)} title="إعادة للحساب التلقائي" aria-label="إعادة للحساب التلقائي">↺</Button>
                                                 )}
                                             </div>
                                         </div>
                                         <div className="flex justify-between"><span>المعدل الموسمي:</span><span className="font-mono font-bold" title="٤ قناني/يوم صيفاً (أيار–أيلول)، وقنينتان شتاءً (تشرين الأول–نيسان)">{sum.rate}/يوم</span></div>
-                                        <div className="flex justify-between"><span>💧 عدد القناني:</span><span className="font-mono font-bold text-cyan-800">{sum.bottles}</span></div>
+                                        <div className="flex justify-between"><span>💧 عدد القناني:</span><span className="font-mono font-bold text-[color:var(--ink)]">{sum.bottles}</span></div>
                                         <div className="flex justify-between"><span>عدد السيتات:</span><span className="font-mono font-bold">{sum.sets}</span></div>
                                         <div className="flex justify-between"><span>المبلغ:</span><span className="font-mono font-bold">{sum.cost.toLocaleString()} د.ع</span></div>
-                                        <button type="button" onClick={() => setWaterMemoGroup(g.key)} className="w-full mt-1 py-1 bg-cyan-700 hover:bg-cyan-800 text-white rounded-lg text-[11px] font-black transition cursor-pointer">
+                                        <Button variant="secondary" size="sm" onClick={() => setWaterMemoGroup(g.key)} className="w-full mt-1">
                                             🖨️ طباعة المذكرة
-                                        </button>
+                                        </Button>
                                     </div>
                                 );
                             })}
                         </div>
-                        <div className="text-[10px] text-cyan-700 mt-2">أيام الدوام الفعلي (🔄) تُحسب تلقائياً — للصباحي من أيام العمل التقويمية، وللمناوَبين من دورة الوجبة المسجَّلة (تبويب "الموقف والمناوبة"). عدِّل الرقم يدوياً لتثبيته بدل الحساب التلقائي، أو اضغط ↺ للعودة إليه. المعدل الموسمي 4 قناني/يوم صيفاً (أيار–أيلول) وقنينتان شتاءً (تشرين الأول–نيسان). أي تعديل يدوي محفوظ على هذا الجهاز فقط حالياً.</div>
+                        <div className="text-[10px] text-[color:var(--ink-2)] mt-2">أيام الدوام الفعلي (🔄) تُحسب تلقائياً — للصباحي من أيام العمل التقويمية، وللمناوَبين من دورة الوجبة المسجَّلة (تبويب "الموقف والمناوبة"). عدِّل الرقم يدوياً لتثبيته بدل الحساب التلقائي، أو اضغط ↺ للعودة إليه. المعدل الموسمي 4 قناني/يوم صيفاً (أيار–أيلول) وقنينتان شتاءً (تشرين الأول–نيسان). أي تعديل يدوي محفوظ على هذا الجهاز فقط حالياً.</div>
                     </div>
                 )}
 
@@ -209,58 +208,51 @@ export const StaffListScreen = ({ ctx }) => {
                     });
 
                     return (
-                        <div className="p-5 border-t border-gray-100 bg-gradient-to-b from-gray-50 to-white no-print">
+                        <div className="p-5 border-t border-[color:var(--border)] bg-[var(--surface-muted)] no-print">
                             {/* عنوان الإحصاء ورأس لوحة التحكم */}
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                                 <div className="flex items-center gap-2">
-                                    <Icon name="chart-column" className="w-5 h-5 text-indigo-500" />
+                                    <Icon name="chart-column" className="w-5 h-5 text-[color:var(--action)]" />
                                     <div>
-                                        <h3 className="text-lg font-extrabold text-indigo-950">إحصاء وتوزيع تجهيزات السلامة</h3>
-                                        <p className="text-xs text-slate-400 font-sans">إحصاء ديناميكي مباشر حسب بيانات الموظفين المدخلة ({total} موظف)</p>
+                                        <h3 className="text-lg font-extrabold text-[color:var(--ink)]">إحصاء وتوزيع تجهيزات السلامة</h3>
+                                        <p className="text-xs text-[color:var(--ink-2)] font-sans">إحصاء ديناميكي مباشر حسب بيانات الموظفين المدخلة ({total} موظف)</p>
                                     </div>
                                 </div>
 
                                 {/* زر التوسيع والإغلاق المطور بتصميم زجاجي ممتاز */}
-                                <button
-                                    onClick={() => setShowSizeDetails(!showSizeDetails)}
-                                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all duration-300 flex items-center gap-2 shadow-sm border ${
-                                        showSizeDetails
-                                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 hover:shadow-indigo-100 scale-95'
-                                            : 'bg-white hover:bg-slate-50 text-indigo-600 border-slate-200 hover:border-indigo-300'
-                                    }`}
-                                >
+                                <Button variant="secondary" aria-expanded={showSizeDetails} onClick={() => setShowSizeDetails(!showSizeDetails)}>
                                     <span>{showSizeDetails ? '🔼 إخفاء الإحصاء التفصيلي' : '🔽 عرض الإحصاء التفصيلي للمقاسات'}</span>
-                                </button>
+                                </Button>
                             </div>
 
                             {/* البطاقات التعريفية الرئيسية */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                 {/* بطاقة ملخص البدلات */}
-                                <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div className="flex items-start gap-3.5">
-                                        <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl"><img src={SAFETY_VEST_IMG} className="w-7 h-7" alt="" /></div>
+                                        <div className="p-3 bg-[var(--surface-muted)] rounded-lg"><img src={SAFETY_VEST_IMG} className="w-7 h-7" alt="" /></div>
                                         <div>
-                                            <h4 className="font-extrabold text-slate-800 text-base mb-0.5">تجهيزات البدلات</h4>
-                                            <p className="text-xs text-slate-500 font-medium font-sans">تغطية قياسات البدلة للمنتسبين</p>
+                                            <h4 className="font-extrabold text-[color:var(--ink)] text-base mb-0.5">تجهيزات البدلات</h4>
+                                            <p className="text-xs text-[color:var(--ink-2)] font-medium font-sans">تغطية قياسات البدلة للمنتسبين</p>
                                             <div className="mt-2.5 flex items-center gap-2">
-                                                <span className="text-[11px] font-black px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full">
+                                                <span className="text-[11px] font-black px-2 py-0.5 bg-[var(--surface-muted)] text-[color:var(--ink-2)] rounded-full">
                                                     تغطية {total > 0 ? Math.round((withUniform / total) * 100) : 0}%
                                                 </span>
-                                                <span className="text-[11px] font-bold text-slate-400">
+                                                <span className="text-[11px] font-bold text-[color:var(--ink-2)]">
                                                     ({withUniform} من {total})
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex gap-2.5 self-end sm:self-center">
-                                        <div className="text-center px-3.5 py-2 bg-slate-50 hover:bg-blue-50/35 text-slate-700 hover:text-blue-700 rounded-xl border border-slate-100 min-w-[85px] transition">
+                                        <div className="text-center px-3.5 py-2 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded-xl border border-[color:var(--border)] min-w-[85px]">
                                             <div className="text-xl font-black">{withUniform}</div>
-                                            <div className="text-[10px] text-slate-400 font-bold mt-0.5">مسجل</div>
+                                            <div className="text-[10px] text-[color:var(--ink-2)] font-bold mt-0.5">مسجل</div>
                                         </div>
-                                        <div className={`text-center px-3.5 py-2 rounded-xl min-w-[85px] border transition ${
+                                        <div className={`text-center px-3.5 py-2 rounded-xl min-w-[85px] border ${
                                             total - withUniform > 0
-                                                ? 'bg-rose-50/50 hover:bg-rose-50 text-rose-600 border-rose-100'
-                                                : 'bg-slate-50 text-slate-400 border-slate-100'
+                                                ? 'bg-[var(--danger-tint)] text-[color:var(--danger)] border-[color:var(--danger-border)]'
+                                                : 'bg-[var(--ok-tint)] text-[color:var(--ok)] border-[color:var(--border)]'
                                         }`}>
                                             <div className="text-xl font-black">{total - withUniform}</div>
                                             <div className="text-[10px] font-bold mt-0.5">{total - withUniform > 0 ? 'غير مسجل' : 'مكتمل'}</div>
@@ -269,31 +261,31 @@ export const StaffListScreen = ({ ctx }) => {
                                 </div>
 
                                 {/* بطاقة ملخص الأحذية */}
-                                <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div className="flex items-start gap-3.5">
-                                        <div className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl"><img src={SAFETY_BOOT_IMG} className="w-7 h-7" alt="" /></div>
+                                        <div className="p-3 bg-[var(--surface-muted)] rounded-lg"><img src={SAFETY_BOOT_IMG} className="w-7 h-7" alt="" /></div>
                                         <div>
-                                            <h4 className="font-extrabold text-slate-800 text-base mb-0.5">أحذية السلامة</h4>
-                                            <p className="text-xs text-slate-500 font-medium font-sans">تغطية قياسات الأحذية للمنتسبين</p>
+                                            <h4 className="font-extrabold text-[color:var(--ink)] text-base mb-0.5">أحذية السلامة</h4>
+                                            <p className="text-xs text-[color:var(--ink-2)] font-medium font-sans">تغطية قياسات الأحذية للمنتسبين</p>
                                             <div className="mt-2.5 flex items-center gap-2">
-                                                <span className="text-[11px] font-black px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full">
+                                                <span className="text-[11px] font-black px-2 py-0.5 bg-[var(--surface-muted)] text-[color:var(--ink-2)] rounded-full">
                                                     تغطية {total > 0 ? Math.round((withShoe / total) * 100) : 0}%
                                                 </span>
-                                                <span className="text-[11px] font-bold text-slate-400">
+                                                <span className="text-[11px] font-bold text-[color:var(--ink-2)]">
                                                     ({withShoe} من {total})
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex gap-2.5 self-end sm:self-center">
-                                        <div className="text-center px-3.5 py-2 bg-slate-50 hover:bg-emerald-50/35 text-slate-700 hover:text-emerald-700 rounded-xl border border-slate-100 min-w-[85px] transition">
+                                        <div className="text-center px-3.5 py-2 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded-xl border border-[color:var(--border)] min-w-[85px]">
                                             <div className="text-xl font-black">{withShoe}</div>
-                                            <div className="text-[10px] text-slate-400 font-bold mt-0.5">مسجل</div>
+                                            <div className="text-[10px] text-[color:var(--ink-2)] font-bold mt-0.5">مسجل</div>
                                         </div>
-                                        <div className={`text-center px-3.5 py-2 rounded-xl min-w-[85px] border transition ${
+                                        <div className={`text-center px-3.5 py-2 rounded-xl min-w-[85px] border ${
                                             total - withShoe > 0
-                                                ? 'bg-rose-50/50 hover:bg-rose-50 text-rose-600 border-rose-100'
-                                                : 'bg-slate-50 text-slate-400 border-slate-100'
+                                                ? 'bg-[var(--danger-tint)] text-[color:var(--danger)] border-[color:var(--danger-border)]'
+                                                : 'bg-[var(--ok-tint)] text-[color:var(--ok)] border-[color:var(--border)]'
                                         }`}>
                                             <div className="text-xl font-black">{total - withShoe}</div>
                                             <div className="text-[10px] font-bold mt-0.5">{total - withShoe > 0 ? 'غير مسجل' : 'مكتمل'}</div>
@@ -304,21 +296,21 @@ export const StaffListScreen = ({ ctx }) => {
 
                             {/* القسم الإحصائي التفصيلي القابل للتوسيع */}
                             {showSizeDetails && (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4 p-5 bg-slate-50/50 border border-slate-100 rounded-2xl animate-fadeIn">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4 p-5 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl animate-fadeIn">
                                     {/* إحصاء مقاسات البدلات */}
-                                    <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex flex-col">
-                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
-                                            <h4 className="font-extrabold text-blue-700 flex items-center gap-2">
+                                    <div className="bg-[var(--surface)] p-5 rounded-xl border border-[color:var(--border)] flex flex-col">
+                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[color:var(--border)]">
+                                            <h4 className="font-extrabold text-[color:var(--ink)] flex items-center gap-2">
                                                 <img src={SAFETY_VEST_IMG} className="w-5 h-5 flex-shrink-0" alt="" />
                                                 <span>تفاصيل مقاسات البدلات المجهزة</span>
                                             </h4>
-                                            <span className="text-xs bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full font-bold">
+                                            <span className="text-xs bg-[var(--surface-muted)] text-[color:var(--ink-2)] px-2.5 py-1 rounded-full font-bold">
                                                 {totalValidUniforms} مقاس مسجل
                                             </span>
                                         </div>
 
                                         {sortedUniformSizes.length === 0 ? (
-                                            <div className="text-center py-8 text-slate-400 font-medium">
+                                            <div className="text-center py-8 text-[color:var(--ink-2)] font-medium">
                                                 لا توجد بيانات مقاسات بدلات مدخلة حالياً
                                             </div>
                                         ) : (
@@ -330,18 +322,18 @@ export const StaffListScreen = ({ ctx }) => {
                                                         <div key={size} className="group">
                                                             <div className="flex justify-between items-center mb-1.5">
                                                                 <div className="flex items-center gap-2">
-                                                                    <span className="w-12 text-center font-black text-slate-700 bg-slate-100 rounded px-1.5 py-0.5 text-xs border border-slate-200 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition duration-200">
+                                                                    <span className="w-12 text-center font-black text-[color:var(--ink)] bg-[var(--surface-muted)] rounded px-1.5 py-0.5 text-xs border border-[color:var(--border)]">
                                                                         {size}
                                                                     </span>
-                                                                    <span className="text-xs text-slate-500 font-bold">
+                                                                    <span className="text-xs text-[color:var(--ink-2)] font-bold">
                                                                         ({count} {count > 10 ? 'منتسبين' : 'منتسب'})
                                                                     </span>
                                                                 </div>
-                                                                <span className="text-xs font-black text-slate-700">{pct}%</span>
+                                                                <span className="text-xs font-black text-[color:var(--ink)]">{pct}%</span>
                                                             </div>
-                                                            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                                            <div className="w-full bg-[var(--surface-muted)] rounded-full h-2 overflow-hidden">
                                                                 <div 
-                                                                    className="bg-blue-500 rounded-full h-2 group-hover:bg-blue-600 transition-all duration-500" 
+                                                                    className="bg-blue-500 rounded-full h-2 transition-all duration-500" 
                                                                     style={{ width: `${pct}%` }}
                                                                 />
                                                             </div>
@@ -353,19 +345,19 @@ export const StaffListScreen = ({ ctx }) => {
                                     </div>
 
                                     {/* إحصاء مقاسات الأحذية */}
-                                    <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex flex-col">
-                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
-                                            <h4 className="font-extrabold text-emerald-700 flex items-center gap-2">
+                                    <div className="bg-[var(--surface)] p-5 rounded-xl border border-[color:var(--border)] flex flex-col">
+                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[color:var(--border)]">
+                                            <h4 className="font-extrabold text-[color:var(--ink)] flex items-center gap-2">
                                                 <img src={SAFETY_BOOT_IMG} className="w-5 h-5 flex-shrink-0" alt="" />
                                                 <span>تفاصيل مقاسات أحذية السلامة</span>
                                             </h4>
-                                            <span className="text-xs bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full font-bold">
+                                            <span className="text-xs bg-[var(--surface-muted)] text-[color:var(--ink-2)] px-2.5 py-1 rounded-full font-bold">
                                                 {totalValidShoes} مقاس مسجل
                                             </span>
                                         </div>
 
                                         {sortedShoeSizes.length === 0 ? (
-                                            <div className="text-center py-8 text-slate-400 font-medium">
+                                            <div className="text-center py-8 text-[color:var(--ink-2)] font-medium">
                                                 لا توجد بيانات مقاسات أحذية مدخلة حالياً
                                             </div>
                                         ) : (
@@ -377,18 +369,18 @@ export const StaffListScreen = ({ ctx }) => {
                                                         <div key={size} className="group">
                                                             <div className="flex justify-between items-center mb-1.5">
                                                                 <div className="flex items-center gap-2">
-                                                                    <span className="w-12 text-center font-black text-slate-700 bg-slate-100 rounded px-1.5 py-0.5 text-xs border border-slate-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition duration-200">
+                                                                    <span className="w-12 text-center font-black text-[color:var(--ink)] bg-[var(--surface-muted)] rounded px-1.5 py-0.5 text-xs border border-[color:var(--border)]">
                                                                         {size}
                                                                     </span>
-                                                                    <span className="text-xs text-slate-500 font-bold">
+                                                                    <span className="text-xs text-[color:var(--ink-2)] font-bold">
                                                                         ({count} {count > 10 ? 'منتسبين' : 'منتسب'})
                                                                     </span>
                                                                 </div>
-                                                                <span className="text-xs font-black text-slate-700">{pct}%</span>
+                                                                <span className="text-xs font-black text-[color:var(--ink)]">{pct}%</span>
                                                             </div>
-                                                            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                                            <div className="w-full bg-[var(--surface-muted)] rounded-full h-2 overflow-hidden">
                                                                 <div 
-                                                                    className="bg-emerald-500 rounded-full h-2 group-hover:bg-emerald-600 transition-all duration-500" 
+                                                                    className="bg-emerald-500 rounded-full h-2 transition-all duration-500" 
                                                                     style={{ width: `${pct}%` }}
                                                                 />
                                                             </div>
@@ -406,19 +398,19 @@ export const StaffListScreen = ({ ctx }) => {
                 {/* ===== نهاية إحصاء القياسات ===== */}
 
                 {view === 'safety' && (
-                    <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-xl border border-amber-200 mb-6 flex flex-wrap gap-4 items-center justify-between no-print animate-fadeIn">
+                    <div className="bg-[var(--surface)] border border-[color:var(--border)] p-4 rounded-xl mb-6 flex flex-wrap gap-4 items-center justify-between no-print">
                         <div className="flex items-center gap-3">
                             <div className="text-3xl">📅</div>
                             <div>
-                                <h4 className="font-bold text-amber-900 text-sm">التحديث الجماعي لتاريخ التجهيز</h4>
-                                <p className="text-xs text-amber-700 mt-0.5">
+                                <h4 className="font-bold text-[color:var(--ink)] text-sm">التحديث الجماعي لتاريخ التجهيز</h4>
+                                <p className="text-xs text-[color:var(--ink-2)] mt-0.5">
                                     حدد الموظفين من الجدول بالأسفل، ثم اختر التاريخ واضغط تطبيق.
                                 </p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5 bg-white border border-amber-300 rounded-lg px-2 py-1.5 shadow-sm">
-                                <span className="text-sm text-gray-500">التاريخ:</span>
+                            <div className="flex items-center gap-1.5 bg-[var(--surface)] border border-[color:var(--border-strong)] rounded-lg px-2 py-1.5">
+                                <span className="text-sm text-[color:var(--ink-2)]">التاريخ:</span>
                                 <input 
                                     id="bulk-safety-date"
                                     type="text" 
@@ -426,16 +418,14 @@ export const StaffListScreen = ({ ctx }) => {
                                     value={bulkSafetyDate}
                                     onChange={(e) => setBulkSafetyDate(e.target.value)}
                                     ref={el => { if (el) buildDatePicker('bulk-safety-date'); }}
-                                    className="w-32 outline-none font-bold text-slate-800 text-sm bg-transparent"
+                                    className="w-32 outline-none font-bold text-[color:var(--ink)] text-sm bg-transparent"
                                 />
-                                <button 
-                                    onClick={() => setBulkSafetyDate(localDateStr())}
-                                    className="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded text-xs transition"
-                                >
+                                <Button variant="ghost" size="sm" onClick={() => setBulkSafetyDate(localDateStr())}>
                                     اليوم
-                                </button>
+                                </Button>
                             </div>
-                            <button
+                            <Button
+                                variant="primary"
                                 onClick={() => {
                                     if (!canEdit('safety')) {
                                         alert('⛔ عذراً، ليس لديك صلاحية تعديل بيانات وتجهيزات السلامة المهنية!\nتم منحك صلاحية العرض والاطلاع والطباعة فقط.');
@@ -464,12 +454,11 @@ export const StaffListScreen = ({ ctx }) => {
                                         alert('✅ تم تحديث تاريخ التجهيز للموظفين المحددين بنجاح!\nيمكنك التراجع عنه من زر «تراجع» في هذا الشريط.');
                                     }
                                 }}
-                                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold rounded-lg text-sm transition shadow-md flex items-center gap-1.5"
                             >
                                 <span>⚙️ تطبيق على ({selectedSafetyIds.length}) موظف</span>
-                            </button>
-                            <button
-                                type="button"
+                            </Button>
+                            <Button
+                                variant="danger"
                                 onClick={() => {
                                     if (!canEdit('safety')) {
                                         alert('⛔ عذراً، ليس لديك صلاحية تعديل بيانات وتجهيزات السلامة المهنية!');
@@ -485,32 +474,22 @@ export const StaffListScreen = ({ ctx }) => {
                                     }
                                 }}
                                 title="إلغاء تاريخ التجهيز المسجَّل للموظفين المحددين"
-                                className="px-4 py-2 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold rounded-lg text-sm transition flex items-center gap-1.5"
                             >
                                 <span>🗑️ مسح التاريخ</span>
-                            </button>
+                            </Button>
                         </div>
                         {safetyUndo && (
-                            <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-amber-300 rounded-lg px-3 py-2 text-sm">
-                                <span className="font-bold text-amber-800">
+                            <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg px-3 py-2 text-sm">
+                                <span className="font-bold text-[color:var(--ink)]">
                                     آخر تعديل: {safetyUndo.applied ? `تاريخ التجهيز ${safetyUndo.applied}` : 'مسح تاريخ التجهيز'} لـ ({safetyUndo.count}) موظف
                                 </span>
                                 <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={undoSafetyDate}
-                                        className="px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded text-xs transition"
-                                    >
+                                    <Button variant="secondary" size="sm" onClick={undoSafetyDate}>
                                         ↩️ تراجع
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSafetyUndo(null)}
-                                        aria-label="إخفاء"
-                                        className="px-2 py-1 text-gray-500 hover:text-gray-700 text-xs"
-                                    >
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={() => setSafetyUndo(null)} aria-label="إخفاء">
                                         ✕
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         )}
@@ -521,7 +500,7 @@ export const StaffListScreen = ({ ctx }) => {
                     {view === 'safety' ? (
                         // جدول خاص لتجهيزات السلامة - 8 أعمدة مطور بالكامل للـ V5 - 8 أعمدة مطور بالكامل للـ V5
                         <table className="w-full">
-                            <thead className="bg-gray-100">
+                            <thead className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
                                 <tr>
                                     <th className="px-4 py-3 text-right w-12 no-print">
                                         <input type="checkbox" 
@@ -533,7 +512,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     setSelectedSafetyIds([]);
                                                 }
                                             }}
-                                            className="rounded border-gray-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
+                                            className="accent-indigo-600 w-4 h-4 cursor-pointer" />
                                     </th>
                                     <th className="px-4 py-3 text-right">ت</th>
                                     <th className="px-4 py-3 text-right">الرقم الوظيفي</th>
@@ -550,7 +529,7 @@ export const StaffListScreen = ({ ctx }) => {
                                     const safetyStatus = getSafetyStatus(s.lastSafetyDelivery);
                                     const isRowSelected = selectedSafetyIds.includes(s.id);
                                     return (
-                                        <tr key={s.id} className={`border-b hover:bg-gray-50 transition ${isRowSelected ? 'bg-amber-50/50' : ''}`}>
+                                        <tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)] transition ${isRowSelected ? 'bg-[var(--action-tint)]' : ''}`}>
                                             <td className="px-4 py-3 no-print">
                                                 <input type="checkbox"
                                                     checked={isRowSelected}
@@ -561,25 +540,25 @@ export const StaffListScreen = ({ ctx }) => {
                                                             setSelectedSafetyIds(selectedSafetyIds.filter(id => id !== s.id));
                                                         }
                                                     }}
-                                                    className="rounded border-gray-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
+                                                    className="accent-indigo-600 w-4 h-4 cursor-pointer" />
                                             </td>
                                             <td className="px-4 py-3">{i + 1}</td>
-                                            <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
+                                            <td className="px-4 py-3 font-mono text-[color:var(--ink)] font-semibold">{s.jobNumber}</td>
                                             <td className="px-4 py-3">
-                                                <span className="font-bold text-slate-800">{getThreeName(s.name)}</span>
+                                                <span className="font-bold text-[color:var(--ink)]">{getThreeName(s.name)}</span>
                                             </td>
-                                            <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
+                                            <td className="px-4 py-3 text-[color:var(--ink-2)]">{s.jobTitle}</td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded font-bold">
+                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-bold">
                                                     {s.uniformSize || '—'}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-green-50 text-green-700 rounded font-bold">
+                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-bold">
                                                     {s.shoeSafetySize || '—'}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 font-semibold text-slate-600">
+                                            <td className="px-4 py-3 font-semibold text-[color:var(--ink-2)]">
                                                 {s.lastSafetyDelivery || '—'}
                                             </td>
                                             <td className="px-4 py-3">
@@ -595,7 +574,7 @@ export const StaffListScreen = ({ ctx }) => {
                     ) : (
                         // الجدول العام لبقية التبويبات
                     <table className="w-full">
-                        <thead className="bg-gray-100">
+                        <thead className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
                             <tr>
                                 <th className="px-4 py-3 text-right">ت</th>
                                 <th className="px-4 py-3 text-right">الاسم</th>
@@ -625,8 +604,8 @@ export const StaffListScreen = ({ ctx }) => {
                                 {/* الصباحي */}
                                 {current.filter(s => s.workType === 'صباحي').length > 0 && (
                                     <>
-                                    <tr className="bg-blue-100">
-                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-blue-800">
+                                    <tr className="bg-[var(--surface-muted)]">
+                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
                                             ━━━ صباحي ━━━
                                         </td>
                                     </tr>
@@ -635,10 +614,10 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                        <tr key={s.id} className="border-b hover:bg-gray-50">
+                                        <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                             <td className="px-4 py-3">{globalIndex + 1}</td>
                                             <td className="px-4 py-3">
-                                                <span className="font-bold text-blue-600">{getThreeName(s.name)}</span>
+                                                <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
                                             </td>
                                             <td className="px-4 py-3">{s.jobNumber}</td>
                                             <td className="px-4 py-3">{s.jobTitle}</td>
@@ -657,8 +636,8 @@ export const StaffListScreen = ({ ctx }) => {
                                 {/* المناوبين */}
                                 {current.filter(s => s.workType === 'مناوب').length > 0 && (
                                     <>
-                                    <tr className="bg-orange-100">
-                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-orange-800">
+                                    <tr className="bg-[var(--surface-muted)]">
+                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
                                             ━━━ مناوبين ━━━
                                         </td>
                                     </tr>
@@ -668,10 +647,10 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                        <tr key={s.id} className="border-b hover:bg-gray-50">
+                                        <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                             <td className="px-4 py-3">{globalIndex + 1}</td>
                                             <td className="px-4 py-3">
-                                                <span className="font-bold text-blue-600">{getThreeName(s.name)}</span>
+                                                <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
                                             </td>
                                             <td className="px-4 py-3">{s.jobNumber}</td>
                                             <td className="px-4 py-3">{s.jobTitle}</td>
@@ -702,19 +681,22 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                <tr key={s.id} className="border-b hover:bg-gray-50">
+                                <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                     <td className="px-4 py-3">{i + 1}</td>
                                     <td className="px-4 py-3">
                                         <div className="flex flex-col gap-0.5">
                                             <div className="flex items-center gap-2">
                                                 <button 
+                                                    type="button"
                                                     onClick={() => openEditModal(s)}
-                                                    className="font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer flex-1 text-right outline-none"
+                                                    className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer flex-1 text-right outline-none"
                                                 >
                                                     {s.name}
                                                 </button>
                                                 {view === 'all' && (
-                                                    <button
+                                                    <Button
+                                                        variant="danger"
+                                                        size="sm"
                                                         onClick={() => {
                                                             if (!authorizeEmployeeDelete()) return;
                                                             const firstName = s.name.split(' ')[0];
@@ -731,11 +713,11 @@ export const StaffListScreen = ({ ctx }) => {
                                                                 }
                                                             }
                                                         }}
-                                                        className="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-600 rounded transition"
                                                         title="حذف الموظف"
+                                                        aria-label="حذف الموظف"
                                                     >
                                                         🗑️
-                                                    </button>
+                                                    </Button>
                                                 )}
                                             </div>
                                             {(() => {
@@ -765,12 +747,12 @@ export const StaffListScreen = ({ ctx }) => {
                                     {view === 'safety' && (
                                         <>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded font-semibold">
+                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-semibold">
                                                     {s.uniformSize || '-'}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-green-50 text-green-700 rounded font-semibold">
+                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-semibold">
                                                     {s.shoeSafetySize || '-'}
                                                 </span>
                                             </td>
@@ -782,7 +764,7 @@ export const StaffListScreen = ({ ctx }) => {
                                             <span className={`px-3 py-1 rounded-full text-sm font-bold ${
                                                 shiftType === 'ثلاثية' ? 'bg-purple-100 text-purple-700' : 
                                                 shiftType === 'ثنائية' ? 'bg-orange-100 text-orange-700' : 
-                                                'bg-gray-100 text-gray-700'
+                                                'bg-[var(--surface-muted)] text-[color:var(--ink-2)]'
                                             }`}>
                                                 {shiftType || 'غير محدد'}
                                             </span>
