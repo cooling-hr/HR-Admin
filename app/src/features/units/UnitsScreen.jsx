@@ -105,6 +105,7 @@ export const UnitsScreen = ({ ctx }) => {
         setOvertimeIds(updated);
         safeStorage.setItem('overtimeSelectedIds', JSON.stringify(updated));
     };
+    // ألوان العمودين لا تتداخل (طلب أسامة 2026-12-06): الإضافي أخضر («✓ مشمول» وخلفية الصف)، والترشيح للمناوبة كهرماني كله («✓ مختار» وشارة «مرشح من» وشريط الوضع).
     // المناوب حالياً لا يُشمل بالإضافي (قرار أسامة 2026-11-17)؛ المرشح للمناوبة يُشمل لأنه صباحي اليوم.
     // من صار مناوباً وهو في السلة (أُدرج قبل القرار، أو بدأت فترته) يُخرج منها تلقائياً.
     const shiftInOvertime = staff.filter(s => s.workType === 'مناوب' && overtimeIds.includes(s.id)).map(s => s.id);
@@ -161,7 +162,7 @@ export const UnitsScreen = ({ ctx }) => {
                     ) : (
                         <button onClick={toggleBasket}
                             className={inBasket
-                                ? 'px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
+                                ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                                 : 'px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
                             <span>{inBasket ? '✓ مختار' : '🔄 إعادة ترشيح'}</span>
                         </button>
@@ -172,7 +173,7 @@ export const UnitsScreen = ({ ctx }) => {
         return (
             <button onClick={toggleBasket}
                 className={inBasket
-                    ? 'px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
+                    ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                     : 'px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
                 <span>{inBasket ? '✓ مختار' : '🎯 اختيار'}</span>
             </button>
