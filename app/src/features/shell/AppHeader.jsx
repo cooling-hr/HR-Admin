@@ -3,7 +3,7 @@ import React from 'react';
 // ترويسة النظام العلوية. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. يُرسم دائماً.
 export const AppHeader = ({ ctx }) => {
-    const { org, AuthViews, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus } = ctx;
+    const { org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus } = ctx;
     return <header className="bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-800 text-white shadow-xl relative overflow-hidden py-7 px-6 border-b-2 border-indigo-500 border-opacity-20">
         {/* توهج ضوئي خلفي ناعم */}
         <div className="absolute inset-0 bg-white opacity-5 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent pointer-events-none"></div>
@@ -62,6 +62,20 @@ export const AppHeader = ({ ctx }) => {
                             <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)}></div>
                             <div className="absolute left-0 mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 text-right animate-fadeIn">
                                 <AuthViews.UserMenuItems ctx={{ currentUserRole, setShowUserMenu, handleOpenUserManagement, fetchAvailableSnapshots, setShowRestoreCenterModal, getDevicePinLockFor, currentUserIdRef, clearDevicePinLock }} />
+                                {/* مسح القاعدة إجراء إدارة نظام، فمكانه هنا مع الحسابات لا في لوحة التحكم،
+                                    وفي آخر القائمة مفصولاً بحد أحمر. المدير يمسح مباشرة، والإداري ومُدخل
+                                    البيانات يقدّمان طلب موافقة (المسار في clearAllData)، والمستعرض لا يراه. */}
+                                {currentUserRole !== 'viewer' && (
+                                    <div className="mt-1.5 pt-1.5 border-t border-red-200">
+                                        <button
+                                            onClick={() => { setShowUserMenu(false); clearAllData(); }}
+                                            className="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 transition flex items-center gap-2 cursor-pointer"
+                                            title={currentUserRole === 'admin' ? 'حذف جميع بيانات الموظفين (لا رجعة فيه)' : 'تقديم طلب مسح قاعدة البيانات إلى مدير النظام'}
+                                        >
+                                            <span>🗑️</span><span>{currentUserRole === 'admin' ? 'مسح قاعدة البيانات' : 'طلب مسح قاعدة البيانات'}</span>
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </>
                     )}

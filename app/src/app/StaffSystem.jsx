@@ -5512,7 +5512,7 @@ return (
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate }} />
-                    <AppHeader ctx={{ org, AuthViews, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
+                    <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
                     
                     {/* ================================================================= */}
                     {/* شريط التنقل: أقسام في الأعلى، وشرائح تصفية داخل القسم            */}
@@ -5537,7 +5537,7 @@ return (
                             <div className="space-y-5">
 
                                 
-                                <DashboardScreen ctx={{ org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
+                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
 
                             </div>
 

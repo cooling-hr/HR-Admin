@@ -9,7 +9,7 @@ import { locationNames, unitNames } from '../../domain/org';
 // الشاشة الرئيسية (لوحة التحكم). الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
-    const { org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
+    const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
     return (
         <>
         <PageHeader icon="sliders-color" title="لوحة التحكم" />
@@ -662,105 +662,69 @@ export const DashboardScreen = ({ ctx }) => {
             </div>
         )}
 
-        {/* === صف البيانات وإدارة النظام ===
-            الاستيراد والتصدير زوج واحد في بطاقة واحدة؛ والحسابات ومسح القاعدة في «إدارة النظام»،
-            والمسح في آخرها منطقة خطرة مفصولة. طباعة الاستمارة في تبويب الملاك (عرض «الكل»). */}
-        <div className={`grid gap-4 ${staff.length > 0 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto w-full'}`}>
-
-            {/* بطاقة استيراد وتصدير البيانات */}
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                <div className="bg-gradient-to-r from-slate-700 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
-                    <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
-                    <div className="min-w-0">
-                        <div className="font-bold text-base">استيراد وتصدير البيانات</div>
-                        <div className="text-xs opacity-70 mt-0.5 truncate">
-                            {staff.length > 0 ? `${staff.length} موظف محمل · ✅ جاهزة` : 'لم يتم التحميل بعد'}
-                        </div>
+        {/* === بطاقة استيراد وتصدير البيانات ===
+            لوحة التحكم للبيانات وحدها: الحسابات ومسح القاعدة إجراءات إدارة نظام، فمكانها قائمة
+            المستخدم في الترويسة (حيث يراها من يملك صلاحيتها). كل إجراء هنا بشكل واحد: مربع أيقونة
+            ملوّن، وعنوان، وسطر وصف. طباعة الاستمارة في تبويب الملاك (عرض «الكل»). */}
+        <div className={`bg-white rounded-xl shadow-lg overflow-hidden ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
+            <div className="bg-gradient-to-r from-slate-700 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
+                <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
+                <div className="min-w-0">
+                    <div className="font-bold text-base">استيراد وتصدير البيانات</div>
+                    <div className="text-xs opacity-70 mt-0.5 truncate">
+                        {staff.length > 0 ? `${staff.length} موظف محمل · ✅ جاهزة` : 'لم يتم التحميل بعد'}
                     </div>
                 </div>
+            </div>
 
-                <div className="px-5 pt-3 text-xs font-bold text-gray-500">📥 استيراد</div>
-                <label className="block cursor-pointer group">
-                    <div className="px-5 py-4 flex items-center gap-4 hover:bg-blue-50 transition-colors">
-                        <div className="w-14 h-14 rounded-xl bg-blue-100 group-hover:bg-blue-200 transition-colors flex items-center justify-center text-3xl flex-shrink-0">
-                            📂
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="font-bold text-gray-800">
+            <div className={`grid grid-cols-1 ${staff.length > 0 ? 'md:grid-cols-2' : ''}`}>
+                {/* استيراد */}
+                <div className={`p-4 space-y-2 ${staff.length > 0 ? 'md:border-l border-gray-100' : ''}`}>
+                    <div className="text-xs font-bold text-gray-500">📥 استيراد</div>
+                    <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition text-right cursor-pointer">
+                        <span className="w-9 h-9 bg-blue-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
+                        <div className="min-w-0">
+                            <div className="font-bold text-blue-800 text-sm">
                                 {staff.length === 0 ? 'تحميل ملف Excel' : 'تحميل قاعدة بيانات جديدة'}
                             </div>
-                            <div className="text-sm text-gray-500 mt-0.5">
-                                {staff.length === 0 ? 'يدعم ملفات .xlsx و .xls و .json و .txt (للهواتف)' : 'سيتم استبدال البيانات الحالية'}
+                            <div className="text-xs text-blue-600">
+                                {staff.length === 0 ? 'يدعم ملفات .xlsx و .xls و .json و .txt' : 'ملف Excel أو JSON — يستبدل البيانات الحالية'}
                             </div>
                         </div>
-                        <div className="text-blue-500 group-hover:text-blue-700 font-bold text-sm whitespace-nowrap transition-colors flex-shrink-0">
-                            اختر ملف ←
-                        </div>
-                    </div>
-                    <input type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
-                        ref={fileInputRef} onChange={loadFile} />
-                </label>
+                        <input type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
+                            ref={fileInputRef} onChange={loadFile} />
+                    </label>
 
-                {/* زر بديل للهواتف لقراءة نص JSON عن طريق النسخ واللصق */}
-                <div className="px-5 pb-4">
+                    {/* بديل للهواتف: قراءة نص النسخة الاحتياطية بالنسخ واللصق */}
                     <button onClick={() => setShowPasteModal(true)}
-                        className="w-full py-2.5 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
-                        <span>📋 استيراد يدوي بنسخ ولصق النص بصيغة txt (للهواتف)</span>
+                        className="w-full flex items-center gap-3 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition text-right">
+                        <span className="w-9 h-9 bg-slate-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📋</span>
+                        <div className="min-w-0">
+                            <div className="font-bold text-slate-800 text-sm">استيراد بلصق النص</div>
+                            <div className="text-xs text-slate-600">نسخ نص النسخة الاحتياطية (txt) ولصقه — للهواتف</div>
+                        </div>
                     </button>
                 </div>
 
+                {/* تصدير: لا شيء يُصدَّر قبل التحميل */}
                 {staff.length > 0 && (
-                    <div className="px-5 pt-3 pb-4 border-t border-gray-100">
-                        <div className="text-xs font-bold text-gray-500 mb-2">📤 تصدير</div>
+                    <div className="p-4 space-y-2 border-t md:border-t-0 border-gray-100">
+                        <div className="text-xs font-bold text-gray-500">📤 تصدير</div>
                         <button onClick={exportBackupJSON} className="w-full flex items-center gap-3 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-right">
                             <span className="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
-                            <div>
+                            <div className="min-w-0">
                                 <div className="font-bold text-indigo-800 text-sm">تصدير نسخة احتياطية (JSON)</div>
                                 <div className="text-xs text-indigo-600">نسخة احتياطية كاملة لقاعدة البيانات</div>
                             </div>
                         </button>
                     </div>
                 )}
-
-                {staff.length === 0 && (
-                    <div className="px-5 py-3 bg-amber-50 border-t border-amber-100 text-sm text-amber-700 flex items-center gap-2">
-                        <span>👋</span>
-                        <span>مرحباً! ابدأ بتحميل ملف Excel لعرض بيانات الموظفين</span>
-                    </div>
-                )}
             </div>
 
-            {/* بطاقة إدارة النظام - تظهر فقط عند وجود بيانات */}
-            {staff.length > 0 && (
-                <div className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col">
-                    <div className="bg-gradient-to-r from-indigo-600 to-purple-700 text-white px-5 py-4 flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">⚙️</div>
-                        <div>
-                            <div className="font-bold text-base">إدارة النظام</div>
-                            <div className="text-xs opacity-70 mt-0.5">الحسابات وصيانة قاعدة البيانات</div>
-                        </div>
-                    </div>
-                    <div className="p-4 flex-1">
-                        <button onClick={handleOpenUserManagement} className="w-full flex items-center gap-3 px-4 py-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition text-right">
-                            <span className="w-9 h-9 bg-amber-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">👥</span>
-                            <div>
-                                <div className="font-bold text-amber-900 text-sm">إدارة الحسابات والمستخدمين</div>
-                                <div className="text-xs text-amber-700">{AuthViews.editionTexts.userManagementCard}</div>
-                            </div>
-                        </button>
-                    </div>
-                    {/* منطقة خطرة: مفصولة عن الأزرار العادية في آخر البطاقة */}
-                    <div className="px-4 pt-3 pb-4 bg-red-50 border-t-2 border-red-200">
-                        <div className="text-xs font-bold text-red-600 mb-2">⚠️ منطقة خطرة</div>
-                        <button onClick={clearAllData}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 bg-white hover:bg-red-100 border border-red-200 rounded-xl transition text-right">
-                            <span className="w-9 h-9 bg-red-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">🗑️</span>
-                            <div>
-                                <div className="font-bold text-red-800 text-sm">مسح قاعدة البيانات</div>
-                                <div className="text-xs text-red-600">حذف جميع بيانات الموظفين</div>
-                            </div>
-                        </button>
-                    </div>
+            {staff.length === 0 && (
+                <div className="px-5 py-3 bg-amber-50 border-t border-amber-100 text-sm text-amber-700 flex items-center gap-2">
+                    <span>👋</span>
+                    <span>مرحباً! ابدأ بتحميل ملف Excel لعرض بيانات الموظفين</span>
                 </div>
             )}
         </div>
