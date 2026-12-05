@@ -3,7 +3,7 @@ import React from 'react';
 // شاشة الترحيب المتحركة عند فتح النظام. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const WelcomeSplash = ({ ctx }) => {
-    const { org, proceedFromWelcome } = ctx;
+    const { editionLabel, org, proceedFromWelcome } = ctx;
     return (
         <div className="fixed inset-0 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex items-center justify-center z-50 overflow-auto">
             <style>{`
@@ -79,7 +79,7 @@ export const WelcomeSplash = ({ ctx }) => {
                     <div className="inline-block px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full shadow-md">
                         <p className="text-sm font-bold">👨‍💻 تطوير: م. أسامة خليل هاشم</p>
                     </div>
-                    <p className="text-xs text-blue-300 mt-2 opacity-75 font-semibold">الإصدار v9.9 Enterprise Cloud Edition • 2026</p>
+                    <p className="text-xs text-blue-300 mt-2 opacity-75 font-semibold">الإصدار v9.9 {editionLabel} • 2026</p>
 
                     {/* زر إغلاق بارز */}
                     <div className="mt-4 animate-fadeInUp-delay1">

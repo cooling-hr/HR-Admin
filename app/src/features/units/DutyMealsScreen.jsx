@@ -146,7 +146,7 @@ export const DutyMealsScreen = ({ ctx }) => {
         <div className="space-y-5 animate-fadeIn">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
             <div className="bg-white rounded-xl shadow-lg p-4 md:p-6">
-                <PageHeader icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
+                <PageHeader accent="teal" icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
                     description={`لشهر ${monthLabel} — يُولَّد من دورة المناوبة والموقف اليومي، ويُطرح من العدد المجاز والغائب`}
                     actions={<>
                         <label className="flex items-center gap-2 text-xs font-bold text-slate-700">

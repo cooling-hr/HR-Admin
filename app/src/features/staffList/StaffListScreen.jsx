@@ -21,6 +21,7 @@ export const StaffListScreen = ({ ctx }) => {
             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                 <div className="px-6 pt-6">
                 <PageHeader
+                    accent={{ evaluation: 'amber', maa: 'sky', maaMorning: 'sky', maaShift: 'sky', safety: 'orange' }[view] || 'blue'}
                     icon={{ all: 'users', morning: 'users', shift: 'users', contract: 'users', evaluation: 'star', maa: 'droplet', maaMorning: 'droplet', maaShift: 'droplet', safety: 'shield-check' }[view]}
                     title={{ all: 'الملاك', morning: 'الملاك', shift: 'الملاك', contract: 'الملاك', evaluation: 'التقييم', maa: 'الماء', maaMorning: 'الماء', maaShift: 'الماء', safety: 'تجهيزات السلامة' }[view]}
                     description={

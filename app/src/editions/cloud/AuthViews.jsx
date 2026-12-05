@@ -638,6 +638,7 @@ export const editionTexts = {
     loginSubtitle: 'الدخول بحساب موثّق عبر Firebase — تُحدَّد صلاحياتك آلياً حسب الدور المسند لحسابك',
     userManagementSubtitle: 'ربط المستخدمين بحسابات Firebase وتعيين أدوارهم وصلاحياتهم مع المزامنة السحابية الحية',
     credentialColumn: 'معرّف Firebase (UID)',
+    editionLabel: 'Enterprise Cloud Edition',
     // يُلحق برسالة حفظ الموظف: الرسالة تظهر قبل وصول الحفظ إلى السحابة، فلا تُفهم أنه وصل
     saveNote: '\n\nحُفظ على هذا الجهاز، والسحابة تُحدَّث الآن. يظهر وقت وصولها في الشريط العلوي «💾 حُفظ».',
 };

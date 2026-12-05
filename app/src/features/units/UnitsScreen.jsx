@@ -256,6 +256,7 @@ export const UnitsScreen = ({ ctx }) => {
                     <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
                     <div className="px-6 pt-6">
                     <PageHeader
+                        accent="teal"
                         icon="clipboard-list"
                         title={`الموقف اليومي لمنتسبي ${org.terms.the}`}
                         description="موقف موحد حسب الوحدات يعرض جميع المناوبين (في الدوام أو الاستراحة) والصباحيين غير الحاضرين فقط"
@@ -726,6 +727,7 @@ export const UnitsScreen = ({ ctx }) => {
                     <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
                         <div className="px-6 pt-6">
                         <PageHeader
+                            accent="teal"
                             icon="chart-column"
                             title="محرك تقارير موقف الحضور والدوام للفترة المحددة"
                             description="حدد الفترة الزمنية واضغط على استخراج الموقف لمعاينة وسجل إجازات ودورات وغياب ودواير المنتسبين للفترة"
@@ -1159,7 +1161,7 @@ export const UnitsScreen = ({ ctx }) => {
                     return (
                         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                             <div className="px-6 pt-6">
-                                <PageHeader icon="building-2" title="نتائج البحث في كل الوحدات"
+                                <PageHeader accent="teal" icon="building-2" title="نتائج البحث في كل الوحدات"
                                     description={`${results.length} موظف يطابق «${periodSearchQuery.trim()}» — امسح البحث للعودة إلى الوحدات`} />
                             </div>
                             <div className="p-6">
@@ -1210,7 +1212,7 @@ export const UnitsScreen = ({ ctx }) => {
                 // عرض الملصقات
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                     <div className="px-6 pt-6">
-                    <PageHeader icon="building-2" title="الوحدات الإدارية" description="اختر وحدة لعرض موظفيها" />
+                    <PageHeader accent="teal" icon="building-2" title="الوحدات الإدارية" description="اختر وحدة لعرض موظفيها" />
                     </div>
 
                     <div className="p-8">
@@ -1260,6 +1262,7 @@ export const UnitsScreen = ({ ctx }) => {
                         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                             <div className="px-6 pt-6">
                             <PageHeader
+                                accent="teal"
                                 icon={<span className="text-4xl flex-shrink-0">{selectedUnit.icon}</span>}
                                 title={`منتسبو ${selectedUnit.name}`}
                                 meta={

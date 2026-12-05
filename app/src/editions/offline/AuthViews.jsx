@@ -148,6 +148,7 @@ export const editionTexts = {
     loginSubtitle: 'يتعرف النظام آلياً على صفة المستخدم فور إدخال كلمة المرور الخاص به',
     userManagementSubtitle: 'إضافة وتعديل المستخدمين وتعيين الصلاحيات وكلمات المرور مع المزامنة السحابية الحية',
     credentialColumn: 'كلمة المرور',
+    editionLabel: 'Enterprise Offline Edition',
     saveNote: '',   // الحفظ هنا محلي كله، فرسالة النجاح صادقة كما هي
 };
 

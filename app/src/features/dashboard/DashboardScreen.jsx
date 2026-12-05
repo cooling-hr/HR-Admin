@@ -1,5 +1,6 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
+import { Button } from '../../ui/Button';
 import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
 import { getJobRank } from '../../domain/sorting';
 import { getMissingFields } from '../../domain/employees';
@@ -12,15 +13,15 @@ export const DashboardScreen = ({ ctx }) => {
     const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
     return (
         <>
-        <PageHeader icon="sliders-color" title="لوحة التحكم" />
+        <PageHeader accent="indigo" icon="sliders-color" title="لوحة التحكم" />
         {/* تنبيه النسخ الاحتياطي: تنبيه بلا زر، فالتصدير له موضع واحد هو بطاقة «استيراد وتصدير البيانات»،
             وزرّه هناك يُبرز بإطار برتقالي ما دام التنبيه قائماً */}
         {showBackupWarning && (
-            <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white p-4 rounded-2xl shadow-lg flex items-center gap-3 animate-pulse border border-amber-400/20 shadow-md">
+            <div className="bg-[var(--warn-tint)] p-4 rounded-xl flex items-center gap-3 border border-[color:var(--border)] border-r-4 border-r-[color:var(--warn)]">
                 <span className="text-3xl">⚠️</span>
                 <div className="text-right">
-                    <div className="font-extrabold text-base">تنبيه حماية البيانات احتياطياً!</div>
-                    <div className="text-xs text-amber-50 mt-0.5 font-semibold">لم تقم بتصدير نسخة احتياطية من قاعدة البيانات منذ أكثر من 7 أيام. صدّرها من زر «تصدير نسخة احتياطية (JSON)» في بطاقة استيراد وتصدير البيانات أسفل اللوحة.</div>
+                    <div className="text-[color:var(--warn)] font-bold text-base">تنبيه حماية البيانات احتياطياً!</div>
+                    <div className="text-xs text-[color:var(--ink)] mt-0.5 font-semibold">لم تقم بتصدير نسخة احتياطية من قاعدة البيانات منذ أكثر من 7 أيام. صدّرها من زر «تصدير نسخة احتياطية (JSON)» في بطاقة استيراد وتصدير البيانات أسفل اللوحة.</div>
                 </div>
             </div>
         )}
@@ -31,7 +32,7 @@ export const DashboardScreen = ({ ctx }) => {
                 
                 {/* ملصق إحصائيات الشعبة التفاعلي */}
                 <div className="lg:col-span-1">
-                    <div className="bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 text-white rounded-2xl p-6 shadow-xl border border-blue-400 border-opacity-20 transform hover:scale-[1.01] transition-all duration-300 h-full flex flex-col justify-between">
+                    <div className="bg-[var(--action)] text-white rounded-xl p-6 shadow-sm border border-white border-opacity-10 h-full flex flex-col justify-between">
                         <div>
                             <div className="flex justify-between items-center mb-4">
                                 <span className="text-xs bg-white bg-opacity-20 px-3 py-1.5 rounded-full text-blue-100 font-bold backdrop-blur-sm">
@@ -120,7 +121,7 @@ export const DashboardScreen = ({ ctx }) => {
                                             </div>
                                             <button
                                                 onClick={() => setSelectedEmployeeCard(unifiedResults[0])}
-                                                className="w-full py-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-lg transition transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-1.5 border border-white/20"
+                                                className="w-full py-2 bg-white text-indigo-700 hover:bg-indigo-50 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                             >
                                                 <span>📇</span>
                                                 <span>عرض المعاينة وبطاقة المنتسب</span>
@@ -205,7 +206,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                 setUnifiedQuery('');
                                                 setUnifiedResults(staff.filter(s => getMissingFields(s).length > 0));
                                             }}
-                                            className="bg-red-600 hover:bg-red-700 active:scale-95 text-white px-3 py-1.5 rounded-lg font-bold text-xs shadow-md transition cursor-pointer"
+                                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs shadow-md transition cursor-pointer"
                                         >
                                             عرض {stats.missingData} موظف
                                         </button>
@@ -222,21 +223,20 @@ export const DashboardScreen = ({ ctx }) => {
 
                 {/* قسم البحث بالفلاتر المتقدمة */}
                 <div className="lg:col-span-2">
-                    <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 h-full flex flex-col justify-between">
+                    <div className="bg-[var(--surface)] rounded-xl overflow-hidden border border-[color:var(--border)] h-full flex flex-col justify-between">
                         <div>
-                            <div className="bg-gradient-to-r from-teal-600 to-cyan-700 text-white px-5 py-4 flex items-center justify-between">
+                            <div className="bg-[var(--surface)] border-b border-[color:var(--border)] px-5 py-4 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-lg flex-shrink-0">🔍</div>
+                                    <div className="w-8 h-8 bg-[var(--surface-muted)] rounded-lg flex items-center justify-center text-lg flex-shrink-0">🔍</div>
                                     <div>
-                                        <div className="font-bold text-sm">البحث والاستعلام</div>
-                                        <div className="text-xs opacity-70 mt-0.5">ابحث بالاسم أو فلتر بمعايير متعددة</div>
+                                        <div className="text-[color:var(--ink)] font-bold text-sm">البحث والاستعلام</div>
+                                        <div className="text-[color:var(--ink-2)] text-xs mt-0.5">ابحث بالاسم أو فلتر بمعايير متعددة</div>
                                     </div>
                                 </div>
                                 {(unifiedResults !== null || unifiedQuery || Object.values(unifiedFilters).some(v => v)) && (
-                                    <button onClick={clearUnifiedSearch}
-                                        className="bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1 rounded text-xs font-bold transition whitespace-nowrap">
+                                    <Button variant="ghost" size="sm" onClick={clearUnifiedSearch} className="whitespace-nowrap">
                                         ✕ مسح الفلاتر
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
 
@@ -248,11 +248,10 @@ export const DashboardScreen = ({ ctx }) => {
                                         value={unifiedQuery}
                                         onChange={(e) => setUnifiedQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && performUnifiedSearch()}
-                                        className="flex-1 px-4 py-2.5 border-2 rounded-xl focus:border-teal-500 outline-none text-sm" />
-                                    <button onClick={performUnifiedSearch}
-                                        className="px-5 py-2.5 bg-teal-600 text-white rounded-xl hover:bg-teal-700 font-bold shadow transition whitespace-nowrap text-sm">
+                                        className="flex-1 px-4 py-2.5 border-2 rounded-lg focus:border-indigo-500 outline-none text-sm" />
+                                    <Button variant="primary" onClick={performUnifiedSearch} className="whitespace-nowrap">
                                         🔍 بحث
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
 
@@ -262,7 +261,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📍 الموقع</label>
                                     <select value={unifiedFilters.location}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, location: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         {[...new Set(staff.map(s => s.location).filter(Boolean))].sort().map(loc => (
                                             <option key={loc} value={loc}>{loc}</option>
@@ -274,7 +273,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowUnitDropdown(!showUnitDropdown)}
-                                        className="w-full px-2.5 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white flex justify-between items-center font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition"
+                                        className="w-full px-2.5 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white flex justify-between items-center font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition"
                                     >
                                         <span className="truncate">
                                             {!unifiedFilters.selectedUnits || unifiedFilters.selectedUnits.length === 0 
@@ -335,7 +334,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">⏰ طبيعة العمل</label>
                                     <select value={unifiedFilters.workType}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, workType: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="صباحي">صباحي</option>
                                         <option value="مناوب">مناوب</option>
@@ -346,7 +345,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">🎓 التحصيل الدراسي</label>
                                     <select value={unifiedFilters.education}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, education: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         {['بكالوريوس','ماجستير','دكتوراه','معهد نفط','معهد فني','إعدادية','متوسطة','ابتدائية'].map(e => (
                                             <option key={e} value={e}>{e}</option>
@@ -357,7 +356,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">👤 الجنس</label>
                                     <select value={unifiedFilters.gender}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, gender: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="ذكر">ذكور</option>
                                         <option value="أنثى">إناث</option>
@@ -367,7 +366,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📅 سنوات الخدمة</label>
                                     <select value={unifiedFilters.yearsOfService}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, yearsOfService: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="أقل من 5">أقل من 5 سنوات</option>
                                         <option value="5-10">5 – 10 سنوات</option>
@@ -380,14 +379,14 @@ export const DashboardScreen = ({ ctx }) => {
                                     <input type="text" placeholder="مثال: 2005"
                                         value={unifiedFilters.graduationYear}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, graduationYear: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white" />
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📋 سنة التعيين</label>
                                     <input type="text" placeholder="مثال: 2010"
                                         value={unifiedFilters.hireYear}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, hireYear: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-teal-500 outline-none bg-white" />
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-red-500 mb-1">⚠️ نواقص البيانات</label>
@@ -408,7 +407,7 @@ export const DashboardScreen = ({ ctx }) => {
 
         {/* نتائج البحث */}
         {staff.length > 0 && unifiedResults !== null && (
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100">
+            <div className="bg-[var(--surface)] rounded-xl overflow-hidden border border-[color:var(--border)]">
                 <div className="p-5">
                 {(() => {
                     const res = unifiedResults;
@@ -466,38 +465,37 @@ export const DashboardScreen = ({ ctx }) => {
 
                     return (
                         <div>
-                            <div className="flex justify-between items-center mb-4 p-3 bg-teal-50 rounded-xl border border-teal-200">
+                            <div className="flex justify-between items-center mb-4 p-3 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-2xl font-bold text-teal-700">{res.length}</span>
+                                    <span className="text-2xl font-bold text-[color:var(--action-ink)]">{res.length}</span>
                                     <span className="text-sm text-gray-600">موظف</span>
-                                    <span className="text-sm font-bold text-teal-600 bg-teal-100 px-2 py-0.5 rounded-full">{pct(res.length, total)}% من الإجمالي</span>
+                                    <span className="text-sm font-bold text-[color:var(--action-ink)] bg-[var(--action-tint)] px-2 py-0.5 rounded-full">{pct(res.length, total)}% من الإجمالي</span>
                                     <span className="text-xs text-gray-400">({total} موظف)</span>
                                 </div>
-                                <button onClick={() => {
+                                <Button variant="primary" onClick={() => {
                                     setPreviewData(exportRows);
                                     setVisiblePreviewColumns(isEduSearch 
                                         ? ['الرقم الوظيفي', 'العنوان الوظيفي', 'سنة التخرج', 'الاختصاص'] 
                                         : ['الرقم الوظيفي', 'العنوان الوظيفي']
                                     );
                                     setShowPreview(true);
-                                }}
-                                    className="px-5 py-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-lg font-bold text-sm shadow transition hover:from-teal-600 hover:to-teal-700">
+                                }}>
                                     📋 معاينة وتصدير
-                                </button>
+                                </Button>
                             </div>
 
-                            <div className="overflow-x-auto rounded-xl border border-gray-200">
+                            <div className="overflow-x-auto rounded-xl border border-[color:var(--border)]">
                                 <table className="w-full text-sm border-collapse">
                                     <thead>
-                                        <tr className="bg-gradient-to-r from-teal-600 to-teal-700 text-white">
-                                            <th className="px-3 py-2.5 text-right border border-teal-500">ت</th>
-                                            <th className="px-3 py-2.5 text-right border border-teal-500">الاسم</th>
-                                            <th className="px-3 py-2.5 text-right border border-teal-500">الرقم الوظيفي</th>
-                                            <th className="px-3 py-2.5 text-right border border-teal-500">العنوان الوظيفي</th>
-                                            <th className="px-3 py-2.5 text-right border border-teal-500">رقم الهاتف النقال</th>
+                                        <tr className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
+                                            <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">ت</th>
+                                            <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">الاسم</th>
+                                            <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">الرقم الوظيفي</th>
+                                            <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">العنوان الوظيفي</th>
+                                            <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">رقم الهاتف النقال</th>
                                             {isEduSearch && <>
-                                                <th className="px-3 py-2.5 text-right border border-teal-500">سنة التخرج</th>
-                                                <th className="px-3 py-2.5 text-right border border-teal-500">الاختصاص</th>
+                                                <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">سنة التخرج</th>
+                                                <th className="px-3 py-2.5 text-right border border-[color:var(--border)]">الاختصاص</th>
                                             </>}
                                         </tr>
                                     </thead>
@@ -505,7 +503,7 @@ export const DashboardScreen = ({ ctx }) => {
                                         {resSorted.map((s, i) => {
                                             const missingFields = getMissingFields(s);
                                             return (
-                                            <tr key={s.id || i} className={i%2===0?'bg-white':'bg-teal-50'}>
+                                            <tr key={s.id || i} className="hover:bg-[var(--surface-muted)]">
                                                 <td className="px-3 py-2 border border-gray-200 text-center text-gray-500 font-bold">{i+1}</td>
                                                 <td className="px-3 py-2 border border-gray-200 font-semibold">
                                                     <div className="flex flex-col gap-0.5">
@@ -524,17 +522,16 @@ export const DashboardScreen = ({ ctx }) => {
                                                 <td className="px-3 py-2 border border-gray-200 text-xs font-mono font-bold text-amber-800">
                                                     <div className="flex items-center justify-between gap-1">
                                                         <span dir="ltr" className="inline-block dir-ltr">{s.mobile || s.phone ? `📱 ${formatMobileNumber(s.mobile || s.phone)}` : '-'}</span>
-                                                        <button 
+                                                        <Button variant="secondary" size="sm"
                                                             onClick={() => setSelectedEmployeeCard(s)}
-                                                            className="px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded text-[11px] font-sans font-bold transition shadow-xs"
                                                             title="معاينة بطاقة المنتسب الكاملة"
                                                         >
                                                             📇 بطاقة
-                                                        </button>
+                                                        </Button>
                                                     </div>
                                                 </td>
                                                 {isEduSearch && <>
-                                                    <td className="px-3 py-2 border border-gray-200 text-center text-teal-700 font-bold">{s.graduationYear||'—'}</td>
+                                                    <td className="px-3 py-2 border border-gray-200 text-center text-[color:var(--ink)] font-bold">{s.graduationYear||'—'}</td>
                                                     <td className="px-3 py-2 border border-gray-200 text-gray-600">{s.specialization||'—'}</td>
                                                 </>}
                                             </tr>
@@ -567,7 +564,7 @@ export const DashboardScreen = ({ ctx }) => {
                     const femalePct = total > 0 ? 100 - malePct : 0;
 
                     return (
-                        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-lg flex flex-col items-center justify-between min-h-[300px] hover:shadow-xl transition-shadow duration-300">
+                        <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col items-center justify-between min-h-[300px]">
                             <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-gray-100 pb-2">
                                 <span>📊</span>
                                 <span>توزيع الملاك حسب الجنس</span>
@@ -622,7 +619,7 @@ export const DashboardScreen = ({ ctx }) => {
                     const maxCount = Math.max(...data.map(d => d.count), 1);
 
                     return (
-                        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-lg flex flex-col justify-between min-h-[300px] hover:shadow-xl transition-shadow duration-300">
+                        <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col justify-between min-h-[300px]">
                             <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-gray-100 pb-2">
                                 <span>📈</span>
                                 <span>توزيع الملاك وضغط العمل حسب المواقع</span>
@@ -640,7 +637,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                 <span>{d.count} موظف ({d.active} نشط)</span>
                                             </div>
                                             <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden relative group">
-                                                <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-700 ease-out"
+                                                <div className="h-full bg-[var(--action)] rounded-full transition-all duration-700 ease-out"
                                                     style={{ width: `${pct}%` }}></div>
                                             </div>
                                         </div>
@@ -660,12 +657,12 @@ export const DashboardScreen = ({ ctx }) => {
             لوحة التحكم للبيانات وحدها: الحسابات ومسح القاعدة إجراءات إدارة نظام، فمكانها قائمة
             المستخدم في الترويسة (حيث يراها من يملك صلاحيتها). كل إجراء هنا بشكل واحد: مربع أيقونة
             ملوّن، وعنوان، وسطر وصف. طباعة الاستمارة في تبويب الملاك (عرض «الكل»). */}
-        <div className={`bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
-            <div className="bg-gradient-to-r from-slate-700 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
-                <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
+        <div className={`bg-[var(--surface)] rounded-xl overflow-hidden border border-[color:var(--border)] ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
+            <div className="bg-[var(--surface)] border-b border-[color:var(--border)] px-5 py-4 flex items-center gap-3">
+                <div className="w-10 h-10 bg-[var(--surface-muted)] rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
                 <div className="min-w-0">
-                    <div className="font-bold text-base">استيراد وتصدير البيانات</div>
-                    <div className="text-xs opacity-70 mt-0.5 truncate">
+                    <div className="text-[color:var(--ink)] font-bold text-base">استيراد وتصدير البيانات</div>
+                    <div className="text-[color:var(--ink-2)] text-xs mt-0.5 truncate">
                         {staff.length > 0 ? `${staff.length} موظف محمل · ✅ جاهزة` : 'لم يتم التحميل بعد'}
                     </div>
                 </div>
@@ -676,13 +673,13 @@ export const DashboardScreen = ({ ctx }) => {
                 {/* استيراد */}
                 <div className={`p-4 space-y-2 ${staff.length > 0 ? 'lg:border-l border-gray-100' : ''}`}>
                     <div className="text-xs font-bold text-gray-500">📥 استيراد</div>
-                    <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition text-right cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
-                        <span className="w-9 h-9 bg-blue-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
+                    <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right cursor-pointer focus-within:ring-2 focus-within:ring-[color:var(--action)]">
+                        <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
                         <div className="min-w-0">
-                            <div className="font-bold text-blue-800 text-sm">
+                            <div className="font-bold text-[color:var(--ink)] text-sm">
                                 {staff.length === 0 ? 'تحميل ملف Excel' : 'تحميل قاعدة بيانات جديدة'}
                             </div>
-                            <div className="text-xs text-blue-600">
+                            <div className="text-xs text-[color:var(--ink-2)]">
                                 {staff.length === 0 ? 'يدعم ملفات .xlsx و .xls و .json و .txt' : 'ملف Excel أو JSON — يستبدل البيانات الحالية'}
                             </div>
                         </div>
@@ -695,11 +692,11 @@ export const DashboardScreen = ({ ctx }) => {
                 {staff.length > 0 && (
                     <div className="p-4 space-y-2 border-t lg:border-t-0 border-gray-100">
                         <div className="text-xs font-bold text-gray-500">📤 تصدير</div>
-                        <button onClick={exportBackupJSON} className={`w-full flex items-center gap-3 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-right ${showBackupWarning ? 'ring-2 ring-orange-400' : ''}`}>
-                            <span className="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
+                        <button onClick={exportBackupJSON} className={`w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right ${showBackupWarning ? 'ring-2 ring-[color:var(--warn)]' : ''}`}>
+                            <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
                             <div className="min-w-0">
-                                <div className="font-bold text-indigo-800 text-sm">تصدير نسخة احتياطية (JSON)</div>
-                                <div className="text-xs text-indigo-600">{showBackupWarning ? 'لم تُؤخذ نسخة منذ أكثر من 7 أيام' : 'نسخة احتياطية كاملة لقاعدة البيانات'}</div>
+                                <div className="font-bold text-[color:var(--ink)] text-sm">تصدير نسخة احتياطية (JSON)</div>
+                                <div className={`text-xs ${showBackupWarning ? 'text-[color:var(--warn)]' : 'text-[color:var(--ink-2)]'}`}>{showBackupWarning ? 'لم تُؤخذ نسخة منذ أكثر من 7 أيام' : 'نسخة احتياطية كاملة لقاعدة البيانات'}</div>
                             </div>
                         </button>
                     </div>
