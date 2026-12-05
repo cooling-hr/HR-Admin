@@ -54,7 +54,7 @@ export const TimeFormView = ({ ctx }) => {
                     onChange={e => { if (e.target.value) selectTimeFormMonth(e.target.value); }}
                     className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"
                 />
-                <Button variant="primary" size="sm" onClick={printTimeForm} disabled={rows.length === 0}>
+                <Button variant="secondary" size="sm" onClick={printTimeForm} disabled={rows.length === 0}>
                     🖨️ طباعة الاستمارة
                 </Button>
                 <Button variant="secondary" size="sm" onClick={exportTimeFormExcel} disabled={rows.length === 0}>

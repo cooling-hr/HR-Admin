@@ -444,7 +444,7 @@ export const UnitsScreen = ({ ctx }) => {
                         <div className="flex flex-wrap justify-between items-center gap-2 px-1">
                             {/* منقّل اليوم الوحيد في الشاشة: بارز في أول الشريط، ويتلوّن بالبرتقالي حين لا يكون التاريخ هو اليوم */}
                             <div className="flex flex-wrap items-center gap-2">
-                                <div className={`flex items-center gap-1.5 border-2 rounded-xl p-1 ${isToday ? 'border-[color:var(--border-strong)]' : 'border-orange-400'}`}>
+                                <div className={`flex flex-wrap items-center gap-1.5 border-2 rounded-xl p-1 ${isToday ? 'border-[color:var(--border-strong)]' : 'border-orange-400'}`}>
                                     <Button variant="secondary" size="sm" onClick={() => changeReportDateByDays(-1)} title="اليوم السابق"
                                         className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                         ◀️ السابق
@@ -479,6 +479,8 @@ export const UnitsScreen = ({ ctx }) => {
                                 const isActive = selectedDailyUnitTab === u.id;
                                 return (
                                     <button
+                                        type="button"
+                                        aria-pressed={isActive}
                                         key={u.id}
                                         onClick={() => {
                                             setSelectedDailyUnitTab(u.id);
@@ -505,7 +507,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                 window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
                                             }, 60);
                                         }}
-                                        className={`py-2 px-3.5 rounded-lg font-black text-xs md:text-sm whitespace-nowrap transition-colors cursor-pointer flex items-center gap-2 ${
+                                        className={`py-2 px-3.5 rounded-lg font-black text-xs md:text-sm whitespace-nowrap transition-colors cursor-pointer flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] ${
                                             isActive
                                                 ? 'bg-[var(--surface-raised)] text-[color:var(--action-ink)] shadow-sm'
                                                 : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'
@@ -862,12 +864,12 @@ export const UnitsScreen = ({ ctx }) => {
 
                     {/* جدول موقف المنتسبين التفصيلي للفترة */}
                     <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
-                        <div className="px-6 py-4 bg-slate-100/80 border-b border-slate-200 flex justify-between items-center">
+                        <div className="px-6 py-4 bg-slate-100/80 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
                             <h3 className="font-black text-slate-800 text-sm md:text-base flex items-center gap-2">
                                 <span>📋</span>
                                 <span>سجل حضور وإجازات المنتسبين للفترة من ({periodStartDate}) إلى ({periodEndDate})</span>
                             </h3>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 {/* مبدّل العرض: إجمالي لكل موظف، أو استمارة ضبط الوقت لشهر كامل */}
                                 <div className="flex bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm no-print">
                                     <button
@@ -1103,7 +1105,7 @@ export const UnitsScreen = ({ ctx }) => {
                                 <span>✏️</span>
                             </Button>
                         ) : (
-                            <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 ترشيح المناوبين</Button>
+                            <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 ترشيح المناوبين</Button>
                         )}
                         {printOptionsCount > 0 && (
                             <div className="relative">
@@ -1217,7 +1219,7 @@ export const UnitsScreen = ({ ctx }) => {
                                     <button
                                         key={unit.name}
                                         onClick={() => setSelectedUnit(unit)}
-                                        className={`bg-[var(--surface)] border border-[color:var(--border)] border-t-4 ${unit.accent} hover:border-[color:var(--border-strong)] rounded-xl p-6 transition-colors cursor-pointer text-right`}
+                                        className={`bg-[var(--surface)] border border-[color:var(--border)] border-t-4 ${unit.accent} hover:border-x-[color:var(--border-strong)] hover:border-b-[color:var(--border-strong)] rounded-xl p-6 transition-colors cursor-pointer text-right`}
                                     >
                                         <div className="flex items-start justify-between mb-4">
                                             <div className="w-14 h-14 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-4xl">{unit.icon}</div>
