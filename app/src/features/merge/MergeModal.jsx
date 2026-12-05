@@ -3,6 +3,7 @@ import { arabicManualDaysCount, normalizeJobNumber } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import { mergeKeyOf } from '../../domain/merge';
 import { periodIdentityOf } from '../../domain/periods';
+import { isNominationPoint } from '../../domain/workHistory';
 import { Button } from '../../ui/Button';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { StatusBadge } from '../../ui/StatusBadge';
@@ -16,6 +17,24 @@ export const MergeModal = ({ ctx }) => {
         // وإعادة حسابه هنا في كل رسم كانت تُعيد ترقيم ما يشير إليه الاختيار
         const analysis = mergeAnalysis;
         if (!analysis) return null;
+        // الترشيح للمناوبة داخل «سجل طبيعة العمل»: يُجمع لكل فترة (البداية، النهاية) ليظهر في رأس التقرير،
+        // وإلا ضاع بين عشرات البنود ولم يُعرف أنه الترشيح (2026-12-05)
+        const nominationJobs = new Set();
+        const nominationGroups = new Map();
+        analysis.updated.forEach(upd => {
+            const ch = upd.changes.find(c => c.field === 'workHistory');
+            if (!ch || !Array.isArray(ch.newValTyped)) return;
+            const picked = !!mergeSelection[mergeKeyOf(upd.jobNumber, 'workHistory')];
+            ch.newValTyped.filter(isNominationPoint).forEach(p => {
+                const key = p.from + '|' + (p.until || '');
+                if (!nominationGroups.has(key)) nominationGroups.set(key, { from: p.from, until: p.until || '', total: 0, picked: 0 });
+                const g = nominationGroups.get(key);
+                g.total++;
+                if (picked) g.picked++;
+                nominationJobs.add(upd.jobNumber);
+            });
+        });
+        const nominationList = [...nominationGroups.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
         return (
             <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[110] p-4 animate-fadeIn no-print">
                 {/* حدّ ارتفاع 92vh وعمود مرن: الرأس (وفيه ✕) والذيل (وفيه «إلغاء العملية») ثابتان،
@@ -40,6 +59,12 @@ export const MergeModal = ({ ctx }) => {
                                 <span>✏️ عدد الموظفين الذين سيتم تحديث حقولهم:</span>
                                 <span className="text-amber-700">{analysis.updated.length} موظف</span>
                             </div>
+                            {nominationList.map(g => (
+                                <div key={g.from + '|' + g.until} className="flex justify-between gap-2" data-merge-nomination={g.from}>
+                                    <span>🎯 منهم ترشيح للمناوبة من <bdi dir="ltr" className="whitespace-nowrap">{g.from}</bdi>{g.until ? <React.Fragment> إلى <bdi dir="ltr" className="whitespace-nowrap">{g.until}</bdi></React.Fragment> : null}:</span>
+                                    <span className="text-amber-700 whitespace-nowrap">{g.total} موظف (المؤشَّر {g.picked})</span>
+                                </div>
+                            ))}
                             {analysis.periods.length > 0 && (
                                 <div className="flex justify-between">
                                     <span>📅 فترات مؤرخة مختلفة بين الملف وجهازك:</span>
@@ -168,6 +193,7 @@ export const MergeModal = ({ ctx }) => {
                                                                     onChange={() => toggleMergeField(upd.jobNumber, ch.field)}
                                                                     className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
                                                                 <span>حقل {ch.fieldNameAr}:</span>
+                                                                {ch.field === 'workHistory' && nominationJobs.has(upd.jobNumber) && <StatusBadge tone="action">ترشيح</StatusBadge>}
                                                                 {ch.cosmeticOnly
                                                                     ? <StatusBadge tone="action" title="نفس النص بصيغة كتابة مختلفة (مسافة أو همزة أو تاء مربوطة)">إملائي</StatusBadge>
                                                                     : !ch.wasEmpty && <StatusBadge tone="warn">تعارض</StatusBadge>}

@@ -43,11 +43,23 @@ const activePointOn = (emp: Employee, date: string): WorkPoint | undefined => {
 export const activeWorkPoint = (emp: Employee, date: string): WorkPoint | undefined => activePointOn(emp, date);
 
 // وصف مختصر مقروء للسجل: «صباحي، مناوب (C، ثنائية) من … إلى …»؛ فارغ بلا سجل
+// نقطة ترشيح للمناوبة (أو تجديد): مناوب ببداية وبلا وجبة، تُحدَّد وجبته عند توزيع الوجبات
+export const isNominationPoint = (p: WorkPoint | null | undefined): boolean =>
+  !!p && p.workType === 'مناوب' && !!p.from && !p.squad;
+
 export const describeWorkHistory = (emp: Employee): string => {
   const pts = emp.workHistory;
   if (!pts || !pts.length) return '';
   return sortPoints(pts).map(p => {
-    let t = p.workType;
+    let t: string = p.workType;
+    // نقطة مناوبة لها بداية ولا وجبة بعد: ترشيح (أو تجديد) ينتظر توزيع الوجبات، فتُسمّى باسمها
+    // (قُرئت «مناوب (الوجبة غير محددة)» في نافذة الدمج فلم يُعرف أنها الترشيح، 2026-12-05)
+    if (isNominationPoint(p)) {
+      const kind = p.shiftKind === '24h' ? ' (ثلاثية)' : p.shiftKind === '12h' ? ' (ثنائية)' : '';
+      t = 'مرشح للمناوبة' + kind + ' من ' + p.from;
+      if (p.until) t += ' إلى ' + p.until;
+      return t;
+    }
     if (p.workType === 'مناوب') {
       const parts = [p.squad || 'الوجبة غير محددة'];
       if (p.shiftKind === '24h') parts.push('ثلاثية');
