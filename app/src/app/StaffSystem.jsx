@@ -48,7 +48,6 @@ import { PeriodAlerts } from '../features/periods/PeriodAlerts';
 import { AppHeader } from '../features/shell/AppHeader';
 import { AppNav } from '../features/shell/AppNav';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
-import { PasteJsonModal } from '../features/backup/PasteJsonModal';
 import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
@@ -2220,8 +2219,6 @@ const BUILD_LABEL = (() => {
             const [showMergeModal, setShowMergeModal] = useState(false);
             const [incomingStaff, setIncomingStaff] = useState([]);
             const [incomingBundle, setIncomingBundle] = useState(null);
-            const [showPasteModal, setShowPasteModal] = useState(false);
-            const [pastedJsonText, setPastedJsonText] = useState('');
 
             // تطبيق تاريخ تجهيز (أو مسحه بقيمة فارغة) على المحددين، مع حفظ تواريخهم السابقة للتراجع
             const applySafetyDate = (ids, dateVal) => {
@@ -5165,9 +5162,7 @@ const BUILD_LABEL = (() => {
                 
                 XLSX.utils.book_append_sheet(wb, ws, fileName);
                 XLSX.writeFile(wb, `${fileName}.xlsx`);
-                const today = new Date().toISOString();
-                safeStorage.setItem('lastBackupDate', today);
-                setLastBackupDate(today);
+                // تصدير Excel قائمة بأعمدة المعاينة لا نسخة احتياطية كاملة، فلا يُسكت تنبيه النسخ الاحتياطي
                 setShowPreview(false);
             };
 
@@ -5449,9 +5444,6 @@ const BUILD_LABEL = (() => {
                     a.download = `${fileName}_منسق.xlsx`;
                     a.click();
                     window.URL.revokeObjectURL(url);
-                    const today = new Date().toISOString();
-                    safeStorage.setItem('lastBackupDate', today);
-                    setLastBackupDate(today);
                     setShowPreview(false);
                 } catch (error) {
                     alert('خطأ: ' + error.message);
@@ -5477,7 +5469,6 @@ const BUILD_LABEL = (() => {
             useEscapeClose(showLoginModal, () => setShowLoginModal(false));
             useEscapeClose(showUserManagementModal, () => setShowUserManagementModal(false));
             useEscapeClose(showRestoreCenterModal, () => setShowRestoreCenterModal(false));
-            useEscapeClose(showPasteModal, () => setShowPasteModal(false));
             useEscapeClose(showHolidaysModal, () => setShowHolidaysModal(false));
             useEscapeClose(showCodesGuide, () => setShowCodesGuide(false));
             useEscapeClose(!!pendingShiftConfirm, () => setPendingShiftConfirm(null));
@@ -5537,7 +5528,7 @@ return (
                             <div className="space-y-5">
 
                                 
-                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
+                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
 
                             </div>
 
@@ -5576,7 +5567,6 @@ return (
                     {showMergeModal && incomingStaff && <MergeModal ctx={{ attendanceValueJsx, cancelMerge, confirmCloudFreshness, handleFullOverwrite, handleSmartMerge, incomingBundle, incomingStaff, mergeAddCount, mergeAddSelection, mergeAnalysis, mergeAttendance, mergeAttendanceCount, mergeAttendancePending, mergeAttendanceSelection, mergeClearDaysSelection, mergeDeleteCount, mergeTimingFillCount, mergeDeleteSelection, mergePendingPeriodWarnings, mergePeriodCount, mergePeriodSelection, mergeSelectedCount, mergeSelection, mergeTotalChanges, periodRangeJsx, setMergeAddScope, setMergeAttendanceScope, setMergePeriodScope, setMergeScope, toggleMergeAdd, toggleMergeAttendance, toggleMergeClearDays, toggleMergeDelete, toggleMergeField, toggleMergePeriod }} />}
 
                     {/* نافذة استيراد النص المنسوخ JSON (للهواتف) */}
-                    {showPasteModal && <PasteJsonModal ctx={{ pastedJsonText, setIncomingBundle, setIncomingStaff, setPastedJsonText, setShowMergeModal, setShowPasteModal }} />}
 
                     {/* قالب طباعة استمارة ضبط الوقت — يظهر أثناء الطباعة فقط (body.printing-timeform) */}
                     <TimeFormPrint ctx={{ org, timeFormData, timeFormKind }} />
