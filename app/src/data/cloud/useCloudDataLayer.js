@@ -1259,7 +1259,9 @@ const isTransientStatus = (s) => s >= 500 || s === 408 || s === 429;
 // السحابة فرُفض حفظ الجميع يوماً كاملاً ولم يعرف أحد السبب. الرفض دائم حتى يُصلح السبب، فلا إعادة تلقائية
 const RULES_REJECTED_MESSAGE = 'رفضت قواعد أمان السحابة الحفظ (رمز 401)، وتعديلك محفوظ على هذا الجهاز فقط. السبب الأرجح: الرقم clientBuild غائب من system_bundle في السحابة (يُرفض عندها حفظ كل المستخدمين)، أو دور حسابك في roles صار «مستعرض». صدّر نسخة احتياطية (JSON) قبل إعادة تحميل الصفحة، وأبلغ مدير النظام.';
 // رد Firebase على 401 يفرّق السببين: «Permission denied» رفض قواعد، وغيره (التوكن منتهٍ) جلسة انتهت
+// ولا يُعدّ رفض قواعد إلا طلب خرج بتوكن: فشل تجديد الجلسة يمسحها فيُرسل الطلب بلا توكن، ويرد Firebase بالنص نفسه
 const isRulesRejection = async (res) => {
+    if (!getStoredAuth()) return false;
     try {
         const body = await res.clone().text();
         return /permission denied/i.test(body);
