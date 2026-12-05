@@ -9,7 +9,7 @@ import { locationNames, unitNames } from '../../domain/org';
 // الشاشة الرئيسية (لوحة التحكم). الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
-    const { org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowPrintForm, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
+    const { org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
     return (
         <>
         <PageHeader icon="sliders-color" title="لوحة التحكم" />
@@ -662,22 +662,26 @@ export const DashboardScreen = ({ ctx }) => {
             </div>
         )}
 
-        {/* === صف التحميل والإجراءات === */}
+        {/* === صف البيانات وإدارة النظام ===
+            الاستيراد والتصدير زوج واحد في بطاقة واحدة؛ والحسابات ومسح القاعدة في «إدارة النظام»،
+            والمسح في آخرها منطقة خطرة مفصولة. طباعة الاستمارة في تبويب الملاك (عرض «الكل»). */}
         <div className={`grid gap-4 ${staff.length > 0 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-xl mx-auto w-full'}`}>
 
-            {/* بطاقة تحميل البيانات */}
+            {/* بطاقة استيراد وتصدير البيانات */}
             <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                 <div className="bg-gradient-to-r from-slate-700 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
                     <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
                     <div className="min-w-0">
-                        <div className="font-bold text-base">قاعدة بيانات الموظفين</div>
+                        <div className="font-bold text-base">استيراد وتصدير البيانات</div>
                         <div className="text-xs opacity-70 mt-0.5 truncate">
                             {staff.length > 0 ? `${staff.length} موظف محمل · ✅ جاهزة` : 'لم يتم التحميل بعد'}
                         </div>
                     </div>
                 </div>
+
+                <div className="px-5 pt-3 text-xs font-bold text-gray-500">📥 استيراد</div>
                 <label className="block cursor-pointer group">
-                    <div className="px-5 py-5 flex items-center gap-4 hover:bg-blue-50 transition-colors">
+                    <div className="px-5 py-4 flex items-center gap-4 hover:bg-blue-50 transition-colors">
                         <div className="w-14 h-14 rounded-xl bg-blue-100 group-hover:bg-blue-200 transition-colors flex items-center justify-center text-3xl flex-shrink-0">
                             📥
                         </div>
@@ -696,14 +700,28 @@ export const DashboardScreen = ({ ctx }) => {
                     <input type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
                         ref={fileInputRef} onChange={loadFile} />
                 </label>
-                
+
                 {/* زر بديل للهواتف لقراءة نص JSON عن طريق النسخ واللصق */}
-                <div className="px-5 pb-4 border-t border-gray-100 pt-3 flex justify-center bg-gray-50 bg-opacity-40">
+                <div className="px-5 pb-4">
                     <button onClick={() => setShowPasteModal(true)}
                         className="w-full py-2.5 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
                         <span>📋 استيراد يدوي بنسخ ولصق النص بصيغة txt (للهواتف)</span>
                     </button>
                 </div>
+
+                {staff.length > 0 && (
+                    <div className="px-5 pt-3 pb-4 border-t border-gray-100">
+                        <div className="text-xs font-bold text-gray-500 mb-2">📤 تصدير</div>
+                        <button onClick={exportBackupJSON} className="w-full flex items-center gap-3 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-right">
+                            <span className="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
+                            <div>
+                                <div className="font-bold text-indigo-800 text-sm">تصدير نسخة احتياطية (JSON)</div>
+                                <div className="text-xs text-indigo-600">نسخة احتياطية كاملة لقاعدة البيانات</div>
+                            </div>
+                        </button>
+                    </div>
+                )}
+
                 {staff.length === 0 && (
                     <div className="px-5 py-3 bg-amber-50 border-t border-amber-100 text-sm text-amber-700 flex items-center gap-2">
                         <span>👋</span>
@@ -712,25 +730,17 @@ export const DashboardScreen = ({ ctx }) => {
                 )}
             </div>
 
-            {/* بطاقة الإجراءات السريعة - تظهر فقط عند وجود بيانات */}
+            {/* بطاقة إدارة النظام - تظهر فقط عند وجود بيانات */}
             {staff.length > 0 && (
-                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col">
                     <div className="bg-gradient-to-r from-indigo-600 to-purple-700 text-white px-5 py-4 flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">⚡</div>
+                        <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">⚙️</div>
                         <div>
-                            <div className="font-bold text-base">الإجراءات السريعة</div>
-                            <div className="text-xs opacity-70 mt-0.5">إدارة قاعدة البيانات</div>
+                            <div className="font-bold text-base">إدارة النظام</div>
+                            <div className="text-xs opacity-70 mt-0.5">الحسابات والصلاحيات</div>
                         </div>
                     </div>
-                    <div className="p-4 space-y-2">
-                        <button onClick={() => setShowPrintForm(true)}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition text-right">
-                            <span className="w-9 h-9 bg-blue-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">🖨️</span>
-                            <div>
-                                <div className="font-bold text-blue-800 text-sm">طباعة استمارة موظف</div>
-                                <div className="text-xs text-blue-600">استمارة ورقية للتعبئة اليدوية</div>
-                            </div>
-                        </button>
+                    <div className="p-4 flex-1">
                         <button onClick={handleOpenUserManagement} className="w-full flex items-center gap-3 px-4 py-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition text-right">
                             <span className="w-9 h-9 bg-amber-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">👥</span>
                             <div>
@@ -738,13 +748,10 @@ export const DashboardScreen = ({ ctx }) => {
                                 <div className="text-xs text-amber-700">{AuthViews.editionTexts.userManagementCard}</div>
                             </div>
                         </button>
-                        <button onClick={exportBackupJSON} className="w-full flex items-center gap-3 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-right">
-                            <span className="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
-                            <div>
-                                <div className="font-bold text-indigo-800 text-sm">تصدير نسخة احتياطية (JSON)</div>
-                                <div className="text-xs text-indigo-600">نسخة احتياطية كاملة لقاعدة البيانات</div>
-                            </div>
-                        </button>
+                    </div>
+                    {/* منطقة خطرة: مفصولة عن الأزرار العادية في آخر البطاقة */}
+                    <div className="px-4 pt-3 pb-4 border-t border-red-200">
+                        <div className="text-xs font-bold text-red-600 mb-2">⚠️ منطقة خطرة</div>
                         <button onClick={clearAllData}
                             className="w-full flex items-center gap-3 px-4 py-2.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition text-right">
                             <span className="w-9 h-9 bg-red-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">🗑️</span>

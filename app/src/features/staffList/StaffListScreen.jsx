@@ -13,7 +13,7 @@ import { Segmented } from '../../ui/Segmented';
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
     return (
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
@@ -58,6 +58,12 @@ export const StaffListScreen = ({ ctx }) => {
                                 <button type="button" onClick={exportStandardExcel}
                                     className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-6 py-3 rounded-lg font-bold shadow-sm transition flex items-center gap-2">
                                     <Icon name="file-spreadsheet" className="w-4 h-4" /> <span>تصدير جدول قياسي Excel</span>
+                                </button>
+                            )}
+                            {view === 'all' && (
+                                <button type="button" onClick={() => setShowPrintForm(true)} title="استمارة ورقية فارغة للتعبئة اليدوية"
+                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-6 py-3 rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                                    <span aria-hidden="true">🖨️</span> <span>طباعة استمارة موظف</span>
                                 </button>
                             )}
                         </>
