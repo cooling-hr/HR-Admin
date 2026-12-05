@@ -473,10 +473,7 @@ export const MergeModal = ({ ctx }) => {
                             </div>
                         </button>
                     </div>
-                    <div className="bg-[var(--surface-muted)] px-6 py-4 flex items-center justify-between gap-3 border-t border-[color:var(--border)] flex-shrink-0">
-                        <Button variant="secondary" onClick={cancelMerge} className="flex-shrink-0">
-                            إلغاء العملية
-                        </Button>
+                    <div className="bg-[var(--surface-muted)] px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--border)] flex-shrink-0">
                         {(() => {
                             const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0 && !mergeTimingFillCount;
                             return (
@@ -490,6 +487,9 @@ export const MergeModal = ({ ctx }) => {
                         </Button>
                             );
                         })()}
+                        <Button variant="secondary" onClick={cancelMerge} className="flex-shrink-0">
+                            إلغاء العملية
+                        </Button>
                     </div>
                 </div>
             </div>

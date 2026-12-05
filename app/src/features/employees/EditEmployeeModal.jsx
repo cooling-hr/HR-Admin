@@ -519,7 +519,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                                     className="w-7 h-7 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg flex items-center justify-center font-bold transition shadow-sm" title="تحميل">
                                                                     📥
                                                                 </a>
-                                                                <Button variant="danger" size="sm" title="حذف" onClick={() => {
+                                                                <Button variant="danger" size="sm" title="حذف" aria-label="حذف" onClick={() => {
                                                                     const updatedDocs = editingEmployee.documents.filter(d => d.id !== doc.id);
                                                                     updateEditField('documents', updatedDocs);
                                                                 }}>
@@ -542,10 +542,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                             </div>
                         </div>
 
-                        <div className="preview-footer flex items-center justify-between gap-3">
-                            <Button variant="secondary" onClick={cancelEdit}>
-                                ✕ إغلاق
-                            </Button>
+                        <div className="preview-footer flex flex-wrap items-center justify-between gap-3">
                             {canEdit('staffMaster') ? (
                                 <Button variant="primary" onClick={saveEmployeeEdit}>
                                     <span>✅</span>
@@ -557,6 +554,9 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <span>وضع الاطلاع والطباعة فقط (تعديل بيانات الملاك مخصص لمدير النظام أو المخولين)</span>
                                 </div>
                             )}
+                            <Button variant="secondary" onClick={cancelEdit}>
+                                ✕ إغلاق
+                            </Button>
                         </div>
                     </div>
                 </div>

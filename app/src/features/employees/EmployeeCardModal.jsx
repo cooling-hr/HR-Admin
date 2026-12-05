@@ -12,7 +12,7 @@ export const EmployeeCardModal = ({ ctx }) => {
             <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] print:bg-white max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp print:shadow-none print:border-none print:max-w-none print:w-full print:max-h-none">
                 {/* Header */}
                 <div className="bg-[var(--surface)] border-b border-[color:var(--border)] p-5 sm:p-6 text-[color:var(--ink)] relative flex justify-between items-start flex-shrink-0 print:bg-white print:text-slate-900 print:border-b-2 print:border-slate-800 print:p-4">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                         <div className="w-20 h-20 rounded-xl border-2 border-[color:var(--border)] bg-[var(--surface-muted)] flex items-center justify-center overflow-hidden flex-shrink-0">
                             {selectedEmployeeCard.photo ? (
                                 <img src={selectedEmployeeCard.photo} className="w-full h-full object-cover" alt={selectedEmployeeCard.name} />
@@ -20,7 +20,7 @@ export const EmployeeCardModal = ({ ctx }) => {
                                 <span className="text-4xl">👤</span>
                             )}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <div className="text-[11px] font-bold text-[color:var(--ink-2)] print:text-slate-600 mb-0.5">{org.company} · {org.department}</div>
                             <h2 className="text-2xl font-black leading-tight">{selectedEmployeeCard.name}</h2>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -49,7 +49,7 @@ export const EmployeeCardModal = ({ ctx }) => {
                     {/* شريط تخصيص الحقول وإظهارها/إخفائها مع زر التطبيق */}
                     {showFieldCustomizer && (
                         <div className="p-4 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)] space-y-3 animate-fadeIn print:hidden">
-                            <div className="text-xs font-black text-slate-800 flex justify-between items-center">
+                            <div className="text-xs font-black text-slate-800 flex justify-between items-center flex-wrap gap-2">
                                 <span>⚙️ حدد الحقول المطلوبة فقط لإظهارها وتقليص حجم البطاقة:</span>
                                 <Button
                                     variant="ghost"
@@ -182,7 +182,7 @@ export const EmployeeCardModal = ({ ctx }) => {
                     )}
 
                     {/* أزرار التحكم والطباعة وتخصيص الحقول */}
-                    <div className="flex justify-between items-center pt-2 print:hidden">
+                    <div className="flex justify-between items-center flex-wrap gap-2 pt-2 print:hidden">
                         <Button
                             variant="secondary"
                             onClick={() => setShowFieldCustomizer(!showFieldCustomizer)}

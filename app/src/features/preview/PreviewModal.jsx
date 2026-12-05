@@ -36,7 +36,7 @@ export const PreviewModal = ({ ctx }) => {
                     {/* لوحة تخصيص الأعمدة التفاعلية */}
                     {(view === 'dashboard') && (
                         <div className="no-print mb-6 p-4 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
-                            <div className="flex justify-between items-center mb-3">
+                            <div className="flex justify-between items-center flex-wrap gap-2 mb-3">
                                 <h4 className="text-sm font-bold text-[color:var(--ink)] flex items-center gap-1.5">
                                     <span>⚙️</span>
                                     <span>تخصيص أعمدة الجدول والتصدير:</span>

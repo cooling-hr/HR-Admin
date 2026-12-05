@@ -8,7 +8,7 @@ export const UserManagementModal = ({ ctx }) => {
     const { AuthViews, activeSessions, currentUserRole, editingUserId, getLocalOfflineAdminPin, handleCancelUserEdit, handleDeleteUser, handleEditUserClick, handleForceEvictSession, handleSaveUser, handleToggleUserActive, isSelfUser, revealedPinUsers, sessionKeyFor, setRevealedPinUsers, setShowUserManagementModal, setShowUserPins, setUserFormLocalPart, setUserFormManualUid, setUserFormName, setUserFormPassword, setUserFormPerms, setUserFormPin, setUserFormPriority, setUserFormRole, setUserFormUid, showUserPins, systemUsers, updateLocalOfflineAdminPin, userFormLocalPart, userFormManualUid, userFormName, userFormPassword, userFormPerms, userFormPin, userFormPriority, userFormRole, userFormUid } = ctx;
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[120] flex items-center justify-center p-3 md:p-6 overflow-y-auto no-print">
-            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-3xl w-full overflow-hidden animate-fadeInUp my-auto">
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp my-auto">
                 {/* ترويسة النافذة */}
                 <ModalHeader
                     icon="👥"
@@ -23,7 +23,7 @@ export const UserManagementModal = ({ ctx }) => {
                     }}
                 />
 
-                <div id="userModalScrollBody" className="p-5 md:p-6 space-y-6 max-h-[80vh] overflow-y-auto scroll-smooth">
+                <div id="userModalScrollBody" className="p-5 md:p-6 space-y-6 flex-1 min-h-0 overflow-y-auto scroll-smooth">
                     <AuthViews.DeviceAdminPinPanel ctx={{ currentUserRole, getLocalOfflineAdminPin, updateLocalOfflineAdminPin }} />
                     {/* نموذج إضافة / تعديل مستخدم */}
                     <form
@@ -274,6 +274,7 @@ export const UserManagementModal = ({ ctx }) => {
                                                                 size="sm"
                                                                 onClick={() => handleDeleteUser(u.id)}
                                                                 title="حذف المستخدم"
+                                                                aria-label="حذف المستخدم"
                                                             >
                                                                 🗑️
                                                             </Button>
@@ -290,7 +291,7 @@ export const UserManagementModal = ({ ctx }) => {
                 </div>
 
                 {/* تذييل النافذة */}
-                <div className="bg-[var(--surface-muted)] p-4 border-t border-[color:var(--border)] flex flex-col sm:flex-row justify-between items-center gap-3">
+                <div className="bg-[var(--surface-muted)] p-4 border-t border-[color:var(--border)] flex-shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3">
                     <span className="text-[11px] font-bold text-[color:var(--ink-2)] flex items-center gap-1">
                         <span>☁️</span>
                         <span>المزامنة السحابية نشطة: تنعكس الإضافات والتعديلات فورياً على كافة الأجهزة والموبايلات.</span>

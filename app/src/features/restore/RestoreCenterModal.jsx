@@ -9,7 +9,7 @@ export const RestoreCenterModal = ({ ctx }) => {
     const { org, availableSnapshots, currentUserRole, fetchAvailableSnapshots, handleDownloadSnapshot, handleRestoreSnapshot, isLoadingSnapshots, selectedSnapshotPreview, setSelectedSnapshotPreview, setShowRestoreCenterModal, snapshotsError } = ctx;
     return (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-3 md:p-6 overflow-y-auto">
-            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-4xl w-full overflow-hidden animate-fadeInUp my-auto">
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp my-auto">
                 {/* ترويسة النافذة */}
                 <ModalHeader
                     icon="🛡️"
@@ -24,7 +24,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                     }}
                 />
 
-                <div className="p-5 md:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <div className="p-5 md:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
                     {/* بطاقة التوجيه والشرح */}
                     <div className="p-4 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div className="space-y-1">
@@ -49,7 +49,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                     {/* معاينة تفاصيل لقطة محددة */}
                     {selectedSnapshotPreview && (
                         <div className="p-4 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded-xl border border-[color:var(--border)] space-y-3 animate-fadeIn">
-                            <div className="flex justify-between items-center border-b border-[color:var(--border)] pb-2">
+                            <div className="flex justify-between items-center flex-wrap gap-2 border-b border-[color:var(--border)] pb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="text-xl">📅</span>
                                     <span className="text-sm font-black text-[color:var(--ink)]">تفاصيل لقطة أرشيف يوم [{selectedSnapshotPreview.date}]</span>
@@ -76,7 +76,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                                     <div className="font-bold text-[10px] text-[color:var(--ink-2)] mt-0.5 truncate">{new Date(selectedSnapshotPreview.timestamp).toLocaleTimeString('ar-IQ')}</div>
                                 </div>
                             </div>
-                            <div className="flex justify-end gap-2 pt-1">
+                            <div className="flex justify-end flex-wrap gap-2 pt-1">
                                 {currentUserRole === 'admin' && (
                                     <Button variant="primary" size="sm" onClick={() => handleRestoreSnapshot(selectedSnapshotPreview)}>
                                         <span>⏪ اعتماد واستعادة هذه النسخة كقاعدة حية</span>
@@ -176,6 +176,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                                                                     size="sm"
                                                                     onClick={() => handleDownloadSnapshot(snap)}
                                                                     title="تنزيل ملف JSON"
+                                                                    aria-label="تنزيل ملف JSON"
                                                                 >
                                                                     📥
                                                                 </Button>
@@ -203,7 +204,7 @@ export const RestoreCenterModal = ({ ctx }) => {
                 </div>
 
                 {/* تذييل النافذة */}
-                <div className="bg-[var(--surface-muted)] p-4 border-t border-[color:var(--border)] flex flex-col sm:flex-row justify-between items-center gap-3">
+                <div className="bg-[var(--surface-muted)] p-4 border-t border-[color:var(--border)] flex-shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3">
                     <span className="text-[11px] font-bold text-[color:var(--ink-2)] flex items-center gap-1">
                         <span>🔒</span>
                         <span>حماية الأرشيف: عمليات الاستعادة تتطلب مصادقة رمز مدير النظام للتأكيد.</span>
