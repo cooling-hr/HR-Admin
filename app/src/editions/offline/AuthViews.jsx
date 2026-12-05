@@ -77,7 +77,7 @@ export const LoginFields = ({ ctx }) => {
                     window.location.href = window.location.pathname + '?v=' + Date.now();
                 }}
                 className="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer flex items-center gap-1"
-                title="تفريغ ذاكرة التخزين المؤقت وتحميل أحدث كود برمجيات من السحابة"
+                title="تفريغ ذاكرة التخزين المؤقت وإعادة تحميل البرنامج"
             >
                 <span>🔄</span>
                 <span>تحديث الكاش والصفحة</span>
@@ -144,7 +144,7 @@ export const UserRowCredentialCell = ({ ctx }) => {
 // صراحةً، ولو وُضعت في شرط داخل الجسم لدخلت حزمة الأوفلاين ولأوقف فحصُ العزل البناء.
 export const editionTexts = {
     loginSubtitle: 'يتعرف النظام آلياً على صفة المستخدم فور إدخال كلمة المرور الخاص به',
-    userManagementSubtitle: 'إضافة وتعديل المستخدمين وتعيين الصلاحيات وكلمات المرور مع المزامنة السحابية الحية',
+    userManagementSubtitle: 'إضافة وتعديل المستخدمين وتعيين الصلاحيات وكلمات المرور',
     credentialColumn: 'كلمة المرور',
     editionLabel: 'Enterprise Offline Edition',
     saveNote: '',   // الحفظ هنا محلي كله، فرسالة النجاح صادقة كما هي

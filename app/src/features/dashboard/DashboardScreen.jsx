@@ -64,8 +64,8 @@ export const DashboardScreen = ({ ctx }) => {
                                 const locationStaffCount = activeLocation ? staff.filter(s => normalizeArabic(s.location||'') === normalizeArabic(activeLocation)).length : 0;
                                 const percentLocation = locationStaffCount > 0 ? Math.round((unifiedResults.length / locationStaffCount) * 100) : 0;
                                 
-                                const activeUnit = unifiedFilters.unit;
-                                const unitStaffCount = activeUnit ? staff.filter(s => normalizeArabic(s.unit||'') === normalizeArabic(activeUnit)).length : 0;
+                                const selUnits = unifiedFilters.selectedUnits || [];
+                                const unitStaffCount = selUnits.length > 0 ? staff.filter(s => selUnits.some(u => normalizeArabic(s.unit||'') === normalizeArabic(u))).length : 0;
                                 const percentUnit = unitStaffCount > 0 ? Math.round((unifiedResults.length / unitStaffCount) * 100) : 0;
                                 
                                 return (
@@ -86,10 +86,10 @@ export const DashboardScreen = ({ ctx }) => {
                                                 strokeWidth={7}
                                             />
                                         )}
-                                        {activeUnit && (
+                                        {selUnits.length > 0 && (
                                             <SearchCircularProgress
                                                 percent={percentUnit}
-                                                label={`من ملاك ${activeUnit}`}
+                                                label={selUnits.length === 1 ? `من ملاك ${selUnits[0]}` : `من ملاك الوحدات المختارة (${selUnits.length})`}
                                                 color="text-pink-300"
                                                 size={76}
                                                 strokeWidth={7}
@@ -201,7 +201,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     {stats.missingData > 0 ? (
                                         <button 
                                             onClick={() => {
-                                                const newFilters = { location:'', unit:'', workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo: 'yes' };
+                                                const newFilters = { location:'', unit:'', selectedUnits:[], workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo: 'yes' };
                                                 setUnifiedFilters(newFilters);
                                                 setUnifiedQuery('');
                                                 setUnifiedResults(staff.filter(s => getMissingFields(s).length > 0));
@@ -233,7 +233,7 @@ export const DashboardScreen = ({ ctx }) => {
                                         <div className="text-[color:var(--ink-2)] text-xs mt-0.5">ابحث بالاسم أو فلتر بمعايير متعددة</div>
                                     </div>
                                 </div>
-                                {(unifiedResults !== null || unifiedQuery || Object.values(unifiedFilters).some(v => v)) && (
+                                {(unifiedResults !== null || unifiedQuery || Object.values(unifiedFilters).some(v => Array.isArray(v) ? v.length > 0 : v)) && (
                                     <Button variant="ghost" size="sm" onClick={clearUnifiedSearch} className="whitespace-nowrap">
                                         ✕ مسح الفلاتر
                                     </Button>
@@ -286,7 +286,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     </button>
 
                                     {showUnitDropdown && (
-                                        <div className="absolute z-50 mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-2xl p-2.5 text-xs animate-fadeInUp max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin">
+                                        <div className="absolute z-50 mt-1 w-64 left-0 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl p-2.5 text-xs animate-fadeInUp max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin">
                                             <div className="flex justify-between items-center pb-2 border-b border-slate-100 mb-1">
                                                 <span className="text-[11px] font-bold text-slate-600">اختر الوحدات المطلوبة:</span>
                                                 {unifiedFilters.selectedUnits && unifiedFilters.selectedUnits.length > 0 && (
@@ -445,6 +445,7 @@ export const DashboardScreen = ({ ctx }) => {
                         'الموقع': s.location || '',
                         'الوحدة': s.unit || '',
                         'طبيعة العمل': s.workType || '',
+                        'الوجبة': s.squad || '',
                         'هاتف العمل': s.workPhone || '',
                         'التولد': s.birthDate || '',
                         'رقم العمل': s.workNumber || '',
@@ -460,7 +461,9 @@ export const DashboardScreen = ({ ctx }) => {
                         'قياس البدلة': s.uniformSize || '',
                         'قياس حذاء السلامة': s.shoeSafetySize || '',
                         'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
-                        'البريد الإلكتروني': s.email || ''
+                        'البريد الإلكتروني': s.email || '',
+                        'هاتف احد ذوي الموظف': s.relativePhone || '',
+                        'عنوان السكن': s.address || ''
                     }));
 
                     return (
@@ -561,7 +564,7 @@ export const DashboardScreen = ({ ctx }) => {
                     const maleStroke = total > 0 ? (males / total) * c : 0;
                     const femaleStroke = total > 0 ? (females / total) * c : 0;
                     const malePct = total > 0 ? Math.round((males / total) * 100) : 0;
-                    const femalePct = total > 0 ? 100 - malePct : 0;
+                    const femalePct = total > 0 ? Math.round((females / total) * 100) : 0;
 
                     return (
                         <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col items-center justify-between min-h-[300px]">

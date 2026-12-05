@@ -20,10 +20,11 @@ export const HeaderExtras = ({ ctx }) => {
                     ⚠️ الحفظ السحابي متوقف
                 </span>
             )}
-            <div
+            <button
+                type="button"
                 onClick={() => setShowSyncModal(true)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border cursor-pointer transition shadow-md flex-shrink-0 ${
-                    syncStatus.connected
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border cursor-pointer transition shadow-md flex-shrink-0 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                    (cloudSyncStatus && cloudSyncStatus.connected) || syncStatus.connected
                         ? 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200 hover:bg-emerald-900/80'
                         : 'bg-amber-950/70 border-amber-400/30 text-amber-200 hover:bg-amber-900/80'
                 }`}
@@ -42,7 +43,7 @@ export const HeaderExtras = ({ ctx }) => {
                 <span className="text-xs font-bold">
                     {(typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
                 </span>
-            </div>
+            </button>
             {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع. شارة مستقلة لا جزء
                 من المؤشر: داخله كانت تضيق عنه شاشة الهاتف فيُقصّ، وتحجب تلميحه (Antigravity). ويبقى ظاهراً مع شارة
                 الفشل عمداً: هو آخر حفظ نجح فعلاً */}

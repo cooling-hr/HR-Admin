@@ -3914,7 +3914,7 @@ const BUILD_LABEL = (() => {
 
             const clearUnifiedSearch = () => {
                 setUnifiedQuery('');
-                setUnifiedFilters({ location:'', unit:'', workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo:'' });
+                setUnifiedFilters({ location:'', unit:'', selectedUnits:[], workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo:'' });
                 setUnifiedResults(null);
             };
             
@@ -5341,7 +5341,7 @@ const BUILD_LABEL = (() => {
                     const workbook = new ExcelJS.Workbook();
                     const names = {all: 'الملاك', shift: 'المناوبين', morning: 'الصباحي', contract: 'العقود', maaMorning: 'الماء-صباحي', maaShift: 'الماء-مناوبين', evaluation: 'التقييم', units: 'الوحدات'};
                 const fileName = view && names[view] ? names[view] : 'نتائج-البحث';
-                    const worksheet = workbook.addWorksheet(names[view]);
+                    const worksheet = workbook.addWorksheet(fileName);
                     
                     const dataRows = previewData.filter(d => d.type === 'data');
                     if (dataRows.length > 0) {

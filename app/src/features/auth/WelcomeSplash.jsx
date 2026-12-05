@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 export const WelcomeSplash = ({ ctx }) => {
     const { editionLabel, org, proceedFromWelcome } = ctx;
     return (
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex items-center justify-center z-50 overflow-auto">
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex z-50 overflow-auto">
             <style>{`
                 @keyframes fadeInUp {
                     from { opacity: 0; transform: translateY(30px); }
@@ -27,7 +27,7 @@ export const WelcomeSplash = ({ ctx }) => {
                 .animate-pulse-custom { animation: pulse 2s ease-in-out infinite; }
             `}</style>
 
-            <div className="text-center text-white px-8">
+            <div className="text-center text-white px-8 m-auto">
                 {/* شعار الشركة */}
                 <div className="animate-fadeInUp">
                     <div className="mb-3 flex justify-center">
