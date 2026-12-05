@@ -13,12 +13,14 @@ export const HeaderExtras = ({ ctx }) => {
     return (
         <>
             {cloudSyncStatus && cloudSyncStatus.error && (
-                <span
-                    className="px-3 py-1.5 rounded-full text-[10px] font-black bg-red-600 text-white border border-red-300 shadow animate-pulse cursor-help flex-shrink-0"
-                    title={cloudSyncStatus.error}
+                <button
+                    type="button"
+                    onClick={() => setShowSyncModal(true)}
+                    className="px-3 py-1.5 rounded-full text-[10px] font-black bg-red-600 text-white border border-red-300 shadow animate-pulse cursor-pointer flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    title={cloudSyncStatus.error + ' (اضغط لعرض التفاصيل)'}
                 >
                     ⚠️ الحفظ السحابي متوقف
-                </span>
+                </button>
             )}
             <button
                 type="button"
@@ -78,6 +80,13 @@ export const SyncModal = ({ ctx }) => {
 
                 {/* محتوى النافذة */}
                 <div className="p-6 space-y-5 overflow-y-auto min-h-0 flex-1">
+                    {/* سبب توقف الحفظ نصاً ظاهراً: كان في تلميح الشارة الحمراء وحده، فبقي الحفظ مرفوضاً يوماً كاملاً بلا سبب مقروء (2026-12-06) */}
+                    {cloudSyncStatus && cloudSyncStatus.error && (
+                        <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-right space-y-1" role="alert">
+                            <div className="font-bold text-red-800 text-sm">⚠️ الحفظ السحابي متوقف</div>
+                            <div className="text-xs text-red-800 leading-relaxed">{cloudSyncStatus.error}</div>
+                        </div>
+                    )}
                     {/* بطاقة حالة الاتصال */}
                     {cloudSyncStatus && cloudSyncStatus.connected ? (
                         <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-200 text-right space-y-2">

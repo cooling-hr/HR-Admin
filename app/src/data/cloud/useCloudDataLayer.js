@@ -1255,6 +1255,16 @@ const lastFailedBundleRef = React.useRef(null);
 const PUSH_RETRY_DELAYS_MS = [10000, 30000, 60000];
 // أخطاء الخادم العابرة (تستحق إعادة المحاولة) مقابل الدائمة كرفض الصلاحيات
 const isTransientStatus = (s) => s >= 500 || s === 408 || s === 429;
+// رفض قواعد Firebase يصل بالرمز 401 كانتهاء الجلسة، وكان يظهر «رمز 401» وحده. في 2026-12-06 غاب clientBuild من
+// السحابة فرُفض حفظ الجميع يوماً كاملاً ولم يعرف أحد السبب. الرفض دائم حتى يُصلح السبب، فلا إعادة تلقائية
+const RULES_REJECTED_MESSAGE = 'رفضت قواعد أمان السحابة الحفظ (رمز 401)، وتعديلك محفوظ على هذا الجهاز فقط. السبب الأرجح: الرقم clientBuild غائب من system_bundle في السحابة (يُرفض عندها حفظ كل المستخدمين)، أو دور حسابك في roles صار «مستعرض». صدّر نسخة احتياطية (JSON) قبل إعادة تحميل الصفحة، وأبلغ مدير النظام.';
+// رد Firebase على 401 يفرّق السببين: «Permission denied» رفض قواعد، وغيره (التوكن منتهٍ) جلسة انتهت
+const isRulesRejection = async (res) => {
+    try {
+        const body = await res.clone().text();
+        return /permission denied/i.test(body);
+    } catch (e) { return false; }
+};
 // فشل الحفظ: يُبقي علامة «غير محفوظ»، ويعرض الخطأ، ويجدول إعادة المحاولة إن طُلب
 const failPush = (error, { retry = false, connected = false } = {}) => {
     unsavedPushRef.current = true;
@@ -1664,6 +1674,10 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                         failPush('حفظ مستخدم آخر في اللحظة نفسها. تعديلك محفوظ على هذا الجهاز وسيُدمج مع حفظه ويُحفظ تلقائياً بعد لحظات.', { retry: true, connected: true });
                         return;
                     }
+                    if (claimRes.status === 401 && await isRulesRejection(claimRes)) {
+                        failPush(RULES_REJECTED_MESSAGE, { retry: false });
+                        return;
+                    }
                     if (!claimRes.ok) {
                         const willRetry = isTransientStatus(claimRes.status);
                         failPush(`تعذّرت المطالبة بختم السحابة (رمز ${claimRes.status}). ` + (willRetry ? 'تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.' : 'تعديلك محفوظ على هذا الجهاز فقط.'), { retry: willRetry });
@@ -1754,6 +1768,9 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                     safeStorage.setItem('localDailySnapshots', JSON.stringify(localSnapshots));
                 } catch(e) {}
             } catch(snapErr) {}
+        } else if (res.status === 401 && await isRulesRejection(res)) {
+            // رفض قواعد لا انتهاء جلسة: الخروج لا يصلحه، وكان يعيد المستخدم إلى الرفض نفسه بعد كل دخول
+            failPush(RULES_REJECTED_MESSAGE, { retry: false });
         } else if (res.status === 401 && getStoredAuth()) {
             // التوكن منتهٍ وتعذّر تجديده — الاستمرار يعني العمل على نسخة لا تُحفظ
             setCloudSyncStatus({ connected: false, syncing: false, lastSync: null, error: 'انتهت جلستك ولم يُحفظ آخر تعديل. يرجى تسجيل الدخول من جديد.' });
