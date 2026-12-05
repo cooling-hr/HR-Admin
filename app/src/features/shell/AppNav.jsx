@@ -6,7 +6,7 @@ import { SearchBox } from '../../ui/SearchBox';
 // شريط التنقل: أقسام في الأعلى وشرائح تصفية داخل القسم. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. يُرسم دائماً.
 export const AppNav = ({ ctx }) => {
-    const { org, observeNavHeight, periodSearchQuery, search, sectionMemory, setPeriodSearchQuery, setSearch, setSectionMemory, setUnitsSubView, setView, stats, unitsSubView, view } = ctx;
+    const { org, observeNavHeight, openNewEmployee, periodSearchQuery, search, sectionMemory, setPeriodSearchQuery, setSearch, setSectionMemory, setUnitsSubView, setView, stats, unitsSubView, view } = ctx;
     return (() => {
         const sections = [
             { id: 'dashboard', icon: 'sliders-color', label: 'لوحة التحكم',
@@ -104,6 +104,17 @@ export const AppNav = ({ ctx }) => {
                         value={view}
                         onChange={(v) => { setView(v); setSectionMemory(m => ({ ...m, [activeSection.id]: v })); }}
                     />
+                    </div>
+                )}
+                {/* إضافة موظف: في سطر الملاك نفسه (كل شرائحه)، بشكل الشرائح في مسار مستقل فلا يُقرأ شريحة
+                    تصفية، و+ أخضر يميّزه. كان في الإجراءات السريعة بلوحة التحكم ثم رأس الجدول (2026-12-05). */}
+                {activeSection.id === 'staff' && (
+                    <div className="seg-track p-1 bg-slate-100 rounded-xl">
+                        <button type="button" onClick={openNewEmployee}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-white text-indigo-700 shadow-sm ring-1 ring-black/5 hover:text-indigo-900 transition cursor-pointer">
+                            <span aria-hidden="true" className="text-green-600 text-base leading-none font-black">+</span>
+                            <span>إضافة موظف</span>
+                        </button>
                     </div>
                 )}
                 {hasTableSearch && <SearchBox value={search} onChange={setSearch} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${activeSection.label}`} />}
