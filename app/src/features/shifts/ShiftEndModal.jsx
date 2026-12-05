@@ -9,7 +9,8 @@ import { hasOpenEndedShift } from '../../domain/workHistory';
 export const ShiftEndModal = ({ ctx }) => {
     const { staff, todayStr, setCurrentShiftEnd, setShiftEndOpen } = ctx;
     const [shiftEndPick, setShiftEndPick] = useState('');
-    const openEndedShiftCount = staff.filter(s => hasOpenEndedShift(s, todayStr)).length;
+    const openEndedShiftStaff = staff.filter(s => hasOpenEndedShift(s, todayStr));
+    const openEndedShiftCount = openEndedShiftStaff.length;
     const confirmShiftEnd = () => {
         if (!shiftEndPick) return;
         const n = setCurrentShiftEnd(shiftEndPick);
@@ -22,6 +23,14 @@ export const ShiftEndModal = ({ ctx }) => {
             <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-md w-full overflow-hidden">
                 <ModalHeader icon="📅" title="نهاية مناوبة المناوبين الحاليين" onClose={() => setShiftEndOpen(false)} />
                 <div className="p-5 space-y-4 text-right">
+                    {openEndedShiftCount > 0 && (
+                        <div className="space-y-1">
+                            <div className="text-xs font-black text-[color:var(--ink)]">👥 المعنيون ({openEndedShiftCount}):</div>
+                            <div className="max-h-32 overflow-y-auto bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl p-2 text-xs font-bold text-[color:var(--ink)] leading-relaxed">
+                                {openEndedShiftStaff.map(s => s.name).join('، ')}
+                            </div>
+                        </div>
+                    )}
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">📅 آخر يوم لمناوبتهم الحالية:</label>
                         <input type="date" value={shiftEndPick} min={todayStr} onChange={(e) => setShiftEndPick(e.target.value)}

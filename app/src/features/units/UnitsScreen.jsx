@@ -204,7 +204,8 @@ export const UnitsScreen = ({ ctx }) => {
         setShowPreview(true);
     };
     // مناوبون حاليون بلا تاريخ نهاية: يُوضع لهم تاريخ موحّد دفعة واحدة، ومن لم يُجدَّد له يعود صباحياً
-    const openEndedShiftCount = staff.filter(s => hasOpenEndedShift(s, todayStr)).length;
+    const openEndedShiftStaff = staff.filter(s => hasOpenEndedShift(s, todayStr));
+    const openEndedShiftCount = openEndedShiftStaff.length;
     // عدد المحفوظين في دورة فترة الترشيح المفتوحة: يطمئن المستخدم بعد كل حفظ أن الفترة باقية للوحدات الأخرى
     const periodCycle = nominatePeriod ? nominationCycles.find(c => c.start === nominatePeriod.start && c.until === nominatePeriod.until) : null;
     const periodSavedCount = periodCycle ? periodCycle.ids.length : 0;
@@ -239,7 +240,7 @@ export const UnitsScreen = ({ ctx }) => {
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
             {openEndedShiftCount > 0 && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-black text-amber-900 flex flex-wrap items-center gap-3 no-print">
-                    <span>⏱️ {openEndedShiftCount} مناوباً حالياً بلا تاريخ نهاية لفترتهم ولا قرار (تجديد أو عودة صباحية) بعدها، فيبقون مناوبين</span>
+                    <span>⏱️ {openEndedShiftCount} مناوباً حالياً بلا تاريخ نهاية لفترتهم ولا قرار (تجديد أو عودة صباحية) بعدها، فيبقون مناوبين{openEndedShiftCount <= 5 ? ': ' + openEndedShiftStaff.map(s => s.name).join('، ') : ''}</span>
                     <Button variant="secondary" size="sm" onClick={() => setShiftEndOpen(true)}>📅 تحديد نهاية لهم</Button>
                 </div>
             )}
