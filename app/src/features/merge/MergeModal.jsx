@@ -19,22 +19,72 @@ export const MergeModal = ({ ctx }) => {
         if (!analysis) return null;
         // الترشيح للمناوبة داخل «سجل طبيعة العمل»: يُجمع لكل فترة (البداية، النهاية) ليظهر في رأس التقرير،
         // وإلا ضاع بين عشرات البنود ولم يُعرف أنه الترشيح (2026-12-05)
-        const nominationJobs = new Set();
-        const nominationGroups = new Map();
+        // وكل بنود سجل المناوبة (ترشيح، ونهاية فترة بلا تجديد، وغيرها) تُعرض في قسم مستقل بارز في أعلى النافذة، وتخرج
+        // من قائمة الحقول العامة: عرضها بين بقية التعديلات لم يلفت إليها (أسامة 2026-12-05). زر واحد لكل بند في مكان واحد.
+        const shiftItems = [];
         analysis.updated.forEach(upd => {
             const ch = upd.changes.find(c => c.field === 'workHistory');
-            if (!ch || !Array.isArray(ch.newValTyped)) return;
-            const picked = !!mergeSelection[mergeKeyOf(upd.jobNumber, 'workHistory')];
-            ch.newValTyped.filter(isNominationPoint).forEach(p => {
-                const key = p.from + '|' + (p.until || '');
-                if (!nominationGroups.has(key)) nominationGroups.set(key, { from: p.from, until: p.until || '', total: 0, picked: 0 });
-                const g = nominationGroups.get(key);
-                g.total++;
-                if (picked) g.picked++;
-                nominationJobs.add(upd.jobNumber);
-            });
+            if (!ch) return;
+            const pts = Array.isArray(ch.newValTyped) ? ch.newValTyped : [];
+            const nom = pts.filter(isNominationPoint).pop() || null;
+            shiftItems.push({ upd, ch, nom, picked: !!mergeSelection[mergeKeyOf(upd.jobNumber, 'workHistory')] });
+        });
+        const nominationItems = shiftItems.filter(x => x.nom);
+        const otherShiftItems = shiftItems.filter(x => !x.nom);
+        const nominationGroups = new Map();
+        nominationItems.forEach(x => {
+            const key = x.nom.from + '|' + (x.nom.until || '');
+            if (!nominationGroups.has(key)) nominationGroups.set(key, { from: x.nom.from, until: x.nom.until || '', total: 0, picked: 0 });
+            const g = nominationGroups.get(key);
+            g.total++;
+            if (x.picked) g.picked++;
         });
         const nominationList = [...nominationGroups.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+        const shiftPicked = shiftItems.filter(x => x.picked).length;
+        // بقية الحقول بلا سجل المناوبة
+        const restUpdated = analysis.updated
+            .map(upd => ({ ...upd, changes: upd.changes.filter(c => c.field !== 'workHistory') }))
+            .filter(upd => upd.changes.length > 0);
+        const restTotal = mergeTotalChanges - shiftItems.length;
+        const restPicked = mergeSelectedCount - shiftPicked;
+        // تأشير مجموعة أو إلغاؤه: يُقلب ما يخالف القيمة المطلوبة وحده (toggleMergeField يقلب من الحالة السابقة)
+        const setFieldsScope = (pairs, value) => pairs.forEach(([job, field]) => {
+            if (!!mergeSelection[mergeKeyOf(job, field)] !== value) toggleMergeField(job, field);
+        });
+        const shiftPairs = (items) => items.map(x => [x.upd.jobNumber, 'workHistory']);
+        const restPairs = (list) => list.flatMap(upd => upd.changes.map(c => [upd.jobNumber, c.field]));
+        const shiftGroupJsx = (items, title, hint) => items.length > 0 && (
+            <div className="space-y-1">
+                <div className="flex justify-between items-center flex-wrap gap-1.5">
+                    <span className="font-black text-[color:var(--ink)]">{title} <span className="text-[color:var(--action-ink)]">({items.filter(x => x.picked).length} من {items.length})</span></span>
+                    <span className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => setFieldsScope(shiftPairs(items), true)}
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
+                        <button type="button" onClick={() => setFieldsScope(shiftPairs(items), false)}
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا أحد</button>
+                    </span>
+                </div>
+                {hint && <div className="text-[10px] font-bold text-slate-500 leading-relaxed">{hint}</div>}
+                <div className="max-h-44 overflow-y-auto space-y-0.5 text-[11px]">
+                    {items.map(({ upd, ch, picked }) => (
+                        <label key={upd.jobNumber} data-merge-shift={upd.jobNumber}
+                            className={`flex flex-col gap-0.5 cursor-pointer rounded px-1 py-1 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                            <span className="flex items-center gap-1.5 flex-wrap">
+                                <input type="checkbox" checked={picked}
+                                    onChange={() => toggleMergeField(upd.jobNumber, 'workHistory')}
+                                    className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
+                                <span className={picked ? 'font-bold text-indigo-950' : 'text-slate-500'}>{upd.name} <span className="font-mono">({upd.jobNumber})</span></span>
+                                {!ch.wasEmpty && <StatusBadge tone="warn">تعارض</StatusBadge>}
+                            </span>
+                            <span className="pr-5 font-semibold">
+                                <span className={picked ? 'text-emerald-700' : 'text-slate-400'}>{picked ? 'يُطبَّق: ' : 'في الملف (لن يُطبَّق): '}{ch.newVal}</span>
+                                {!ch.wasEmpty && <span className="block text-slate-500">لديك الآن: {ch.oldVal}</span>}
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </div>
+        );
         return (
             <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[110] p-4 animate-fadeIn no-print">
                 {/* حدّ ارتفاع 92vh وعمود مرن: الرأس (وفيه ✕) والذيل (وفيه «إلغاء العملية») ثابتان،
@@ -87,6 +137,22 @@ export const MergeModal = ({ ctx }) => {
                                 <span>🔒 إجمالي الموظفين في الملف المرفوع:</span>
                                 <span>{incomingStaff.length} موظف</span>
                             </div>
+
+                            {shiftItems.length > 0 && (
+                                <div data-merge-shift-section className="mt-2 bg-[var(--surface)] p-3 rounded-xl border-2 border-[color:var(--action)] shadow-sm font-normal space-y-3 text-right">
+                                    <div className="border-b border-[color:var(--border)] pb-1.5">
+                                        <div className="text-sm font-black text-[color:var(--action-ink)]">🎯 المناوبون: الترشيح ونهاية الفترة</div>
+                                        <div className="text-[10px] font-bold text-slate-500 leading-relaxed mt-0.5">
+                                            كل تغيير في سجل المناوبة هنا وحده، لا في قائمة الحقول أدناه. المؤشَّر تلقائياً ما لا سجل له لديك؛ وما وُسم <span className="text-[color:var(--warn)]">تعارض</span> له سجل مختلف لديك فقرّره بنفسك.
+                                        </div>
+                                    </div>
+                                    {shiftGroupJsx(nominationItems, '🎯 يُرشَّح للمناوبة (ترشيح جديد أو تجديد)', nominationList.map(g => 'الفترة ' + g.from + (g.until ? ' إلى ' + g.until : '') + ': ' + g.total + ' موظف').join('، '))}
+                                    {shiftGroupJsx(otherShiftItems, '⏹️ تغييرات أخرى في سجل المناوبة (نهاية فترة بلا تجديد، وجبة، عودة صباحية)', null)}
+                                    <div className="border-t border-[color:var(--border)] pt-1.5 text-[11px] font-black text-[color:var(--action-ink)]">
+                                        سيُطبَّق {shiftPicked} من {shiftItems.length} في سجل المناوبة
+                                    </div>
+                                </div>
+                            )}
 
                             {(analysis.deletedElsewhere || []).length > 0 && (
                                 <div className="mt-2 bg-white bg-opacity-80 p-3 rounded-xl border border-rose-100 font-normal space-y-1.5 text-right">
@@ -154,14 +220,14 @@ export const MergeModal = ({ ctx }) => {
                                 </div>
                             )}
 
-                            {analysis.updated.length > 0 && (
+                            {restUpdated.length > 0 && (
                                 <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-2 text-right">
                                     <div className="flex justify-between items-center flex-wrap gap-1.5 border-b pb-1.5">
-                                        <span className="font-black text-indigo-950">اختر ما تريد تطبيقه:</span>
+                                        <span className="font-black text-indigo-950">{shiftItems.length > 0 ? 'بقية الحقول — اختر ما تريد تطبيقه:' : 'اختر ما تريد تطبيقه:'}</span>
                                         <span className="flex items-center gap-1.5">
-                                            <button type="button" onClick={() => setMergeScope('all', true)}
+                                            <button type="button" onClick={() => setFieldsScope(restPairs(restUpdated), true)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">تحديد الكل</button>
-                                            <button type="button" onClick={() => setMergeScope('all', false)}
+                                            <button type="button" onClick={() => setFieldsScope(restPairs(restUpdated), false)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">إلغاء الكل</button>
                                         </span>
                                     </div>
@@ -170,15 +236,15 @@ export const MergeModal = ({ ctx }) => {
                                         المؤشَّر تلقائياً: الحقول الفارغة لديك (لا تعارض فيها). ما وُسم <span className="font-bold text-[color:var(--warn)]">تعارض</span> لديك فيه قيمة مختلفة، وما وُسم <span className="font-bold text-[color:var(--action-ink)]">إملائي</span> نفس النص بصيغة كتابة أخرى — تُركا بلا تأشير لتقرّرهما بنفسك.
                                     </div>
                                     <div className="max-h-44 overflow-y-auto space-y-2 pl-1">
-                                    {analysis.updated.map((upd, uIdx) => (
+                                    {restUpdated.map((upd, uIdx) => (
                                         <div key={upd.jobNumber || uIdx} className="border-b border-dashed border-indigo-100 pb-2 last:border-b-0 last:pb-0">
                                             {/* ثابت أثناء التمرير: بلا ذلك تُؤشِّر حقلاً وقد غاب اسم صاحبه عن الشاشة */}
                                             <div className="flex justify-between items-center gap-2 mb-1 sticky top-0 bg-white py-1 z-10">
                                                 <span className="font-bold text-indigo-900">👤 {upd.name} (رقم: {upd.jobNumber})</span>
                                                 <span className="flex items-center gap-1 flex-shrink-0">
-                                                    <button type="button" onClick={() => setMergeScope(upd.jobNumber, true)}
+                                                    <button type="button" onClick={() => setFieldsScope(restPairs([upd]), true)}
                                                         className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
-                                                    <button type="button" onClick={() => setMergeScope(upd.jobNumber, false)}
+                                                    <button type="button" onClick={() => setFieldsScope(restPairs([upd]), false)}
                                                         className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا شيء</button>
                                                 </span>
                                             </div>
@@ -193,7 +259,6 @@ export const MergeModal = ({ ctx }) => {
                                                                     onChange={() => toggleMergeField(upd.jobNumber, ch.field)}
                                                                     className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
                                                                 <span>حقل {ch.fieldNameAr}:</span>
-                                                                {ch.field === 'workHistory' && nominationJobs.has(upd.jobNumber) && <StatusBadge tone="action">ترشيح</StatusBadge>}
                                                                 {ch.cosmeticOnly
                                                                     ? <StatusBadge tone="action" title="نفس النص بصيغة كتابة مختلفة (مسافة أو همزة أو تاء مربوطة)">إملائي</StatusBadge>
                                                                     : !ch.wasEmpty && <StatusBadge tone="warn">تعارض</StatusBadge>}
@@ -232,8 +297,8 @@ export const MergeModal = ({ ctx }) => {
                                     ))}
                                     </div>
                                     <div className="border-t pt-1.5 text-[11px] font-black text-indigo-900">
-                                        سيُطبَّق {mergeSelectedCount} حقلاً من أصل {mergeTotalChanges}
-                                        {mergeSelectedCount === 0 && <span className="text-slate-500 font-bold"> — لن يتغيّر أي حقل حالي</span>}
+                                        سيُطبَّق {restPicked} حقلاً من أصل {restTotal}{shiftItems.length > 0 ? ' (سوى سجل المناوبة أعلاه)' : ''}
+                                        {restPicked === 0 && <span className="text-slate-500 font-bold"> — لن يتغيّر أي حقل حالي</span>}
                                     </div>
                                 </div>
                             )}
