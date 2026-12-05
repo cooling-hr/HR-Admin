@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Button } from '../../ui/Button';
+import { ModalHeader } from '../../ui/ModalHeader';
 import { localDateStr, addMonthsClamped } from '../../core/dates';
 import { isTripleShiftSite } from '../../domain/dutyMeals';
 
@@ -59,35 +61,31 @@ export const NominateShiftModal = ({ ctx }) => {
     };
     const choiceBtn = (val, label) => (
         <button type="button" onClick={() => setDuration(val)}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
             {label}
         </button>
     );
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[130] flex items-center justify-center p-4 no-print">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
-                <div className="bg-gradient-to-r from-indigo-700 to-blue-800 p-4 text-white flex-shrink-0 flex items-center justify-between">
-                    <h3 className="text-base font-black flex items-center gap-2"><span>🎯</span><span>{isEdit ? 'تعديل تاريخي دورة الترشيح' : (isPeriod ? `فترة ترشيح المناوبين ${org.terms.forThe} ${org.terms.whole}` : 'ترشيح للمناوبة')}</span></h3>
-                    <button type="button" onClick={close} aria-label="إغلاق" title="إغلاق"
-                        className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold transition cursor-pointer flex-shrink-0">✕</button>
-                </div>
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
+                <ModalHeader icon="🎯" title={isEdit ? 'تعديل تاريخي دورة الترشيح' : (isPeriod ? `فترة ترشيح المناوبين ${org.terms.forThe} ${org.terms.whole}` : 'ترشيح للمناوبة')} onClose={close} />
                 <div className="p-5 space-y-4 text-right overflow-y-auto min-h-0 flex-1">
                     {open && (
-                        <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs font-bold text-amber-900 leading-relaxed">
+                        <div className="bg-[var(--warn-tint)] border border-[color:var(--warn)] rounded-xl p-3 text-xs font-bold text-[color:var(--warn)] leading-relaxed">
                             توجد دورة مرشحة مفتوحة ({open.start} ← {open.until || 'بلا نهاية'}): اقتُرح تاريخاها ليكون الجميع في دورة واحدة. يمكنك تغييرهما.
                         </div>
                     )}
                     {isPeriod && (
-                        <p className="text-xs font-bold text-slate-600 leading-relaxed">تُحدَّد الفترة مرة واحدة لكل وحدات {org.terms.the}، ثم تختار المرشحين من أي وحدة دون إعادة إدخالها.</p>
+                        <p className="text-xs font-bold text-[color:var(--ink-2)] leading-relaxed">تُحدَّد الفترة مرة واحدة لكل وحدات {org.terms.the}، ثم تختار المرشحين من أي وحدة دون إعادة إدخالها.</p>
                     )}
                     {!isNew && <>
                     <div className="space-y-1">
-                        <label className="block text-xs font-black text-slate-700">📅 بداية المناوبة:</label>
+                        <label className="block text-xs font-black text-[color:var(--ink)]">📅 بداية المناوبة:</label>
                         <input type="date" value={start} onChange={(e) => setStart(e.target.value)}
                             className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-xs font-black text-slate-700">⏳ مدة الفترة:</label>
+                        <label className="block text-xs font-black text-[color:var(--ink)]">⏳ مدة الفترة:</label>
                         <div className="flex gap-2">
                             {choiceBtn('6', '6 أشهر')}
                             {choiceBtn('3', '3 أشهر')}
@@ -99,19 +97,19 @@ export const NominateShiftModal = ({ ctx }) => {
                         )}
                     </div>
                     </>}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-700 leading-relaxed">
-                        {problem ? <span className="text-rose-700">{problem}</span> : (
-                            <span>الفترة: <span className="font-mono text-indigo-800">{start}</span> ← <span className="font-mono text-indigo-800">{until}</span> (بعدها يعود المرشح صباحياً). لا يتغير شيء قبل تاريخ البداية.</span>
+                    <div className="bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl p-3 text-xs font-bold text-[color:var(--ink)] leading-relaxed">
+                        {problem ? <span className="text-[color:var(--danger)]">{problem}</span> : (
+                            <span>الفترة: <span className="font-mono text-[color:var(--action-ink)]">{start}</span> ← <span className="font-mono text-[color:var(--action-ink)]">{until}</span> (بعدها يعود المرشح صباحياً). لا يتغير شيء قبل تاريخ البداية.</span>
                         )}
                     </div>
                     {isNew && (
                         <div className="space-y-2">
-                            <p className="text-xs font-black text-slate-700">المرشحون ({nominees.length}) — الوجبة تُحدَّد لاحقاً عند اقتراب البداية:</p>
+                            <p className="text-xs font-black text-[color:var(--ink)]">المرشحون ({nominees.length}) — الوجبة تُحدَّد لاحقاً عند اقتراب البداية:</p>
                             {nominees.map(s => (
-                                <div key={s.id} className="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2">
+                                <div key={s.id} className="flex items-center gap-2 border border-[color:var(--border)] rounded-xl px-3 py-2">
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-xs font-black text-slate-900 truncate">{s.name}</div>
-                                        <div className="text-[10px] font-bold text-slate-500">{s.unit || '—'}</div>
+                                        <div className="text-xs font-black text-[color:var(--ink)] truncate">{s.name}</div>
+                                        <div className="text-[10px] font-bold text-[color:var(--ink-2)]">{s.unit || '—'}</div>
                                         {s.workType === 'مناوب' && (
                                             <div className="text-[10px] font-black text-indigo-700">🔄 مناوب حالياً (وجبته: {s.squad || '—'}) — يُجدَّد له، وتُحدَّد وجبته عند التوزيع</div>
                                         )}
@@ -121,22 +119,20 @@ export const NominateShiftModal = ({ ctx }) => {
                                         <option value="24h">ثلاثية (24 ساعة)</option>
                                         <option value="12h">ثنائية (12 ساعة)</option>
                                     </select>
-                                    <button type="button" onClick={() => setNominateBasket(nominateBasket.filter(x => x !== s.id))}
-                                        aria-label="إزالة من السلة" title="إزالة من السلة"
-                                        className="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer flex-shrink-0">✕</button>
+                                    <Button variant="ghost" size="sm" onClick={() => setNominateBasket(nominateBasket.filter(x => x !== s.id))}
+                                        aria-label="إزالة من السلة" title="إزالة من السلة" className="flex-shrink-0">✕</Button>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
-                <div className="flex gap-2 p-5 pt-3 border-t border-slate-100 flex-shrink-0">
-                    <button type="button" onClick={save} disabled={!!problem}
-                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs shadow transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600">
+                <div className="flex gap-2 p-5 pt-3 border-t border-[color:var(--border)] flex-shrink-0">
+                    <Button variant="primary" onClick={save} disabled={!!problem} className="flex-1">
                         {isEdit ? '💾 حفظ التاريخين' : (isPeriod ? '⏳ اعتماد الفترة واختيار الأشخاص' : '🎯 ترشيح')}
-                    </button>
-                    <button type="button" onClick={close} className="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black rounded-xl text-xs transition cursor-pointer">
+                    </Button>
+                    <Button variant="secondary" onClick={close} className="flex-1">
                         ✕ إلغاء
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

@@ -1,4 +1,6 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
+import { ModalHeader } from '../../ui/ModalHeader';
 import { OPEN_ENDED_PERIOD_TYPES, quickPeriodEnd, statusButtonLabel } from '../../domain/periods';
 
 // معالج الفترة السريعة من قائمة الحالة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
@@ -7,14 +9,10 @@ export const QuickPeriodModal = ({ ctx }) => {
     const { quickPeriod, saveQuickPeriod, setQuickPeriod } = ctx;
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[130] flex items-center justify-center p-4 no-print">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
-                <div className="bg-gradient-to-r from-indigo-700 to-blue-800 p-4 text-white flex-shrink-0 flex items-center justify-between">
-                    <h3 className="text-base font-black flex items-center gap-2"><span>📅</span><span>{quickPeriod.editingId ? 'تعديل فترة' : 'تسجيل فترة'}: {statusButtonLabel(quickPeriod.category)}</span></h3>
-                    <button type="button" onClick={() => setQuickPeriod(null)} aria-label="إغلاق" title="إغلاق (Esc)"
-                        className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold transition cursor-pointer flex-shrink-0">✕</button>
-                </div>
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
+                <ModalHeader icon="📅" title={<>{quickPeriod.editingId ? 'تعديل فترة' : 'تسجيل فترة'}: {statusButtonLabel(quickPeriod.category)}</>} onClose={() => setQuickPeriod(null)} />
                 <div className="p-5 space-y-4 text-right overflow-y-auto min-h-0 flex-1">
-                    <p className="text-sm font-black text-slate-900">{quickPeriod.empName}</p>
+                    <p className="text-sm font-black text-[color:var(--ink)]">{quickPeriod.empName}</p>
 
                     {/* سحب اليد غالباً يأتي بعد غياب فعلي (وليس دائماً)، فيحتاج المسؤول أحياناً
                         إعادة تصنيف فترة غياب قائمة إلى سحب يد بعد صدور قرار إداري/قانوني —
@@ -22,7 +20,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                         (فالتصنيف عندها يُختار مسبقاً من قائمة «الحالة» نفسها) */}
                     {quickPeriod.editingId && OPEN_ENDED_PERIOD_TYPES.includes(quickPeriod.category) && (
                         <div className="space-y-1">
-                            <label className="block text-xs font-black text-slate-700">تبديل التصنيف:</label>
+                            <label className="block text-xs font-black text-[color:var(--ink)]">تبديل التصنيف:</label>
                             <div className="flex gap-2">
                                 <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, category: 'غياب' })}
                                     className={`flex-1 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${quickPeriod.category === 'غياب' ? 'bg-red-600 text-white border-red-700' : 'bg-white text-slate-700 border-slate-300 hover:border-red-400'}`}>
@@ -37,7 +35,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                     )}
 
                     <div className="space-y-1">
-                        <label className="block text-xs font-black text-slate-700">📅 من تاريخ:</label>
+                        <label className="block text-xs font-black text-[color:var(--ink)]">📅 من تاريخ:</label>
                         <input
                             type="date"
                             value={quickPeriod.from}
@@ -51,7 +49,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                     {!OPEN_ENDED_PERIOD_TYPES.includes(quickPeriod.category) && (
                         <>
                             <div className="space-y-1">
-                                <label className="block text-xs font-black text-slate-700">طريقة تحديد النهاية:</label>
+                                <label className="block text-xs font-black text-[color:var(--ink)]">طريقة تحديد النهاية:</label>
                                 <div className="flex gap-2">
                                     <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, mode: 'duration' })}
                                         className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'duration' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
@@ -67,7 +65,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                             {quickPeriod.mode === 'duration' ? (
                                 <div className="flex gap-2 items-end">
                                     <div className="flex-1 space-y-1">
-                                        <label className="block text-xs font-black text-slate-700">⏳ المدة:</label>
+                                        <label className="block text-xs font-black text-[color:var(--ink)]">⏳ المدة:</label>
                                         <input
                                             type="number"
                                             min="1"
@@ -88,7 +86,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                                 </div>
                             ) : (
                                 <div className="space-y-1">
-                                    <label className="block text-xs font-black text-slate-700">📅 إلى تاريخ:</label>
+                                    <label className="block text-xs font-black text-[color:var(--ink)]">📅 إلى تاريخ:</label>
                                     <input
                                         type="date"
                                         value={quickPeriod.to}
@@ -101,26 +99,25 @@ export const QuickPeriodModal = ({ ctx }) => {
                         </>
                     )}
 
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-700 leading-relaxed">
+                    <div className="bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl p-3 text-xs font-bold text-[color:var(--ink)] leading-relaxed">
                         {quickPeriodEnd(quickPeriod) ? (
-                            <span>الفترة المحسوبة: <span className="font-mono text-indigo-800">{quickPeriod.from}</span> ← <span className="font-mono text-indigo-800">{quickPeriodEnd(quickPeriod)}</span></span>
+                            <span>الفترة المحسوبة: <span className="font-mono text-[color:var(--action-ink)]">{quickPeriod.from}</span> ← <span className="font-mono text-[color:var(--action-ink)]">{quickPeriodEnd(quickPeriod)}</span></span>
                         ) : OPEN_ENDED_PERIOD_TYPES.includes(quickPeriod.category) ? (
                             <span>{quickPeriod.category} مفتوح النهاية — يبقى ظاهراً في الكشف حتى تُنهيه بإعادة الحالة إلى «نشط».</span>
                         ) : (
-                            <span className="text-rose-700">حدّد المدة أو تاريخ النهاية أولاً.</span>
+                            <span className="text-[color:var(--danger)]">حدّد المدة أو تاريخ النهاية أولاً.</span>
                         )}
                     </div>
 
                 </div>
 
-                <div className="flex gap-2 p-5 pt-3 border-t border-slate-100 flex-shrink-0">
-                    <button type="button" onClick={saveQuickPeriod} disabled={!quickPeriodEnd(quickPeriod) && !OPEN_ENDED_PERIOD_TYPES.includes(quickPeriod.category)}
-                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs shadow transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600">
+                <div className="flex gap-2 p-5 pt-3 border-t border-[color:var(--border)] flex-shrink-0">
+                    <Button variant="primary" onClick={saveQuickPeriod} disabled={!quickPeriodEnd(quickPeriod) && !OPEN_ENDED_PERIOD_TYPES.includes(quickPeriod.category)} className="flex-1">
                         {quickPeriod.editingId ? '💾 حفظ التعديل' : '💾 حفظ الفترة'}
-                    </button>
-                    <button type="button" onClick={() => setQuickPeriod(null)} className="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black rounded-xl text-xs transition cursor-pointer">
+                    </Button>
+                    <Button variant="secondary" onClick={() => setQuickPeriod(null)} className="flex-1">
                         ✕ إلغاء
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

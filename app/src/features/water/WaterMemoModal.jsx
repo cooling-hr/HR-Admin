@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 import { daysInMonth, getArabicMonthLabel } from '../../core/dates';
 
 // مذكرة طلب الماء لمجموعة الدوام. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
@@ -16,12 +17,12 @@ export const WaterMemoModal = ({ ctx }) => {
             <div className="preview-container" style={{maxWidth: '850px', width: '100%'}}>
                 <div className="preview-header no-print">
                     <div>
-                        <h2 className="text-2xl font-bold">🖨️ مذكرة تجهيز مياه معدنية — {groupLabel}</h2>
-                        <p className="text-sm mt-1 opacity-90">عايِن الأرقام ثم اطبع</p>
+                        <h2 className="text-base md:text-lg font-black">🖨️ مذكرة تجهيز مياه معدنية — {groupLabel}</h2>
+                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">عايِن الأرقام ثم اطبع</p>
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={() => window.print()} className="bg-white text-cyan-700 px-4 py-2 rounded-lg font-bold hover:bg-cyan-50 transition">🖨️ طباعة</button>
-                        <button onClick={() => setWaterMemoGroup(null)} className="text-white hover:bg-white hover:bg-opacity-20 px-4 py-2 rounded-lg transition">✕ إغلاق</button>
+                        <Button variant="primary" onClick={() => window.print()}>🖨️ طباعة</Button>
+                        <Button variant="ghost" onClick={() => setWaterMemoGroup(null)}>✕ إغلاق</Button>
                     </div>
                 </div>
 

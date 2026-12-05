@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 
 // نافذة معاينة الجداول وتصديرها. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -9,7 +10,7 @@ export const PreviewModal = ({ ctx }) => {
             <div className="preview-container">
                 <div className="preview-header">
                     <div>
-                        <h2 className="text-2xl font-bold">
+                        <h2 className="text-base md:text-lg font-black">
                              {previewTitle || (
                               view === 'shift' ? 'جدول المناوبين' : 
                               view === 'morning' ? 'جدول الصباحي' : 
@@ -22,33 +23,31 @@ export const PreviewModal = ({ ctx }) => {
                               view === 'dashboard' ? 'نتائج البحث والاستعلام' :
                               'الملاك الكامل')}
                         </h2>
-                        <p className="text-sm mt-1 opacity-90">
+                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">
                             يمكنك التعديل قبل التصدير • العقود في النهاية • الاسم الثلاثي
                         </p>
                     </div>
-                    <button onClick={() => { setShowPreview(false); setPreviewTitle(''); }} className="text-white hover:bg-white hover:bg-opacity-20 px-4 py-2 rounded-lg transition">
+                    <Button variant="ghost" size="md" onClick={() => { setShowPreview(false); setPreviewTitle(''); }}>
                         ✕ إغلاق
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="preview-body">
                     {/* لوحة تخصيص الأعمدة التفاعلية */}
                     {(view === 'dashboard') && (
-                        <div className="no-print mb-6 p-4 bg-teal-50 bg-opacity-50 rounded-xl border border-teal-200 shadow-sm">
+                        <div className="no-print mb-6 p-4 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
                             <div className="flex justify-between items-center mb-3">
-                                <h4 className="text-sm font-bold text-teal-800 flex items-center gap-1.5">
+                                <h4 className="text-sm font-bold text-[color:var(--ink)] flex items-center gap-1.5">
                                     <span>⚙️</span>
                                     <span>تخصيص أعمدة الجدول والتصدير:</span>
                                 </h4>
                                 <div className="flex gap-2">
-                                    <button onClick={() => setVisiblePreviewColumns(ALL_CUSTOM_COLUMNS)}
-                                        className="px-2.5 py-1 text-xs bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold transition shadow-sm">
+                                    <Button variant="secondary" size="sm" onClick={() => setVisiblePreviewColumns(ALL_CUSTOM_COLUMNS)}>
                                         ✓ تحديد الكل
-                                    </button>
-                                    <button onClick={() => setVisiblePreviewColumns([])}
-                                        className="px-2.5 py-1 text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-bold transition">
+                                    </Button>
+                                    <Button variant="secondary" size="sm" onClick={() => setVisiblePreviewColumns([])}>
                                         ✕ إلغاء الكل
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
@@ -58,8 +57,8 @@ export const PreviewModal = ({ ctx }) => {
                                         <label key={col} 
                                             className={`flex items-center gap-2 p-1.5 px-2.5 rounded-lg border-2 cursor-pointer transition select-none text-xs font-bold ${
                                                 isChecked 
-                                                    ? 'bg-teal-100 border-teal-500 text-teal-900 shadow-sm' 
-                                                    : 'bg-white border-gray-200 text-gray-600 hover:border-teal-300 hover:bg-teal-50/30'
+                                                    ? 'bg-[var(--action-tint)] border-[color:var(--action)] text-[color:var(--action-ink)]' 
+                                                    : 'bg-[var(--surface)] border-[color:var(--border)] text-[color:var(--ink-2)] hover:border-[color:var(--border-strong)]'
                                             }`}>
                                             <input type="checkbox" checked={isChecked}
                                                 onChange={(e) => {
@@ -191,33 +190,30 @@ export const PreviewModal = ({ ctx }) => {
                 </div>
 
                 <div className="preview-footer">
-                    <button onClick={() => { setShowPreview(false); setPreviewTitle(''); }} className="px-6 py-3 bg-gray-200 rounded-lg hover:bg-gray-300 font-bold transition">
+                    <Button variant="secondary" onClick={() => { setShowPreview(false); setPreviewTitle(''); }}>
                         → رجوع
-                    </button>
-                    <button onClick={shareViaWhatsApp}
-                        className="px-5 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition shadow-lg flex items-center gap-1.5">
+                    </Button>
+                    <Button variant="secondary" onClick={shareViaWhatsApp}>
                         <span>📲</span>
                         <span>إرسال عبر واتساب</span>
-                    </button>
+                    </Button>
 
                     <div className="flex items-stretch rounded-lg overflow-hidden border border-slate-300 shadow-sm" title="اتجاه الورقة عند الطباعة">
                         {[['portrait', '📄 عمودي'], ['landscape', '📃 أفقي']].map(([val, label]) => (
                             <button key={val} onClick={() => setPrintOrientation(val)}
-                                className={`px-3 py-3 text-sm font-bold transition ${printOrientation === val ? 'bg-purple-500 text-white' : 'bg-white text-purple-700 hover:bg-slate-50'}`}>
+                                className={`px-3 py-3 text-sm font-bold transition ${printOrientation === val ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)]'}`}>
                                 {label}
                             </button>
                         ))}
                     </div>
 
-                    <button onClick={printPreview}
-                        className="px-6 py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-600 font-bold transition shadow-lg">
+                    <Button variant="primary" onClick={printPreview}>
                         🖨️ طباعة
-                    </button>
+                    </Button>
 
-                    <button onClick={() => (view === 'units' && !previewTitle) ? exportUnits() : exportExcel()}
-                        className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-bold transition shadow-lg">
+                    <Button variant="secondary" onClick={() => (view === 'units' && !previewTitle) ? exportUnits() : exportExcel()}>
                         📥 تصدير Excel
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

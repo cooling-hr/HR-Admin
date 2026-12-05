@@ -4,6 +4,7 @@ import { localDateStr } from '../../core/dates';
 import { mergeKeyOf } from '../../domain/merge';
 import { periodIdentityOf } from '../../domain/periods';
 import { Button } from '../../ui/Button';
+import { ModalHeader } from '../../ui/ModalHeader';
 import { StatusBadge } from '../../ui/StatusBadge';
 
 // نافذة دمج البيانات المستوردة مع الموجودة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
@@ -19,23 +20,14 @@ export const MergeModal = ({ ctx }) => {
             <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[110] p-4 animate-fadeIn no-print">
                 {/* حدّ ارتفاع 92vh وعمود مرن: الرأس (وفيه ✕) والذيل (وفيه «إلغاء العملية») ثابتان،
                     والجسم وحده يُمرَّر — فيبقى الإلغاء ظاهراً مهما طال المحتوى. */}
-                <div className="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 animate-scaleUp">
-                    <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-800 text-white p-6 text-center relative flex-shrink-0">
-                        <button
-                            type="button"
-                            onClick={cancelMerge}
-                            aria-label="إغلاق نافذة المزامنة"
-                            title="إغلاق دون تطبيق أي تغيير (Esc)"
-                            className="absolute top-4 left-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold transition cursor-pointer"
-                        >
-                            ✕
-                        </button>
-                        <div className="text-5xl mb-3">🔄</div>
-                        <h3 className="text-xl font-bold">خيارات مزامنة ودمج قاعدة البيانات</h3>
-                        <p className="text-indigo-100 text-xs mt-1.5 opacity-90">
-                            لقد قمت بتحميل ملف بيانات خارجي يحتوي على ({incomingStaff.length}) موظف. يرجى اختيار طريقة الدمج:
-                        </p>
-                    </div>
+                <div className="bg-[var(--surface)] rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-[color:var(--border)] animate-scaleUp">
+                    <ModalHeader
+                        icon="🔄"
+                        title="خيارات مزامنة ودمج قاعدة البيانات"
+                        subtitle={`لقد قمت بتحميل ملف بيانات خارجي يحتوي على (${incomingStaff.length}) موظف. يرجى اختيار طريقة الدمج:`}
+                        onClose={cancelMerge}
+                        closeLabel="إغلاق نافذة المزامنة"
+                    />
                     <div className="p-6 space-y-4 overflow-y-auto min-h-0 flex-1">
                         {/* تقرير المزامنة والدمج الذكي */}
                         <div className="p-4 bg-indigo-50 bg-opacity-60 rounded-2xl border border-indigo-100 text-xs text-indigo-950 font-bold space-y-1.5 animate-fadeIn">
@@ -105,9 +97,9 @@ export const MergeModal = ({ ctx }) => {
                                         <span className="font-black text-indigo-950">من يُضاف من غير الموجودين لديك:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergeAddScope(true)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100">الكل</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
                                             <button type="button" onClick={() => setMergeAddScope(false)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">لا أحد</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا أحد</button>
                                         </span>
                                     </div>
                                     <div className="max-h-28 overflow-y-auto space-y-0.5 text-[11px]">
@@ -143,9 +135,9 @@ export const MergeModal = ({ ctx }) => {
                                         <span className="font-black text-indigo-950">اختر ما تريد تطبيقه:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergeScope('all', true)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100">تحديد الكل</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">تحديد الكل</button>
                                             <button type="button" onClick={() => setMergeScope('all', false)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">إلغاء الكل</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">إلغاء الكل</button>
                                         </span>
                                     </div>
                                     {/* المؤشَّر تلقائياً هو ما كان حقلك فيه فارغاً — كسبٌ بلا تعارض */}
@@ -160,9 +152,9 @@ export const MergeModal = ({ ctx }) => {
                                                 <span className="font-bold text-indigo-900">👤 {upd.name} (رقم: {upd.jobNumber})</span>
                                                 <span className="flex items-center gap-1 flex-shrink-0">
                                                     <button type="button" onClick={() => setMergeScope(upd.jobNumber, true)}
-                                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100">الكل</button>
+                                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
                                                     <button type="button" onClick={() => setMergeScope(upd.jobNumber, false)}
-                                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200">لا شيء</button>
+                                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا شيء</button>
                                                 </span>
                                             </div>
                                             <div className="grid grid-cols-1 gap-1 text-[11px] pr-1">
@@ -225,9 +217,9 @@ export const MergeModal = ({ ctx }) => {
                                         <span className="font-black text-indigo-950">📅 الفترات المؤرخة المختلفة:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergePeriodScope(true)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100">كل الفترات</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">كل الفترات</button>
                                             <button type="button" onClick={() => setMergePeriodScope(false)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">لا فترة</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا فترة</button>
                                         </span>
                                     </div>
                                     <div className="text-[10px] font-bold text-slate-500 leading-relaxed">
@@ -314,9 +306,9 @@ export const MergeModal = ({ ctx }) => {
                                         <span className="font-black text-indigo-950">📋 المواقف اليومية والساعات الزمنية والإضافي:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergeAttendanceScope('all', true)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100">كل المواقف</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">كل المواقف</button>
                                             <button type="button" onClick={() => setMergeAttendanceScope('all', false)}
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">لا موقف</button>
+                                                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا موقف</button>
                                         </span>
                                     </div>
                                     <div className="text-[10px] font-bold text-slate-500 leading-relaxed">
@@ -338,9 +330,9 @@ export const MergeModal = ({ ctx }) => {
                                                     <span className="font-bold text-indigo-900 text-[11px]">🗓️ <bdi dir="ltr" className="whitespace-nowrap">{date}</bdi> ({dayItems.length})</span>
                                                     <span className="flex items-center gap-1 flex-shrink-0">
                                                         <button type="button" onClick={() => setMergeAttendanceScope(date, true)}
-                                                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100">الكل</button>
+                                                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
                                                         <button type="button" onClick={() => setMergeAttendanceScope(date, false)}
-                                                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200">لا شيء</button>
+                                                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-muted)] text-[color:var(--ink-2)] hover:bg-[var(--border)]">لا شيء</button>
                                                     </span>
                                                 </div>
                                                 <div className="space-y-0.5 text-[11px]">
@@ -470,18 +462,18 @@ export const MergeModal = ({ ctx }) => {
                                     handleFullOverwrite(incomingStaff);
                                 }
                             }}
-                            className="w-full text-right p-4 rounded-2xl border border-rose-100 hover:border-rose-500 hover:bg-rose-50/20 transition group flex gap-4 items-start"
+                            className="w-full text-right p-4 rounded-2xl border border-[color:var(--danger-border)] hover:border-[color:var(--danger)] hover:bg-[var(--danger-tint)] transition group flex gap-4 items-start"
                         >
-                            <div className="text-2xl p-2.5 bg-rose-50 rounded-xl group-hover:bg-rose-100 transition">⚠️</div>
+                            <div className="text-2xl p-2.5 bg-[var(--danger-tint)] rounded-xl transition">⚠️</div>
                             <div>
-                                <h4 className="font-bold text-rose-900 text-sm">استبدال كامل لقاعدة البيانات الحالية</h4>
+                                <h4 className="font-bold text-[color:var(--danger)] text-sm">استبدال كامل لقاعدة البيانات الحالية</h4>
                                 <p className="text-slate-500 text-[11px] mt-1 leading-relaxed">
                                     يقوم بمسح قاعدة البيانات المحلية واستبدالها بالكامل بالبيانات المستوردة من الملف المرفوع. (تنبيه: ستفقد البيانات الحالية غير المحفوظة في الملف).
                                 </p>
                             </div>
                         </button>
                     </div>
-                    <div className="bg-slate-50 px-6 py-4 flex items-center justify-between gap-3 border-t border-slate-100 flex-shrink-0">
+                    <div className="bg-[var(--surface-muted)] px-6 py-4 flex items-center justify-between gap-3 border-t border-[color:var(--border)] flex-shrink-0">
                         <Button variant="secondary" onClick={cancelMerge} className="flex-shrink-0">
                             إلغاء العملية
                         </Button>

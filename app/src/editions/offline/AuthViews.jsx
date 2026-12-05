@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 
 // كتل الواجهة الخاصة بالنسخة الأوفلاين وحدها. نفس أسماء صادرات النسخة السحابية
 // وبنفس اصطلاح ctx، حتى يستدعيها الجسم المشترك بلا شرط ولا فرق بين النسختين.
@@ -56,18 +57,15 @@ export const LoginFields = ({ ctx }) => {
             </div>
         )}
 
-        <button
+        <Button
             type="submit"
+            variant="primary"
             disabled={isCheckingLogin}
-            className={`w-full py-3.5 text-white font-bold rounded-xl text-sm shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2 ${
-                isCheckingLogin 
-                    ? 'bg-slate-400 cursor-not-allowed' 
-                    : 'bg-gradient-to-r from-green-600 via-emerald-600 to-teal-700 hover:from-green-700 hover:to-teal-800 cursor-pointer'
-            }`}
+            className="w-full"
         >
             <span>{isCheckingLogin ? '⏳' : '🔓'}</span>
             <span>{isCheckingLogin ? 'جارٍ التحقق من الجلسة والصلاحية...' : 'دخول للنظام'}</span>
-        </button>
+        </Button>
 
         <div className="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
             <span>الإصدار: <strong className="text-slate-600 font-mono">v9.9 Enterprise</strong></span>
@@ -172,13 +170,13 @@ export const DeviceAdminPinPanel = ({ ctx }) => {
                     <div className="text-xs font-black text-amber-900">🔐 رمز مدير هذا الجهاز (النسخة الأوفلاين)</div>
                     <div className="text-[11px] text-amber-700 mt-0.5">رمز طوارئ محلي من 4 أرقام لهذا الجهاز فقط، مستقل عن حسابات المستخدمين أدناه. الحالي: <span className="font-mono font-black">{getLocalOfflineAdminPin()}</span></div>
                 </div>
-                <button
-                    type="button"
+                <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => updateLocalOfflineAdminPin(prompt('أدخل رمزاً جديداً من 4 أرقام لمدير هذا الجهاز:'))}
-                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-black transition cursor-pointer"
                 >
                     ✏️ تغيير الرمز
-                </button>
+                </Button>
             </div>
         )}
         </>

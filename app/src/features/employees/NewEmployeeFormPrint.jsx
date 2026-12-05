@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 
 // معاينة وطباعة استمارة موظف جديد. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -9,13 +10,12 @@ export const NewEmployeeFormPrint = ({ ctx }) => {
             <div className="preview-container" style={{maxWidth: '850px', width: '100%'}}>
                 <div className="preview-header no-print">
                     <div>
-                        <h2 className="text-2xl font-bold">🖨️ طباعة استمارة موظف جديد</h2>
-                        <p className="text-sm mt-1 opacity-90">يمكنك معاينة الاستمارة قبل طباعتها</p>
+                        <h2 className="text-base md:text-lg font-black">🖨️ طباعة استمارة موظف جديد</h2>
+                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">يمكنك معاينة الاستمارة قبل طباعتها</p>
                     </div>
-                    <button onClick={() => setShowPrintForm(false)}
-                        className="text-white hover:bg-white hover:bg-opacity-20 px-4 py-2 rounded-lg transition">
+                    <Button variant="ghost" onClick={() => setShowPrintForm(false)}>
                         ✕ إغلاق
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="preview-body paper-sheet p-8 bg-white text-black font-sans" style={{maxHeight: '75vh', overflowY: 'auto'}} dir="rtl">
@@ -172,14 +172,12 @@ export const NewEmployeeFormPrint = ({ ctx }) => {
                 </div>
 
                 <div className="preview-footer no-print">
-                    <button onClick={() => setShowPrintForm(false)}
-                        className="px-8 py-4 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-bold text-lg transition shadow-lg">
+                    <Button variant="secondary" onClick={() => setShowPrintForm(false)}>
                         ✕ إغلاق
-                    </button>
-                    <button onClick={() => window.print()}
-                        className="px-12 py-4 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-750 text-white rounded-lg font-bold text-lg shadow-xl transition">
+                    </Button>
+                    <Button variant="primary" onClick={() => window.print()}>
                         🖨️ طباعة الاستمارة
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

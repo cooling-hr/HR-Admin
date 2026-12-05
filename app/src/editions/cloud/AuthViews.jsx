@@ -1,4 +1,6 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
+import { ModalHeader } from '../../ui/ModalHeader';
 
 // كتل الواجهة الخاصة بالنسخة السحابية وحدها. كل مكوّن يستقبل prop واحداً اسمه ctx
 // يحوي ما تقرأه الكتلة من نطاق StaffSystem — اصطلاح موحَّد فلا قوائم props طويلة.
@@ -64,23 +66,14 @@ export const SyncModal = ({ ctx }) => {
         <>
     {showSyncModal && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp">
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp">
                 {/* رأس النافذة */}
-                <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 text-white relative flex-shrink-0">
-                    <button
-                        onClick={() => setShowSyncModal(false)}
-                        className="absolute top-4 left-4 bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold transition"
-                    >
-                        ✕
-                    </button>
-                    <div className="flex items-center gap-3">
-                        <span className="text-3xl">📡</span>
-                        <div>
-                            <h3 className="text-xl font-black">سيرفر المزامنة الداخلي للشعبة</h3>
-                            <p className="text-xs text-blue-200 mt-0.5">ربط ومزامنة البيانات حياً بين حواسب وموبايلات الشعبة</p>
-                        </div>
-                    </div>
-                </div>
+                <ModalHeader
+                    icon="📡"
+                    title="سيرفر المزامنة الداخلي للشعبة"
+                    subtitle="ربط ومزامنة البيانات حياً بين حواسب وموبايلات الشعبة"
+                    onClose={() => setShowSyncModal(false)}
+                />
 
                 {/* محتوى النافذة */}
                 <div className="p-6 space-y-5 overflow-y-auto min-h-0 flex-1">
@@ -133,15 +126,17 @@ export const SyncModal = ({ ctx }) => {
                                     value={`http://${syncStatus.ip}:${syncStatus.port}`}
                                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-800 text-center select-all"
                                 />
-                                <button 
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => {
                                         navigator.clipboard.writeText(`http://${syncStatus.ip}:${syncStatus.port}`);
                                         alert('✅ تم نسخ رابط الشعبة بنجاح!');
                                     }}
-                                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold whitespace-nowrap shadow transition"
+                                    className="whitespace-nowrap"
                                 >
                                     📋 نسخ الرابط
-                                </button>
+                                </Button>
                             </div>
                             <p className="text-[11px] text-slate-500 text-right">
                                 * افتح هذا الرابط في أي مبايل أو حاسبة متصلة بنفس راوتر الشعبة لقراءة وتحديث البيانات حياً.
@@ -151,23 +146,21 @@ export const SyncModal = ({ ctx }) => {
                 </div>
 
                 {/* أزرار التحكم والإجراءات — تذييل ثابت لا يمرّ مع المحتوى */}
-                <div className="flex items-center justify-between gap-3 p-6 pt-4 border-t border-slate-100 flex-shrink-0">
-                    <button
+                <div className="flex items-center justify-between gap-3 p-6 pt-4 border-t border-[color:var(--border)] flex-shrink-0">
+                    <Button
+                        variant="primary"
                         onClick={() => {
                             pushDataToServer();
                             alert('🔄 تم بث وتعميم البيانات الحالية للسيرفر بنجاح!');
                         }}
-                        className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl text-xs shadow-md transition flex items-center justify-center gap-2"
+                        className="flex-1"
                     >
                         <span>🔄</span>
                         <span>مزامنة حية الآن (Force Sync)</span>
-                    </button>
-                    <button
-                        onClick={() => setShowSyncModal(false)}
-                        className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-xs transition"
-                    >
+                    </Button>
+                    <Button variant="secondary" onClick={() => setShowSyncModal(false)}>
                         إغلاق
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>
@@ -319,7 +312,7 @@ export const SetPinOffer = ({ ctx }) => {
     {/* عرض إتاحة رمز رباعي لهذا الجهاز بعد أول دخول كامل ببريد وكلمة مرور */}
     {showSetPinOffer && pendingPinOfferUser && (
         <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full max-h-[92vh] overflow-y-auto animate-fadeInUp p-6 text-center space-y-4">
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-sm w-full max-h-[92vh] overflow-y-auto animate-fadeInUp p-6 text-center space-y-4">
                 <div className="text-4xl">🔢</div>
                 <h2 className="text-lg font-black text-slate-800">دخول أسرع في المرات القادمة؟</h2>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -327,8 +320,8 @@ export const SetPinOffer = ({ ctx }) => {
                     <br />تنبيه: الرمز يسرّع الدخول ولا يضيف حماية إضافية — من يملك هذا الجهاز يستطيع فتحه بالرمز.
                 </p>
                 <div className="flex gap-2">
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
                         onClick={async () => {
                             const pin = prompt('أدخل رمزاً رباعياً (أرقام فقط):');
                             if (!pin) return;
@@ -342,21 +335,20 @@ export const SetPinOffer = ({ ctx }) => {
                                 ? '✅ تم ضبط رمزك الرباعي على هذا الجهاز. يمكن لزملائك ضبط رموزهم عليه أيضاً بلا تعارض.'
                                 : '⚠️ تعذّر ضبط الرمز: جلستك غير مكتملة على هذا الجهاز. سجّل الدخول من جديد ثم أعد المحاولة.');
                         }}
-                        className="flex-1 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-700 hover:to-blue-800 text-white font-black rounded-xl text-xs shadow transition active:scale-95 cursor-pointer"
+                        className="flex-1"
                     >
                         نعم، رمز رباعي
-                    </button>
-                    <button
-                        type="button"
+                    </Button>
+                    <Button
+                        variant="secondary"
                         onClick={() => {
                             safeStorage.setItem('pinOfferDeclined_' + pendingPinOfferUser.id, '1');
                             setShowSetPinOffer(false);
                             setPendingPinOfferUser(null);
                         }}
-                        className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition cursor-pointer"
                     >
                         لا، تجاهل
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>
@@ -489,20 +481,12 @@ export const LoginFields = ({ ctx }) => {
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={confirmSessionTakeover}
-                        className="flex-1 py-2.5 bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 text-white font-black rounded-xl text-xs shadow transition active:scale-95 cursor-pointer"
-                    >
+                    <Button variant="secondary" onClick={confirmSessionTakeover} className="flex-1">
                         متابعة وإنهاء الجلسة الأخرى
-                    </button>
-                    <button
-                        type="button"
-                        onClick={cancelSessionTakeover}
-                        className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition cursor-pointer"
-                    >
+                    </Button>
+                    <Button variant="secondary" onClick={cancelSessionTakeover}>
                         إلغاء
-                    </button>
+                    </Button>
                 </div>
             </div>
         )}
@@ -513,18 +497,15 @@ export const LoginFields = ({ ctx }) => {
             </div>
         )}
 
-        <button
+        <Button
             type="submit"
+            variant="primary"
             disabled={isCheckingLogin}
-            className={`w-full py-3.5 text-white font-bold rounded-xl text-sm shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2 ${
-                isCheckingLogin 
-                    ? 'bg-slate-400 cursor-not-allowed' 
-                    : 'bg-gradient-to-r from-green-600 via-emerald-600 to-teal-700 hover:from-green-700 hover:to-teal-800 cursor-pointer'
-            }`}
+            className="w-full"
         >
             <span>{isCheckingLogin ? '⏳' : '🔓'}</span>
             <span>{isCheckingLogin ? 'جارٍ التحقق من الجلسة والصلاحية...' : 'دخول للنظام'}</span>
-        </button>
+        </Button>
 
         <div className="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
             <span>الإصدار: <strong className="text-slate-600 font-mono">v9.9 Enterprise</strong></span>

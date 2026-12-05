@@ -980,24 +980,24 @@ export const UnitsScreen = ({ ctx }) => {
 
                                                     {/* السجل اليومي التفصيلي عند الضغط */}
                                                     {isExpanded && (
-                                                        <tr className="bg-slate-900 text-white border-b-2 border-slate-700">
+                                                        <tr className="bg-[var(--surface-muted)] text-[color:var(--ink)] border-b-2 border-[color:var(--border)]">
                                                             <td colSpan="13" className="p-4 space-y-3">
                                                                 <div className="flex justify-between items-center">
-                                                                    <h4 className="font-black text-amber-400 text-xs md:text-sm flex items-center gap-1.5">
+                                                                    <h4 className="font-black text-[color:var(--ink)] text-xs md:text-sm flex items-center gap-1.5">
                                                                         <span>🗓️</span>
                                                                         <span>السجل اليومي التفصيلي للمنتسب: ({emp.name}) للفترة من {periodStartDate} إلى {periodEndDate}</span>
                                                                     </h4>
-                                                                    <span className="text-slate-400 text-xs">إجمالي الأيام: {item.dailyLog.length} يوم</span>
+                                                                    <span className="text-[color:var(--ink-2)] text-xs">إجمالي الأيام: {item.dailyLog.length} يوم</span>
                                                                 </div>
 
                                                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 max-h-60 overflow-y-auto p-1 scrollbar-thin">
                                                                     {item.dailyLog.map(dayItem => {
-                                                                        let bgClass = 'bg-slate-800 border-slate-700 text-slate-200';
-                                                                        if (dayItem.status === 'دوام صباحي' || dayItem.status.includes('12 ساعة') || dayItem.status.includes('24 ساعة')) bgClass = 'bg-slate-800 border-emerald-500/50 text-emerald-300';
-                                                                        else if (dayItem.status === 'دوام إضافي' || dayItem.status.includes('إضافي')) bgClass = 'bg-amber-950 border-amber-500 text-amber-300 font-black';
-                                                                        else if (dayItem.status.includes('إجازة') || dayItem.status.includes('مرضية') || dayItem.countedLeaveNote) bgClass = 'bg-rose-950 border-rose-500 text-rose-300';
-                                                                        else if (dayItem.status === 'غياب') bgClass = 'bg-red-900 border-red-500 text-white font-black';
-                                                                        else if (dayItem.status === 'سحب يد') bgClass = 'bg-red-900 border-red-300 text-white font-black';
+                                                                        let bgClass = 'bg-[var(--surface)] border-[color:var(--border)] text-[color:var(--ink)]';
+                                                                        if (dayItem.status === 'دوام صباحي' || dayItem.status.includes('12 ساعة') || dayItem.status.includes('24 ساعة')) bgClass = 'bg-[var(--ok-tint)] border-[color:var(--ok)] text-[color:var(--ok)]';
+                                                                        else if (dayItem.status === 'دوام إضافي' || dayItem.status.includes('إضافي')) bgClass = 'bg-[var(--action-tint)] border-[color:var(--action)] text-[color:var(--action-ink)] font-black';
+                                                                        else if (dayItem.status.includes('إجازة') || dayItem.status.includes('مرضية') || dayItem.countedLeaveNote) bgClass = 'bg-[var(--warn-tint)] border-[color:var(--warn)] text-[color:var(--warn)]';
+                                                                        else if (dayItem.status === 'غياب') bgClass = 'bg-[var(--danger-tint)] border-[color:var(--danger)] text-[color:var(--danger)] font-black';
+                                                                        else if (dayItem.status === 'سحب يد') bgClass = 'bg-[var(--danger-tint)] border-2 border-[color:var(--danger)] text-[color:var(--danger)] font-black';
 
                                                                         return (
                                                                             <div key={dayItem.dateStr} className={`p-2 rounded-lg border text-xs space-y-1 ${bgClass}`}>

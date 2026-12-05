@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Button } from '../../ui/Button';
+import { ModalHeader } from '../../ui/ModalHeader';
 import { DUTY_MEAL_SQUADS, isTripleShiftSite } from '../../domain/dutyMeals';
 import { workOn } from '../../domain/workHistory';
 
@@ -15,12 +17,11 @@ export const PendingNominationAlert = ({ ctx }) => {
     return (
         <div className="space-y-2 no-print">
             {pendingNomCycles.map(c => (
-                <div key={c.start + '|' + c.until} className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-xs font-black text-amber-900">🎯 {c.nominees.length} مرشحاً ينتظرون توزيعهم على الوجبات (تبدأ الفترة {c.start})</span>
-                    <button onClick={() => setShiftAssignmentKey(c.start + '|' + c.until)}
-                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-lg text-xs transition cursor-pointer">
+                <div key={c.start + '|' + c.until} className="bg-[var(--warn-tint)] border border-[color:var(--warn)] rounded-xl px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-xs font-black text-[color:var(--warn)]">🎯 {c.nominees.length} مرشحاً ينتظرون توزيعهم على الوجبات (تبدأ الفترة {c.start})</span>
+                    <Button variant="secondary" size="sm" onClick={() => setShiftAssignmentKey(c.start + '|' + c.until)}>
                         توزيع وقرارات
-                    </button>
+                    </Button>
                 </div>
             ))}
         </div>
@@ -73,46 +74,42 @@ export const ShiftAssignmentModal = ({ ctx }) => {
     );
     const choiceBtn = (e, val, label) => (
         <button type="button" onClick={() => setDecisions({ ...decisions, [e.id]: val })}
-            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
             {label}
         </button>
     );
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[130] flex items-center justify-center p-4 no-print">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-                <div className="bg-gradient-to-r from-indigo-700 to-blue-800 p-4 text-white flex-shrink-0 flex items-center justify-between">
-                    <h3 className="text-base font-black flex items-center gap-2"><span>🎯</span><span>توزيع وقرارات الفترة من {cycle.start}{cycle.until ? ' إلى ' + cycle.until : ''}</span></h3>
-                    <button type="button" onClick={close} aria-label="إغلاق" title="إغلاق"
-                        className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold transition cursor-pointer flex-shrink-0">✕</button>
-                </div>
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+                <ModalHeader icon="🎯" title={<>توزيع وقرارات الفترة من {cycle.start}{cycle.until ? ' إلى ' + cycle.until : ''}</>} onClose={close} />
                 <div className="p-5 space-y-4 text-right overflow-y-auto min-h-0 flex-1">
                     {units.map(unit => {
                         const noms = cycle.nominees.filter(e => (e.unit || '') === unit);
                         const outs = cycle.outgoing.filter(e => (e.unit || '') === unit);
                         return (
-                            <div key={unit || '—'} className="border border-slate-200 rounded-2xl p-3 space-y-3">
-                                <div className="text-sm font-black text-indigo-900">{unit || 'بلا وحدة'}</div>
+                            <div key={unit || '—'} className="border border-[color:var(--border)] rounded-xl p-3 space-y-3">
+                                <div className="text-sm font-black text-[color:var(--action-ink)]">{unit || 'بلا وحدة'}</div>
                                 {noms.length > 0 && <div className="space-y-2">
-                                    <p className="text-xs font-black text-slate-700">المرشحون ({noms.length}):</p>
+                                    <p className="text-xs font-black text-[color:var(--ink)]">المرشحون ({noms.length}):</p>
                                     {noms.map(e => (
-                                        <div key={e.id} className="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2">
-                                            <div className="flex-1 min-w-0 text-xs font-black text-slate-900 truncate">{e.name}{curOf(e).workType === 'مناوب' && <> <span className="text-[10px] font-bold text-slate-500">(وجبته الحالية: {curOf(e).squad || '—'})</span></>}</div>
+                                        <div key={e.id} className="flex items-center gap-2 border border-[color:var(--border)] rounded-xl px-3 py-2">
+                                            <div className="flex-1 min-w-0 text-xs font-black text-[color:var(--ink)] truncate">{e.name}{curOf(e).workType === 'مناوب' && <> <span className="text-[10px] font-bold text-[color:var(--ink-2)]">(وجبته الحالية: {curOf(e).squad || '—'})</span></>}</div>
                                             {squadSelect(squads[e.id] || '', (v) => setSquads({ ...squads, [e.id]: v }))}
                                         </div>
                                     ))}
                                 </div>}
                                 {outs.length > 0 && (
                                     <div className="space-y-2">
-                                        <p className="text-xs font-black text-slate-700">المناوبون الحاليون ({outs.length}):</p>
+                                        <p className="text-xs font-black text-[color:var(--ink)]">المناوبون الحاليون ({outs.length}):</p>
                                         {outs.map(e => (
-                                            <div key={e.id} className="border border-slate-200 rounded-xl px-3 py-2 space-y-2">
+                                            <div key={e.id} className="border border-[color:var(--border)] rounded-xl px-3 py-2 space-y-2">
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <div className="flex-1 min-w-0 text-xs font-black text-slate-900 truncate">{e.name} <span className="text-[10px] font-bold text-slate-500">(وجبته الحالية: {curOf(e).squad || '—'})</span></div>
+                                                    <div className="flex-1 min-w-0 text-xs font-black text-[color:var(--ink)] truncate">{e.name} <span className="text-[10px] font-bold text-[color:var(--ink-2)]">(وجبته الحالية: {curOf(e).squad || '—'})</span></div>
                                                     {choiceBtn(e, 'renew', 'يُجدَّد له')}
                                                     {choiceBtn(e, 'morning', 'يعود صباحياً')}
                                                 </div>
                                                 {decisionOf(e) === 'renew' && (
-                                                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold text-slate-600">
+                                                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold text-[color:var(--ink-2)]">
                                                         <span>الوجبة المقترحة:</span>
                                                         {squadSelect(renewSquadOf(e), (v) => setRenewSquads({ ...renewSquads, [e.id]: v }))}
                                                         <span>حتى {cycle.until || 'بلا نهاية'}</span>
@@ -126,20 +123,19 @@ export const ShiftAssignmentModal = ({ ctx }) => {
                         );
                     })}
                     {cycle.outgoing.length > 0 && (
-                        <p className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-700 leading-relaxed">
+                        <p className="bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl p-3 text-xs font-bold text-[color:var(--ink)] leading-relaxed">
                             المناوب الحالي الذي لا تختار له «يُجدَّد له» يعود صباحياً من {cycle.start}.
                         </p>
                     )}
-                    {problem && <div className="text-xs font-bold text-rose-700">{problem}</div>}
+                    {problem && <div className="text-xs font-bold text-[color:var(--danger)]">{problem}</div>}
                 </div>
-                <div className="flex gap-2 p-5 pt-3 border-t border-slate-100 flex-shrink-0">
-                    <button type="button" onClick={save} disabled={!!problem}
-                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs shadow transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600">
+                <div className="flex gap-2 p-5 pt-3 border-t border-[color:var(--border)] flex-shrink-0">
+                    <Button variant="primary" onClick={save} disabled={!!problem} className="flex-1">
                         💾 حفظ
-                    </button>
-                    <button type="button" onClick={close} className="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black rounded-xl text-xs transition cursor-pointer">
+                    </Button>
+                    <Button variant="secondary" onClick={close} className="flex-1">
                         ✕ إلغاء
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

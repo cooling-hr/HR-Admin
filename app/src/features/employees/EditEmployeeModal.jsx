@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 import { CONTRACT_TITLES, isContractEmployee } from '../../domain/employees';
 import { localDateStr } from '../../core/dates';
 
@@ -11,10 +12,10 @@ export const EditEmployeeModal = ({ ctx }) => {
                     <div className="preview-container" style={{maxWidth: '800px'}}>
                         <div className="preview-header">
                             <div>
-                                <h2 className="text-2xl font-bold">
+                                <h2 className="text-base md:text-lg font-black">
                                     {!staff.some(s => s.id === editingEmployee.id) ? '➕ إضافة موظف جديد' : '✏️ تعديل بيانات الموظف'}
                                 </h2>
-                                <p className="text-sm mt-1 opacity-90">
+                                <p className="text-xs mt-1 text-[color:var(--ink-2)]">
                                     {!staff.some(s => s.id === editingEmployee.id) ? 'أدخل البيانات ثم اضغط حفظ' : 'قم بتعديل البيانات ثم اضغط حفظ'}
                                 </p>
                             </div>
@@ -58,8 +59,8 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                     onClick={() => updateEditField('jobTitle', t)}
                                                     className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                                         editingEmployee.jobTitle === t
-                                                            ? 'bg-blue-600 text-white border-blue-600'
-                                                            : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'
+                                                            ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)] border-[color:var(--action)]'
+                                                            : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border)] hover:border-[color:var(--border-strong)]'
                                                     }`}
                                                 >
                                                     {t}
@@ -428,7 +429,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                             {/* أدوات التحكم بالصورة */}
                                             {!showCamera ? (
                                                 <div className="flex gap-2 w-full">
-                                                    <label className="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition shadow cursor-pointer text-center flex items-center justify-center gap-1.5">
+                                                    <label className="flex-1 py-2 px-3 bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] font-bold rounded-lg text-xs transition cursor-pointer text-center flex items-center justify-center gap-1.5">
                                                         <span>📁 رفع من الجهاز</span>
                                                         <input type="file" accept="image/*" className="hidden"
                                                             onChange={(e) => {
@@ -454,23 +455,20 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                                 e.target.value = ''; // ليعمل اختيار الصورة نفسها بعد إزالتها
                                                             }} />
                                                     </label>
-                                                    <button onClick={startCamera}
-                                                        className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition shadow flex items-center justify-center gap-1.5">
+                                                    <Button variant="secondary" size="sm" className="flex-1" onClick={startCamera}>
                                                         <span>📷 التقاط بالكاميرا</span>
-                                                    </button>
+                                                    </Button>
                                                 </div>
                                             ) : (
                                                 <div className="w-full bg-black rounded-lg p-2 flex flex-col items-center">
                                                     <video ref={videoRef} className="w-48 h-48 object-cover rounded bg-slate-900 mb-2 border border-slate-700" playsInline muted></video>
                                                     <div className="flex gap-2 w-full">
-                                                        <button onClick={capturePhoto}
-                                                            className="flex-1 py-1.5 px-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded text-xs transition">
+                                                        <Button variant="primary" size="sm" className="flex-1" onClick={capturePhoto}>
                                                             📸 التقاط الآن
-                                                        </button>
-                                                        <button onClick={stopCamera}
-                                                            className="flex-1 py-1.5 px-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded text-xs transition">
+                                                        </Button>
+                                                        <Button variant="secondary" size="sm" className="flex-1" onClick={stopCamera}>
                                                             ✕ إلغاء
-                                                        </button>
+                                                        </Button>
                                                     </div>
                                                 </div>
                                             )}
@@ -521,12 +519,12 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                                     className="w-7 h-7 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg flex items-center justify-center font-bold transition shadow-sm" title="تحميل">
                                                                     📥
                                                                 </a>
-                                                                <button onClick={() => {
+                                                                <Button variant="danger" size="sm" title="حذف" onClick={() => {
                                                                     const updatedDocs = editingEmployee.documents.filter(d => d.id !== doc.id);
                                                                     updateEditField('documents', updatedDocs);
-                                                                }} className="w-7 h-7 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg flex items-center justify-center font-bold transition shadow-sm" title="حذف">
+                                                                }}>
                                                                     🗑️
-                                                                </button>
+                                                                </Button>
                                                             </div>
                                                         </div>
                                                     ))
@@ -545,16 +543,14 @@ export const EditEmployeeModal = ({ ctx }) => {
                         </div>
 
                         <div className="preview-footer flex items-center justify-between gap-3">
-                            <button onClick={cancelEdit}
-                                className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-xl font-bold text-sm transition shadow-md cursor-pointer">
+                            <Button variant="secondary" onClick={cancelEdit}>
                                 ✕ إغلاق
-                            </button>
+                            </Button>
                             {canEdit('staffMaster') ? (
-                                <button onClick={saveEmployeeEdit}
-                                    className="px-8 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-xl font-bold text-sm shadow-xl transition cursor-pointer flex items-center gap-2">
+                                <Button variant="primary" onClick={saveEmployeeEdit}>
                                     <span>✅</span>
                                     <span>حفظ التعديلات</span>
-                                </button>
+                                </Button>
                             ) : (
                                 <div className="text-xs text-amber-800 bg-amber-50 px-4 py-2.5 rounded-xl border border-amber-300 font-bold flex items-center gap-1.5 shadow-sm">
                                     <span>👁️</span>

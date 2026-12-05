@@ -181,7 +181,7 @@
         .upload-zone:hover { border-color: #4299e1; background: #ebf8ff; }
         .preview-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
         .preview-container { background: white; border-radius: 16px; max-width: 95vw; max-height: 90vh; overflow: hidden; box-shadow: 0 25px 70px rgba(0,0,0,0.4); display: flex; flex-direction: column; }
-        .preview-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .preview-header { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; } /* محايدة (§6.8 و§15): لا تدرّج؛ الطباعة لها قاعدتها في @media print */
         .preview-header h2 { margin: 0; padding: 0; line-height: 1.2; }
         .preview-header p { margin: 0; padding: 0; }
         .preview-body { overflow: auto; flex: 1; min-height: 0; padding: 16px 24px; }

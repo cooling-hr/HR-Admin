@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 import { getArabicDayName } from '../../core/dates';
 
 // جدول الوجبات. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
@@ -10,12 +11,12 @@ export const SquadScheduleModal = ({ ctx }) => {
             <div className="preview-container" style={{maxWidth: '850px', width: '100%'}}>
                 <div className="preview-header no-print">
                     <div>
-                        <h2 className="text-2xl font-bold">🔄 توزيع وجبات المناوبين</h2>
-                        <p className="text-sm mt-1 opacity-90">وفق دورة الوجبات المعتمدة — لا يتضمن الإجازات أو التبديلات الفردية</p>
+                        <h2 className="text-base md:text-lg font-black">🔄 توزيع وجبات المناوبين</h2>
+                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">وفق دورة الوجبات المعتمدة — لا يتضمن الإجازات أو التبديلات الفردية</p>
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={() => window.print()} className="bg-white text-cyan-700 px-4 py-2 rounded-lg font-bold hover:bg-cyan-50 transition">🖨️ طباعة</button>
-                        <button onClick={() => setShowSquadSchedule(false)} className="text-white hover:bg-white hover:bg-opacity-20 px-4 py-2 rounded-lg transition">✕ إغلاق</button>
+                        <Button variant="primary" onClick={() => window.print()}>🖨️ طباعة</Button>
+                        <Button variant="ghost" onClick={() => setShowSquadSchedule(false)}>✕ إغلاق</Button>
                     </div>
                 </div>
 
