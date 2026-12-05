@@ -416,8 +416,8 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                 {editingEmployee.photo ? (
                                                     <>
                                                         <img src={editingEmployee.photo} className="w-full h-full object-cover" alt="معاينة" />
-                                                        <button onClick={() => updateEditField('photo', '')} 
-                                                            className="absolute inset-0 bg-red-600 bg-opacity-70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity font-bold text-sm">
+                                                        <button type="button" aria-label="إزالة الصورة" onClick={() => updateEditField('photo', '')} 
+                                                            className="absolute inset-0 bg-red-600 bg-opacity-70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 transition-opacity font-bold text-sm">
                                                             🗑️ إزالة الصورة
                                                         </button>
                                                     </>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
+import { Segmented } from '../../ui/Segmented';
 import { TimeFormView } from './TimeFormView';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
@@ -646,7 +647,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                             <td className="px-4 py-3.5 text-center text-slate-500 font-extrabold w-14 text-sm md:text-base">{idx + 1}</td>
                                                             <td className="px-5 py-3.5 font-bold text-slate-900 w-2/5">
                                                                 <div className="flex flex-col gap-0.5">
-                                                                    <button onClick={() => openEditModal(emp)} className="font-black text-blue-700 hover:text-blue-900 hover:underline cursor-pointer text-right outline-none text-base md:text-lg">
+                                                                    <button type="button" onClick={() => openEditModal(emp)} className="font-black text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] text-base md:text-lg">
                                                                         {getTripleName(emp.name)}
                                                                     </button>
                                                                     {missingFields.length > 0 && (
@@ -871,19 +872,8 @@ export const UnitsScreen = ({ ctx }) => {
                             </h3>
                             <div className="flex flex-wrap items-center gap-2">
                                 {/* مبدّل العرض: إجمالي لكل موظف، أو استمارة ضبط الوقت لشهر كامل */}
-                                <div className="flex bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm no-print">
-                                    <button
-                                        onClick={() => setPeriodView('summary')}
-                                        className={`px-3 py-1.5 text-[11px] font-black transition cursor-pointer ${periodView === 'summary' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                                    >
-                                        📊 إجمالي
-                                    </button>
-                                    <button
-                                        onClick={showTimeForm}
-                                        className={`px-3 py-1.5 text-[11px] font-black transition cursor-pointer ${periodView === 'timeForm' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                                    >
-                                        📋 استمارة ضبط الوقت
-                                    </button>
+                                <div className="no-print">
+                                    <Segmented ariaLabel="طريقة العرض" value={periodView} options={[{ value: 'summary', icon: '📊', label: 'إجمالي' }, { value: 'timeForm', icon: '📋', label: 'استمارة ضبط الوقت' }]} onChange={v => v === 'summary' ? setPeriodView('summary') : showTimeForm()} />
                                 </div>
                                 <Button
                                     variant="secondary"
@@ -939,7 +929,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     <tr className={`border-b border-slate-100 hover:bg-indigo-50/40 transition ${isExpanded ? 'bg-indigo-50/60' : ''}`}>
                                                         <td className="px-3 py-3 text-center text-slate-500 font-extrabold">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-black text-slate-900">
-                                                            <button onClick={() => openEditModal(emp)} className="text-blue-700 hover:underline outline-none text-right">
+                                                            <button type="button" onClick={() => openEditModal(emp)} className="text-[color:var(--action-ink)] hover:underline text-right cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
                                                                 {getTripleName(emp.name)}
                                                             </button>
                                                         </td>
@@ -1053,7 +1043,7 @@ export const UnitsScreen = ({ ctx }) => {
                     {nominatePeriod && (
                         // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
                         <div className="fixed bottom-4 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
-                            <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border-2 border-amber-400 rounded-2xl shadow-2xl text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
                                 <span className="flex flex-col gap-0.5">
                                     <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
                                     <span className="text-[11px] font-bold text-amber-800">تنقّل بين الوحدات واختر منها، ثم احفظ مرة واحدة أو بعد كل وحدة</span>
@@ -1115,16 +1105,16 @@ export const UnitsScreen = ({ ctx }) => {
                                 {printMenuOpen && (
                                     <div role="menu" className="absolute top-full right-0 mt-1 z-50 min-w-[16rem] bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-right">
                                         {overtimeIds.length > 0 && (
-                                            <button role="menuitem" onClick={() => { setPrintMenuOpen(false); openOvertimePreview(); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-slate-700 hover:bg-teal-50 transition cursor-pointer">⏱️ كشف العمل الإضافي ({overtimeIds.length})</button>
+                                            <button type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openOvertimePreview(); }}
+                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">⏱️ كشف العمل الإضافي ({overtimeIds.length})</button>
                                         )}
                                         {nominateBasket.length > 0 && (
-                                            <button role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-slate-700 hover:bg-teal-50 transition cursor-pointer">🎯 المرشحون المختارون الآن ({nominateBasket.length})</button>
+                                            <button type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`); }}
+                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">🎯 المرشحون المختارون الآن ({nominateBasket.length})</button>
                                         )}
                                         {nominationCycles.map(c => (
-                                            <button key={c.start + '|' + c.until} role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(c.ids, `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-slate-700 hover:bg-teal-50 transition cursor-pointer">🎯 مرشحو الفترة {c.start} ← {c.until || '—'} ({c.ids.length})</button>
+                                            <button key={c.start + '|' + c.until} type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(c.ids, `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`); }}
+                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">🎯 مرشحو الفترة {c.start} ← {c.until || '—'} ({c.ids.length})</button>
                                         ))}
                                     </div>
                                 )}
@@ -1179,7 +1169,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                         <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                         <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                         <td className="px-4 py-3">
-                                                            <button onClick={() => openEditModal(s)} className="font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer text-right outline-none">
+                                                            <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
                                                                 {s.name}
                                                             </button>
                                                         </td>
@@ -1355,7 +1345,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                         <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                         <td className="px-4 py-3 font-bold text-gray-800">
                                                             <div className="flex flex-col gap-0.5">
-                                                                <button onClick={() => openEditModal(s)} className="font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer text-right outline-none">
+                                                                <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
                                                                     {s.name}
                                                                 </button>
                                                                 {missingFields.length > 0 && (

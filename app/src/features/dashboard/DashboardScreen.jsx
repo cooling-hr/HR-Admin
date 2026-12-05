@@ -507,7 +507,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                 <td className="px-3 py-2 border border-[color:var(--border)] text-center text-gray-500 font-bold">{i+1}</td>
                                                 <td className="px-3 py-2 border border-[color:var(--border)] font-semibold">
                                                     <div className="flex flex-col gap-0.5">
-                                                        <button onClick={() => openEditModal(s)} className="font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer text-right outline-none">
+                                                        <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
                                                             {s.name}
                                                         </button>
                                                         {missingFields.length > 0 && (

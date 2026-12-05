@@ -61,7 +61,8 @@ export const NominateShiftModal = ({ ctx }) => {
     };
     const choiceBtn = (val, label) => (
         <button type="button" onClick={() => setDuration(val)}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
+            aria-pressed={duration === val}
+            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
             {label}
         </button>
     );

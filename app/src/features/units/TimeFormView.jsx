@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { Segmented } from '../../ui/Segmented';
 import { UNKNOWN_CODE, resolveCodeTable, timeFormTitle } from '../../domain/timeForm';
 import { dailyStatusCategory } from '../../domain/dailyCounts';
 import { getArabicMonthLabel, getArabicDayName } from '../../core/dates';
@@ -34,20 +35,7 @@ export const TimeFormView = ({ ctx }) => {
     return (
         <div className="p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-2 no-print">
-                <div className="flex bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm">
-                    <button
-                        onClick={() => setTimeFormKind('staff')}
-                        className={`px-3 py-1.5 text-[11px] font-black transition cursor-pointer ${!isContracts ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                    >
-                        👥 الملاك ({timeFormData.staffRows.length})
-                    </button>
-                    <button
-                        onClick={() => setTimeFormKind('contracts')}
-                        className={`px-3 py-1.5 text-[11px] font-black transition cursor-pointer ${isContracts ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                    >
-                        📄 العقود ({timeFormData.contractRows.length})
-                    </button>
-                </div>
+                <Segmented ariaLabel="نوع الاستمارة" value={isContracts ? 'contracts' : 'staff'} options={[{ value: 'staff', icon: '👥', label: `الملاك (${timeFormData.staffRows.length})` }, { value: 'contracts', icon: '📄', label: `العقود (${timeFormData.contractRows.length})` }]} onChange={v => setTimeFormKind(v)} />
                 <input
                     type="month"
                     value={ym}

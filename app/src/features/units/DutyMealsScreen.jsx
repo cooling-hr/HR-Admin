@@ -164,11 +164,11 @@ export const DutyMealsScreen = ({ ctx }) => {
                     </>} />
 
                 {/* إعداد المخولين: مرة واحدة ويبقى ثابتاً لكل الأشهر */}
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <button onClick={() => setShowSetup(v => !v)}
-                        className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-200 text-right cursor-pointer">
-                        <span className="font-black text-slate-800 text-sm">👤 المخولون والبدلاء لكل موقع ووجبة</span>
-                        <span className="text-xs font-bold text-slate-500">{showSetup ? '▲ إخفاء' : '▼ عرض وتعديل'}</span>
+                <div className="border border-[color:var(--border)] rounded-xl overflow-hidden">
+                    <button type="button" aria-expanded={showSetup} onClick={() => setShowSetup(v => !v)}
+                        className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-[var(--surface-muted)] hover:bg-[var(--border)] text-right cursor-pointer">
+                        <span className="font-black text-[color:var(--ink)] text-sm">👤 المخولون والبدلاء لكل موقع ووجبة</span>
+                        <span className="text-xs font-bold text-[color:var(--ink-2)]">{showSetup ? '▲ إخفاء' : '▼ عرض وتعديل'}</span>
                     </button>
                     {showSetup && (
                         <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -23,10 +23,12 @@ export const QuickPeriodModal = ({ ctx }) => {
                             <label className="block text-xs font-black text-[color:var(--ink)]">تبديل التصنيف:</label>
                             <div className="flex gap-2">
                                 <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, category: 'غياب' })}
+                                    aria-pressed={quickPeriod.category === 'غياب'}
                                     className={`flex-1 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${quickPeriod.category === 'غياب' ? 'bg-red-600 text-white border-red-700' : 'bg-white text-slate-700 border-slate-300 hover:border-red-400'}`}>
                                     غياب
                                 </button>
                                 <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, category: 'سحب يد' })}
+                                    aria-pressed={quickPeriod.category === 'سحب يد'}
                                     className={`flex-1 py-2 rounded-xl text-xs font-black border-2 transition cursor-pointer ${quickPeriod.category === 'سحب يد' ? 'bg-red-800 text-white border-red-900' : 'bg-white text-slate-700 border-slate-300 hover:border-red-400'}`}>
                                     سحب يد
                                 </button>
@@ -52,11 +54,13 @@ export const QuickPeriodModal = ({ ctx }) => {
                                 <label className="block text-xs font-black text-[color:var(--ink)]">طريقة تحديد النهاية:</label>
                                 <div className="flex gap-2">
                                     <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, mode: 'duration' })}
-                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'duration' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+                                        aria-pressed={quickPeriod.mode === 'duration'}
+                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'duration' ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
                                         تحديد بالمدة
                                     </button>
                                     <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, mode: 'date' })}
-                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'date' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+                                        aria-pressed={quickPeriod.mode === 'date'}
+                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'date' ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
                                         تحديد بتاريخ النهاية
                                     </button>
                                 </div>

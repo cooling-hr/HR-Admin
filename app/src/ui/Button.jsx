@@ -11,7 +11,7 @@ const BUTTON_VARIANTS = {
     ghost: 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)] hover:bg-[var(--surface-muted)]',
     danger: 'bg-[var(--danger-tint)] text-[color:var(--danger)] border border-[color:var(--danger-border)]'
 };
-const BUTTON_SIZES = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm' };
+const BUTTON_SIZES = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-6 py-3 text-base' };
 export const Button = ({ variant = 'secondary', size = 'md', type = 'button', className = '', children = null, ...rest }) => (
     <button type={type} className={`${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`} {...rest}>
         {children}

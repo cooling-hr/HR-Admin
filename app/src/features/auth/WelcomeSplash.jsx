@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 
 // شاشة الترحيب المتحركة عند فتح النظام. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -77,17 +78,15 @@ export const WelcomeSplash = ({ ctx }) => {
                 {/* معلومات المطور */}
                 <div className="animate-fadeInUp-delay3 mt-4">
                     <div className="inline-block px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full shadow-md">
-                        <p className="text-sm font-bold">👨‍💻 تطوير: م. أسامة خليل هاشم</p>
+                        <p className="text-sm font-bold">👨‍💻 إعداد المهندس أسامة خليل هاشم</p>
                     </div>
                     <p className="text-xs text-blue-300 mt-2 opacity-75 font-semibold">الإصدار v9.9 {editionLabel} • 2026</p>
 
                     {/* زر إغلاق بارز */}
                     <div className="mt-4 animate-fadeInUp-delay1">
-                        <button
-                            onClick={proceedFromWelcome}
-                            className="px-8 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-bold text-lg transition-all transform hover:scale-105 shadow-xl border-2 border-white border-opacity-30">
+                        <Button variant="primary" size="lg" onClick={proceedFromWelcome}>
                             ✓ ابدأ العمل الآن
-                        </button>
+                        </Button>
                         <p className="text-xs text-green-200 mt-2 font-semibold animate-pulse-custom">← اضغط هنا أو زر Enter للبدء</p>
                     </div>
                 </div>

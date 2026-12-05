@@ -182,7 +182,7 @@ export const PinScreen = ({ ctx }) => {
         const activeLock = selectedPinUid ? deviceLocks.find(l => l.uid === selectedPinUid) : null;
         return (
         <div className="fixed inset-0 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp">
+            <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-sm w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeInUp">
                 <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 text-white text-center flex-shrink-0">
                     <div className="text-4xl mb-2">🔒</div>
                     <h2 className="text-xl font-black">
@@ -201,18 +201,18 @@ export const PinScreen = ({ ctx }) => {
                                 key={l.uid}
                                 type="button"
                                 onClick={() => { setSelectedPinUid(l.uid); setPinInput(''); setPinError(''); setPinAttempts(0); }}
-                                className="w-full flex items-center gap-3 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 transition text-right cursor-pointer active:scale-95"
+                                className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-[color:var(--border-strong)] hover:border-[color:var(--action)] hover:bg-[var(--action-tint)] transition text-right cursor-pointer"
                             >
-                                <span className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-blue-700 text-white flex items-center justify-center font-black">
+                                <span className="w-9 h-9 rounded-full bg-[var(--action)] text-white flex items-center justify-center font-black">
                                     {(l.name || '؟').trim().charAt(0)}
                                 </span>
-                                <span className="font-bold text-sm text-slate-800">{l.name || 'حساب بلا اسم'}</span>
+                                <span className="font-bold text-sm text-[color:var(--ink)]">{l.name || 'حساب بلا اسم'}</span>
                             </button>
                         ))}
                         <button
                             type="button"
                             onClick={useAnotherAccount}
-                            className="w-full text-center pt-2 text-xs text-slate-500 hover:text-indigo-700 hover:underline cursor-pointer"
+                            className="w-full text-center pt-2 text-xs text-slate-500 hover:text-[color:var(--action-ink)] hover:underline cursor-pointer"
                         >
                             + دخول بحساب آخر غير مسجَّل هنا
                         </button>
@@ -250,39 +250,23 @@ export const PinScreen = ({ ctx }) => {
                                     </div>
                                 </div>
                                 <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={confirmSessionTakeover}
-                                        className="flex-1 py-2.5 bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 text-white font-black rounded-xl text-xs shadow transition active:scale-95 cursor-pointer"
-                                    >
+                                    <Button variant="secondary" size="sm" className="flex-1" onClick={confirmSessionTakeover}>
                                         متابعة وإنهاء الجلسة الأخرى
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={cancelSessionTakeover}
-                                        className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition cursor-pointer"
-                                    >
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={cancelSessionTakeover}>
                                         إلغاء
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         )}
-                        <button
-                            type="submit"
-                            disabled={pinInput.length !== 4 || isCheckingLogin || !!pendingTakeover}
-                            className={`w-full py-3.5 text-white font-bold rounded-xl text-sm shadow-lg transition transform active:scale-95 ${
-                                pinInput.length !== 4 || isCheckingLogin || pendingTakeover
-                                    ? 'bg-slate-400 cursor-not-allowed'
-                                    : 'bg-gradient-to-r from-green-600 via-emerald-600 to-teal-700 hover:from-green-700 hover:to-teal-800 cursor-pointer'
-                            }`}
-                        >
+                        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pinInput.length !== 4 || isCheckingLogin || !!pendingTakeover}>
                             {isCheckingLogin ? '⏳ جارٍ الدخول...' : '🔓 دخول'}
-                        </button>
+                        </Button>
                         {deviceLocks.length > 1 && (
                             <button
                                 type="button"
                                 onClick={() => { setSelectedPinUid(null); setPinInput(''); setPinError(''); setPinAttempts(0); }}
-                                className="w-full text-center text-xs text-indigo-700 hover:underline cursor-pointer"
+                                className="w-full text-center text-xs text-[color:var(--action-ink)] hover:underline cursor-pointer"
                             >
                                 ← لست {activeLock.name || ''}؟ اختر حساباً آخر
                             </button>
@@ -290,7 +274,7 @@ export const PinScreen = ({ ctx }) => {
                         <button
                             type="button"
                             onClick={useAnotherAccount}
-                            className="w-full text-center text-xs text-slate-500 hover:text-indigo-700 hover:underline cursor-pointer"
+                            className="w-full text-center text-xs text-slate-500 hover:text-[color:var(--action-ink)] hover:underline cursor-pointer"
                         >
                             دخول بحساب آخر غير مسجَّل هنا
                         </button>

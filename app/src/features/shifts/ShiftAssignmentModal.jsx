@@ -74,7 +74,8 @@ export const ShiftAssignmentModal = ({ ctx }) => {
     );
     const choiceBtn = (e, val, label) => (
         <button type="button" onClick={() => setDecisions({ ...decisions, [e.id]: val })}
-            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
+            aria-pressed={decisionOf(e) === val}
+            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
             {label}
         </button>
     );
