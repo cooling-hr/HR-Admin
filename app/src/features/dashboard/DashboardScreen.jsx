@@ -683,7 +683,7 @@ export const DashboardScreen = ({ ctx }) => {
                 <label className="block cursor-pointer group">
                     <div className="px-5 py-4 flex items-center gap-4 hover:bg-blue-50 transition-colors">
                         <div className="w-14 h-14 rounded-xl bg-blue-100 group-hover:bg-blue-200 transition-colors flex items-center justify-center text-3xl flex-shrink-0">
-                            📥
+                            📂
                         </div>
                         <div className="flex-1 min-w-0">
                             <div className="font-bold text-gray-800">
@@ -737,7 +737,7 @@ export const DashboardScreen = ({ ctx }) => {
                         <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">⚙️</div>
                         <div>
                             <div className="font-bold text-base">إدارة النظام</div>
-                            <div className="text-xs opacity-70 mt-0.5">الحسابات والصلاحيات</div>
+                            <div className="text-xs opacity-70 mt-0.5">الحسابات وصيانة قاعدة البيانات</div>
                         </div>
                     </div>
                     <div className="p-4 flex-1">
@@ -750,10 +750,10 @@ export const DashboardScreen = ({ ctx }) => {
                         </button>
                     </div>
                     {/* منطقة خطرة: مفصولة عن الأزرار العادية في آخر البطاقة */}
-                    <div className="px-4 pt-3 pb-4 border-t border-red-200">
+                    <div className="px-4 pt-3 pb-4 bg-red-50 border-t-2 border-red-200">
                         <div className="text-xs font-bold text-red-600 mb-2">⚠️ منطقة خطرة</div>
                         <button onClick={clearAllData}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition text-right">
+                            className="w-full flex items-center gap-3 px-4 py-2.5 bg-white hover:bg-red-100 border border-red-200 rounded-xl transition text-right">
                             <span className="w-9 h-9 bg-red-500 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">🗑️</span>
                             <div>
                                 <div className="font-bold text-red-800 text-sm">مسح قاعدة البيانات</div>

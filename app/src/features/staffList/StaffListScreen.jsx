@@ -51,18 +51,18 @@ export const StaffListScreen = ({ ctx }) => {
                                     ]}
                                 />
                             )}
-                            <button type="button" onClick={preparePreview} className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white px-6 py-3 rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                            <button type="button" onClick={preparePreview} className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
                                 <Icon name="eye" className="w-4 h-4" /> <span>معاينة وتصدير</span>
                             </button>
                             {view === 'all' && (
                                 <button type="button" onClick={exportStandardExcel}
-                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-6 py-3 rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
                                     <Icon name="file-spreadsheet" className="w-4 h-4" /> <span>تصدير جدول قياسي Excel</span>
                                 </button>
                             )}
                             {view === 'all' && (
                                 <button type="button" onClick={() => setShowPrintForm(true)} title="استمارة ورقية فارغة للتعبئة اليدوية"
-                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-6 py-3 rounded-lg font-bold shadow-sm transition flex items-center gap-2">
+                                    className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] px-4 py-2.5 text-sm rounded-lg font-bold shadow-sm transition flex items-center gap-2">
                                     <span aria-hidden="true">🖨️</span> <span>طباعة استمارة موظف</span>
                                 </button>
                             )}
