@@ -32,12 +32,18 @@ export const MergeModal = ({ ctx }) => {
         const nominationItems = shiftItems.filter(x => x.nom);
         const otherShiftItems = shiftItems.filter(x => !x.nom);
         const nominationGroups = new Map();
+        // كل فترات الترشيح في سجل الموظف لا آخرها وحده (Codex على 0790e49)؛ يُعدّ مرة واحدة في كل فترة
         nominationItems.forEach(x => {
-            const key = x.nom.from + '|' + (x.nom.until || '');
-            if (!nominationGroups.has(key)) nominationGroups.set(key, { from: x.nom.from, until: x.nom.until || '', total: 0, picked: 0 });
-            const g = nominationGroups.get(key);
-            g.total++;
-            if (x.picked) g.picked++;
+            const seen = new Set();
+            x.ch.newValTyped.filter(isNominationPoint).forEach(p => {
+                const key = p.from + '|' + (p.until || '');
+                if (seen.has(key)) return;
+                seen.add(key);
+                if (!nominationGroups.has(key)) nominationGroups.set(key, { from: p.from, until: p.until || '', total: 0, picked: 0 });
+                const g = nominationGroups.get(key);
+                g.total++;
+                if (x.picked) g.picked++;
+            });
         });
         const nominationList = [...nominationGroups.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
         const shiftPicked = shiftItems.filter(x => x.picked).length;
