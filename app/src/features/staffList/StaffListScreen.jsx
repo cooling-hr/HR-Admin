@@ -72,7 +72,7 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 {view === 'evaluation' && (
-                    <div className="mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
+                    <div className="mx-6 mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
                         <label htmlFor="eval-month-input" className="text-xs font-black text-[color:var(--ink)]">⭐ شهر التقييم:</label>
                         <input
                             id="eval-month-input"
@@ -89,9 +89,10 @@ export const StaffListScreen = ({ ctx }) => {
                 )}
 
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
-                    <div className="mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
-                        <span className="text-xs font-black text-[color:var(--ink)]">💧 شهر قائمة الماء:</span>
+                    <div className="mx-6 mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
+                        <label htmlFor="water-month-input" className="text-xs font-black text-[color:var(--ink)]">💧 شهر قائمة الماء:</label>
                         <input
+                            id="water-month-input"
                             type="month"
                             value={waterMonth}
                             onChange={(e) => { if (e.target.value) setWaterMonth(e.target.value); }}
@@ -104,7 +105,7 @@ export const StaffListScreen = ({ ctx }) => {
                 )}
 
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
-                    <div className="mb-3 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl no-print">
+                    <div className="mx-6 mb-3 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl no-print">
                         <div className="text-xs font-black text-[color:var(--ink)] mb-2">📋 استمارة تجهيز مياه معدنية — {waterMonth}</div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
                             {[
@@ -125,6 +126,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     min="0"
                                                     value={sum.days}
                                                     placeholder="0"
+                                                    aria-label={`أيام الدوام الفعلي — ${g.label}`}
                                                     title={sum.isAuto ? 'قيمة محسوبة تلقائياً — عدّلها لتثبيت رقم يدوي بدلاً منها' : 'قيمة مُعدَّلة يدوياً'}
                                                     onChange={(e) => setWaterGroupDays(g.key, waterMonth, parseInt(e.target.value, 10) || 0)}
                                                     className={`w-16 border rounded px-1 py-0.5 text-center font-mono font-bold outline-none focus:border-[color:var(--action)] ${sum.isAuto ? 'border-emerald-300 bg-emerald-50' : 'border-[color:var(--border-strong)]'}`}
@@ -299,7 +301,7 @@ export const StaffListScreen = ({ ctx }) => {
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4 p-5 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl animate-fadeIn">
                                     {/* إحصاء مقاسات البدلات */}
                                     <div className="bg-[var(--surface)] p-5 rounded-xl border border-[color:var(--border)] flex flex-col">
-                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[color:var(--border)]">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-[color:var(--border)]">
                                             <h4 className="font-extrabold text-[color:var(--ink)] flex items-center gap-2">
                                                 <img src={SAFETY_VEST_IMG} className="w-5 h-5 flex-shrink-0" alt="" />
                                                 <span>تفاصيل مقاسات البدلات المجهزة</span>
@@ -346,7 +348,7 @@ export const StaffListScreen = ({ ctx }) => {
 
                                     {/* إحصاء مقاسات الأحذية */}
                                     <div className="bg-[var(--surface)] p-5 rounded-xl border border-[color:var(--border)] flex flex-col">
-                                        <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[color:var(--border)]">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-[color:var(--border)]">
                                             <h4 className="font-extrabold text-[color:var(--ink)] flex items-center gap-2">
                                                 <img src={SAFETY_BOOT_IMG} className="w-5 h-5 flex-shrink-0" alt="" />
                                                 <span>تفاصيل مقاسات أحذية السلامة</span>
@@ -398,7 +400,7 @@ export const StaffListScreen = ({ ctx }) => {
                 {/* ===== نهاية إحصاء القياسات ===== */}
 
                 {view === 'safety' && (
-                    <div className="bg-[var(--surface)] border border-[color:var(--border)] p-4 rounded-xl mb-6 flex flex-wrap gap-4 items-center justify-between no-print">
+                    <div className="mx-6 bg-[var(--surface)] border border-[color:var(--border)] p-4 rounded-xl mb-6 flex flex-wrap gap-4 items-center justify-between no-print">
                         <div className="flex items-center gap-3">
                             <div className="text-3xl">📅</div>
                             <div>
@@ -409,8 +411,8 @@ export const StaffListScreen = ({ ctx }) => {
                             </div>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5 bg-[var(--surface)] border border-[color:var(--border-strong)] rounded-lg px-2 py-1.5">
-                                <span className="text-sm text-[color:var(--ink-2)]">التاريخ:</span>
+                            <div className="flex items-center gap-1.5 bg-[var(--surface)] border border-[color:var(--border-strong)] focus-within:border-[color:var(--action)] rounded-lg px-2 py-1.5">
+                                <label htmlFor="bulk-safety-date" className="text-sm text-[color:var(--ink-2)]">التاريخ:</label>
                                 <input 
                                     id="bulk-safety-date"
                                     type="text" 
@@ -689,7 +691,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                 <button 
                                                     type="button"
                                                     onClick={() => openEditModal(s)}
-                                                    className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer flex-1 text-right outline-none"
+                                                    className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer flex-1 text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]"
                                                 >
                                                     {s.name}
                                                 </button>
