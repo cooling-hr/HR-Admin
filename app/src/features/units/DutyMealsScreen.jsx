@@ -1,5 +1,6 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
+import { Button } from '../../ui/Button';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 import { ARABIC_MONTH_NAMES, getArabicDayName, localDateStr } from '../../core/dates';
 import { getTripleName } from '../../core/arabic';
@@ -154,14 +155,12 @@ export const DutyMealsScreen = ({ ctx }) => {
                             <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)}
                                 className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-bold bg-white" />
                         </label>
-                        <button onClick={exportExcel} disabled={exporting}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold transition cursor-pointer disabled:opacity-50">
+                        <Button variant="secondary" onClick={exportExcel} disabled={exporting}>
                             {exporting ? '⏳ جارٍ التصدير...' : '📥 تصدير Excel'}
-                        </button>
-                        <button onClick={() => printDutyMeals()}
-                            className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-sm font-bold transition cursor-pointer">
+                        </Button>
+                        <Button variant="primary" onClick={() => printDutyMeals()}>
                             🖨️ طباعة
-                        </button>
+                        </Button>
                     </>} />
 
                 {/* إعداد المخولين: مرة واحدة ويبقى ثابتاً لكل الأشهر */}

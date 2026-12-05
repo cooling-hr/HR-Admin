@@ -7,7 +7,7 @@ export interface OrgUnit {
   shortName: string;       // الاسم بلا البادئة (جدول الوجبات)
   tabLabel: string;        // زر الوحدة في الموقف اليومي
   cardIcon: string;        // بطاقة الوحدة في شاشة الوحدات
-  cardGradient: string;    // أصناف Tailwind كاملة
+  cardAccent: string;      // صنف Tailwind كامل حرفياً لشريط البطاقة العلوي (مثل border-t-blue-500)
   isHeadquarters?: boolean; // مقر الجهة: يُطبَّق عليه ensureTopTwo
   location?: string;       // اسم الموقع في org.locations الذي تتبعه الوحدة (مبررات التشغيل)
 }

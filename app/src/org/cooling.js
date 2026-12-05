@@ -1,7 +1,7 @@
 // قيم شعبة تبريد المركز: كل ما يخص الشعبة في النظام يُقرأ من هنا.
 // لا يستورده إلا ملفا المدخل editions/{offline,cloud}/App.jsx، فلا يدخل حزمة نسخة أخرى.
 // القيم منسوخة حرفياً من مواضعها السابقة: أي تغيير هنا يظهر في الشاشات والطباعة والتصدير.
-// أصناف cardGradient تُكتب كاملة: Tailwind يمسح هذا الملف نصاً (لذلك امتداده .js لا .ts).
+// أصناف cardAccent تُكتب كاملة: Tailwind يمسح هذا الملف نصاً (لذلك امتداده .js لا .ts).
 
 /** @type {import('../domain/org').Org} */
 export const coolingOrg = {
@@ -16,12 +16,12 @@ export const coolingOrg = {
     sectionShort: 'شعبة تبريد المركز',
     terms: { the: 'الشعبة', forThe: 'للشعبة', whole: 'كلها' },
     units: [
-        { name: 'مقر الشعبة', shortName: 'مقر الشعبة', tabLabel: '📍 مقر الشعبة', cardIcon: '🏢', cardGradient: 'from-blue-500 to-blue-600', isHeadquarters: true },
-        { name: 'تبريد باب الزبير', shortName: 'باب الزبير', tabLabel: '❄️ باب الزبير', cardIcon: '❄️', cardGradient: 'from-indigo-500 to-indigo-600', location: 'باب الزبير' },
-        { name: 'ورشة التبريد', shortName: 'ورشة التبريد', tabLabel: '🔧 ورشة التبريد', cardIcon: '🔧', cardGradient: 'from-purple-500 to-purple-600' },
-        { name: 'تبريد المكينة', shortName: 'المكينة', tabLabel: '🏭 تبريد المكينة', cardIcon: '⚙️', cardGradient: 'from-pink-500 to-pink-600', location: 'المكينة' },
-        { name: 'تبريد نهر بن عمر', shortName: 'نهر بن عمر', tabLabel: '🌊 نهر بن عمر', cardIcon: '💧', cardGradient: 'from-cyan-500 to-cyan-600', location: 'نهر بن عمر' },
-        { name: 'تبريد المركز الثقافي', shortName: 'المركز الثقافي', tabLabel: '🏛️ المركز الثقافي', cardIcon: '🎭', cardGradient: 'from-teal-500 to-teal-600', location: 'المركز الثقافي النفطي' },
+        { name: 'مقر الشعبة', shortName: 'مقر الشعبة', tabLabel: '📍 مقر الشعبة', cardIcon: '🏢', cardAccent: 'border-t-blue-500', isHeadquarters: true },
+        { name: 'تبريد باب الزبير', shortName: 'باب الزبير', tabLabel: '❄️ باب الزبير', cardIcon: '❄️', cardAccent: 'border-t-indigo-500', location: 'باب الزبير' },
+        { name: 'ورشة التبريد', shortName: 'ورشة التبريد', tabLabel: '🔧 ورشة التبريد', cardIcon: '🔧', cardAccent: 'border-t-purple-500' },
+        { name: 'تبريد المكينة', shortName: 'المكينة', tabLabel: '🏭 تبريد المكينة', cardIcon: '⚙️', cardAccent: 'border-t-pink-500', location: 'المكينة' },
+        { name: 'تبريد نهر بن عمر', shortName: 'نهر بن عمر', tabLabel: '🌊 نهر بن عمر', cardIcon: '💧', cardAccent: 'border-t-cyan-500', location: 'نهر بن عمر' },
+        { name: 'تبريد المركز الثقافي', shortName: 'المركز الثقافي', tabLabel: '🏛️ المركز الثقافي', cardIcon: '🎭', cardAccent: 'border-t-teal-500', location: 'المركز الثقافي النفطي' },
     ],
     locations: [
         { name: 'نهر بن عمر', justification: 'صيانة وتصليح وتنصيب اجهزة التبريد المنفصلة في قسم المختبرات والسيطرة النوعية ومحطة عزل نهر بن عمر واليمامة الرئيسية والحقلية' },

@@ -1,5 +1,6 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
+import { Button } from '../../ui/Button';
 import { TimeFormView } from './TimeFormView';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
@@ -238,7 +239,7 @@ export const UnitsScreen = ({ ctx }) => {
             {openEndedShiftCount > 0 && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-black text-amber-900 flex flex-wrap items-center gap-3 no-print">
                     <span>⏱️ {openEndedShiftCount} مناوباً حالياً بلا تاريخ نهاية لفترتهم — من لم يُجدَّد له يبقى مناوباً</span>
-                    <button onClick={() => setShiftEndOpen(true)} className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded-lg text-xs transition cursor-pointer">📅 تحديد نهاية لهم</button>
+                    <Button variant="secondary" size="sm" onClick={() => setShiftEndOpen(true)}>📅 تحديد نهاية لهم</Button>
                 </div>
             )}
             {/* شاشات القسم الثلاث انتقلت إلى الشريط الملتصق أعلى الصفحة، في صفّ تحت
@@ -261,10 +262,10 @@ export const UnitsScreen = ({ ctx }) => {
                         title={`الموقف اليومي لمنتسبي ${org.terms.the}`}
                         description="موقف موحد حسب الوحدات يعرض جميع المناوبين (في الدوام أو الاستراحة) والصباحيين غير الحاضرين فقط"
                         actions={
-                            <button onClick={exportDailyReportExcel} className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white px-5 py-2.5 rounded-xl font-bold text-xs md:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5 flex-1 md:flex-initial justify-center cursor-pointer">
+                            <Button variant="primary" onClick={exportDailyReportExcel} className="flex-1 md:flex-initial">
                                 <span>👁️</span>
                                 <span>معاينة وتصدير الموقف</span>
-                            </button>
+                            </Button>
                         }
                     />
                     </div>
@@ -273,18 +274,15 @@ export const UnitsScreen = ({ ctx }) => {
                             {/* زر إدارة العطل الرسمية والأعياد المستقل - 4 أعمدة */}
                             <div className="md:col-span-4 space-y-1.5">
                                 <label className="block text-xs font-black text-amber-900">🎉 العطل والأعياد:</label>
-                                <button
+                                <Button
+                                    variant="secondary"
                                     onClick={() => setShowHolidaysModal(true)}
-                                    className={`w-full py-2 px-3 rounded-xl text-xs font-black transition cursor-pointer border shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
-                                        officialHolidays.includes(dailyReportDate)
-                                            ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-500 ring-2 ring-rose-200'
-                                            : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'
-                                    }`}
+                                    className="w-full whitespace-nowrap"
                                     title="إدارة وإعلان العطل الرسمية والأعياد المتعددة الأيام"
                                 >
                                     <span>🎉</span>
                                     <span>{officialHolidays.includes(dailyReportDate) ? 'محدد كـ عطلة' : 'إدارة العطل'}</span>
-                                </button>
+                                </Button>
                             </div>
 
                             {/* اسم منظم الموقف / مدخل البيانات - 4 أعمدة */}
@@ -305,14 +303,15 @@ export const UnitsScreen = ({ ctx }) => {
                             {/* زر محرك تقارير موقف الفترة - 4 أعمدة يسار في RTL */}
                             <div className="md:col-span-4 space-y-1.5">
                                 <label className="block text-xs font-black text-blue-900">📊 موقف فترة زمنية (من - إلى):</label>
-                                <button 
+                                <Button
+                                    variant="secondary"
                                     onClick={() => setUnitsSubView('periodReport')}
-                                    className="w-full py-2 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-xl text-xs shadow-sm hover:shadow transition transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer border border-blue-400 whitespace-nowrap"
+                                    className="w-full whitespace-nowrap"
                                     title="فتح محرك تقارير موقف الفترة الزمانية"
                                 >
                                     <span>📊</span>
                                     <span>محرك تقارير موقف الفترة</span>
-                                </button>
+                                </Button>
                             </div>
                             
                             {/* مطابقة الوجبات: مطويّة افتراضياً في سطر واحد بالحبوب الثلاث، وزر التعديل يفتح الصفّين A–D */}
@@ -322,12 +321,14 @@ export const UnitsScreen = ({ ctx }) => {
                                         <span className="text-xs font-black text-slate-800">⚙️ الوجبات العاملة لتاريخ الموقف:</span>
                                         <ShiftPills shifts={dailyShifts} />
                                     </div>
-                                    <button
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
                                         onClick={() => setShowShiftEditor(v => !v)}
-                                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg text-xs font-black cursor-pointer active:scale-95 whitespace-nowrap"
+                                        className="whitespace-nowrap"
                                     >
                                         {showShiftEditor ? 'إخفاء' : '⚙️ تعديل الوجبات'}
-                                    </button>
+                                    </Button>
                                 </div>
                                 {showShiftEditor && (<>
                                 <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5 border-b pb-2">
@@ -439,30 +440,29 @@ export const UnitsScreen = ({ ctx }) => {
                     {/* شريط أزرار الفلترة الكحلي والذهبي المجمد أسفل شريط التنقل الرئيسي تماماً.
                         موضعه من ارتفاع الشريط الحيّ (--nav-h) + 6px، لا من top-[68px] الثابتة:
                         حين صار الشريط سطرين في هذا القسم دفن ذلك الرقم 37px من اللوحة خلفه (مقيس). */}
-                    <div id="dailyUnitPickerBar" className="sticky z-20 bg-slate-900 text-white p-2.5 sm:p-3.5 rounded-2xl shadow-2xl border-2 border-slate-700 space-y-2 no-print my-2 sm:my-4 transition-all" style={{ top: 'calc(var(--nav-h, 62px) + 6px)' }}>
+                    <div id="dailyUnitPickerBar" className="sticky z-20 bg-[var(--surface)] text-[color:var(--ink)] p-2.5 sm:p-3.5 rounded-2xl shadow-md border border-[color:var(--border)] space-y-2 no-print my-2 sm:my-4 transition-all" style={{ top: 'calc(var(--nav-h, 62px) + 6px)' }}>
                         <div className="flex flex-wrap justify-between items-center gap-2 px-1">
                             {/* منقّل اليوم الوحيد في الشاشة: بارز في أول الشريط، ويتلوّن بالبرتقالي حين لا يكون التاريخ هو اليوم */}
                             <div className="flex flex-wrap items-center gap-2">
-                                <div className={`flex items-center gap-1.5 border-2 rounded-xl p-1 ${isToday ? 'border-slate-600' : 'border-orange-400'}`}>
-                                    <button onClick={() => changeReportDateByDays(-1)} title="اليوم السابق"
-                                        className="h-8 sm:h-9 md:h-10 px-2 sm:px-2.5 bg-slate-800 hover:bg-slate-700 text-amber-400 font-black rounded-lg text-xs border border-slate-700 cursor-pointer active:scale-95 whitespace-nowrap">
+                                <div className={`flex items-center gap-1.5 border-2 rounded-xl p-1 ${isToday ? 'border-[color:var(--border-strong)]' : 'border-orange-400'}`}>
+                                    <Button variant="secondary" size="sm" onClick={() => changeReportDateByDays(-1)} title="اليوم السابق"
+                                        className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                         ◀️ السابق
-                                    </button>
-                                    <span className="text-amber-300 font-black text-sm md:text-base whitespace-nowrap px-1">{getArabicDayName(dailyReportDate)}</span>
+                                    </Button>
+                                    <span className="text-[color:var(--ink)] font-black text-sm md:text-base whitespace-nowrap px-1">{getArabicDayName(dailyReportDate)}</span>
                                     <input type="date" value={dailyReportDate} onChange={(e) => setDailyReportDate(e.target.value)}
-                                        style={{ colorScheme: 'dark' }}
-                                        className="h-8 sm:h-9 md:h-10 bg-slate-800 text-white border border-slate-700 rounded-lg px-1.5 sm:px-2 text-xs font-black font-mono cursor-pointer outline-none" />
-                                    <button onClick={() => changeReportDateByDays(1)} title="اليوم التالي"
-                                        className="h-8 sm:h-9 md:h-10 px-2 sm:px-2.5 bg-slate-800 hover:bg-slate-700 text-amber-400 font-black rounded-lg text-xs border border-slate-700 cursor-pointer active:scale-95 whitespace-nowrap">
+                                        className="h-8 sm:h-9 md:h-10 bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-lg px-1.5 sm:px-2 text-xs font-black font-mono cursor-pointer outline-none" />
+                                    <Button variant="secondary" size="sm" onClick={() => changeReportDateByDays(1)} title="اليوم التالي"
+                                        className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                         التالي ▶️
-                                    </button>
+                                    </Button>
                                 </div>
                                 {/* التاريخ غير اليوم: زر برتقالي واحد يقول ذلك ويعيد إلى اليوم، فلا يتضخّم الشريط على الهاتف */}
                                 {!isToday && (
-                                    <button onClick={() => setDailyReportDate(localDateStr())} title="العودة إلى تاريخ اليوم"
-                                        className="h-8 sm:h-9 md:h-10 px-2.5 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-lg text-xs cursor-pointer active:scale-95 whitespace-nowrap">
+                                    <Button variant="secondary" size="sm" onClick={() => setDailyReportDate(localDateStr())} title="العودة إلى تاريخ اليوم"
+                                        className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                         {dailyReportDate < todayStr ? '⚠️ يوم سابق' : '⚠️ يوم قادم'} · 📅 العودة لليوم
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                             {/* بيان الوجبات العاملة لتاريخ الموقف: للعرض فقط */}
@@ -471,7 +471,7 @@ export const UnitsScreen = ({ ctx }) => {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                        <div className="flex items-center gap-1 overflow-x-auto p-1 rounded-xl bg-[var(--surface-muted)] scrollbar-thin">
                             {[
                                 { id: 'all', name: '🏢 كافة الوحدات', count: staff.length },
                                 ...org.units.map(u => ({ id: u.name, name: u.tabLabel, count: staff.filter(s => s.unit === u.name).length }))
@@ -505,14 +505,14 @@ export const UnitsScreen = ({ ctx }) => {
                                                 window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
                                             }, 60);
                                         }}
-                                        className={`py-2 px-3.5 rounded-xl font-black text-xs md:text-sm whitespace-nowrap transition cursor-pointer flex items-center gap-2 active:scale-95 shadow-sm ${
+                                        className={`py-2 px-3.5 rounded-lg font-black text-xs md:text-sm whitespace-nowrap transition-colors cursor-pointer flex items-center gap-2 ${
                                             isActive
-                                                ? 'bg-amber-400 text-slate-950 font-black ring-2 ring-amber-300 shadow-lg scale-105'
-                                                : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                                                ? 'bg-[var(--surface-raised)] text-[color:var(--action-ink)] shadow-sm'
+                                                : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'
                                         }`}
                                     >
                                         <span>{u.name}</span>
-                                        <span className={`px-2 py-0.5 rounded-full text-xs font-black ${isActive ? 'bg-slate-950 text-amber-300' : 'bg-slate-900 text-slate-300'}`}>
+                                        <span className={`px-2 py-0.5 rounded-full text-xs font-black bg-[var(--surface-muted)] ${isActive ? 'text-[color:var(--action-ink)]' : 'text-[color:var(--ink-2)]'}`}>
                                             {u.count}
                                         </span>
                                     </button>
@@ -521,7 +521,7 @@ export const UnitsScreen = ({ ctx }) => {
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible px-1 pb-1">
-                            <span className="text-xs font-black text-slate-300 whitespace-nowrap">
+                            <span className="text-xs font-black text-[color:var(--ink-2)] whitespace-nowrap">
                                 {selectedDailyUnitTab === 'all' ? `موقف ${org.terms.the} ${org.terms.whole}:` : `موقف ${selectedDailyUnitTab}:`}
                             </span>
                             <DailyCountChips counts={dailyUnitCounts[selectedDailyUnitTab]} terms={org.terms} />
@@ -537,10 +537,9 @@ export const UnitsScreen = ({ ctx }) => {
                         return (
                             <div className="no-print bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 text-xs md:text-sm font-bold">
                                 <span>🔍 {shown > 0 ? `يُعرض ${shown} موظف يطابق «${periodSearchQuery.trim()}» من كل الوحدات` : `لا يوجد في الموقف اليومي من يطابق «${periodSearchQuery.trim()}»`}</span>
-                                <button onClick={() => setPeriodSearchQuery('')}
-                                    className="px-3 py-1 bg-white border border-indigo-300 rounded-lg hover:bg-slate-50 cursor-pointer">
+                                <Button variant="secondary" size="sm" onClick={() => setPeriodSearchQuery('')}>
                                     ✕ مسح البحث
-                                </button>
+                                </Button>
                             </div>
                         );
                     })()}
@@ -581,24 +580,24 @@ export const UnitsScreen = ({ ctx }) => {
 
                                         {/* أزرار الإجراء السريع الجماعي لموقع / وحدة الدوام */}
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                            <button
-                                                type="button"
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
                                                 onClick={() => setUnitBulkStatus(unitName, 'تعذر حضور')}
-                                                className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-xl text-xs font-black transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-sm"
                                                 title={`تسليط تعذر حضور لموظفي الصباحي فقط في (${unitName}) لهذا اليوم بضغطة واحدة`}
                                             >
                                                 <span>🚧</span>
                                                 <span>تسليط تعذر حضور (للصباحي)</span>
-                                            </button>
-                                            <button
-                                                type="button"
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
                                                 onClick={() => setUnitBulkStatus(unitName, 'default')}
-                                                className="px-2.5 py-1.5 bg-slate-200/80 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95"
                                                 title={`استعادة الموقف الطبيعي الافتراضي لكافة منتسبي (${unitName}) لهذا اليوم`}
                                             >
                                                 <span>🔄</span>
                                                 <span>استعادة الافتراضي</span>
-                                            </button>
+                                            </Button>
                                         </div>
                                     </div>
                                     
@@ -732,13 +731,14 @@ export const UnitsScreen = ({ ctx }) => {
                             title="محرك تقارير موقف الحضور والدوام للفترة المحددة"
                             description="حدد الفترة الزمنية واضغط على استخراج الموقف لمعاينة وسجل إجازات ودورات وغياب ودواير المنتسبين للفترة"
                             actions={
-                                <button
+                                <Button
+                                    variant="primary"
                                     onClick={exportPeriodReportExcel}
-                                    className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white px-5 py-2.5 rounded-xl font-bold text-xs md:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5 flex-1 md:flex-initial justify-center cursor-pointer"
+                                    className="flex-1 md:flex-initial"
                                 >
                                     <span>📊</span>
                                     <span>معاينة وتصدير تقرير الفترة</span>
-                                </button>
+                                </Button>
                             }
                         />
                         </div>
@@ -808,18 +808,18 @@ export const UnitsScreen = ({ ctx }) => {
                             {/* أزرار الفترات السريعة */}
                             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/60">
                                 <span className="text-xs font-bold text-slate-500 ml-2">⚡ اختصارات سريعة للفترة:</span>
-                                <button onClick={() => setPeriodPreset('currentMonth')} className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg text-xs transition border border-indigo-200 cursor-pointer">
+                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('currentMonth')}>
                                     🗓️ الشهر الحالي
-                                </button>
-                                <button onClick={() => setPeriodPreset('prevMonth')} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition border border-slate-300 cursor-pointer">
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('prevMonth')}>
                                     📅 الشهر الماضي
-                                </button>
-                                <button onClick={() => setPeriodPreset('last7')} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition border border-slate-300 cursor-pointer">
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('last7')}>
                                     ⏩ آخر 7 أيام
-                                </button>
-                                <button onClick={() => setPeriodPreset('last30')} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition border border-slate-300 cursor-pointer">
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('last30')}>
                                     ⏪ آخر 30 يوماً
-                                </button>
+                                </Button>
                             </div>
                         </div>
 
@@ -883,18 +883,16 @@ export const UnitsScreen = ({ ctx }) => {
                                         📋 استمارة ضبط الوقت
                                     </button>
                                 </div>
-                                <button
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => setShowSquadSchedule(true)}
                                     disabled={periodReportData.datesList.length === 0}
-                                    className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm transition no-print flex items-center gap-1 ${
-                                        periodReportData.datesList.length === 0
-                                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer active:scale-95'
-                                    }`}
+                                    className="no-print"
                                     title="جدول الوجبات المستلمة لكل يوم في الفترة وفق دورة المناوبة، بغض النظر عن الإجازات"
                                 >
                                     🔄 توزيع الوجبات
-                                </button>
+                                </Button>
                                 <span className="bg-indigo-100 text-indigo-800 font-extrabold px-3 py-1 rounded-full text-xs">
                                     {periodReportData.employees.length} منتسب
                                 </span>
@@ -968,12 +966,13 @@ export const UnitsScreen = ({ ctx }) => {
                                                         <td className="px-3 py-3 text-center font-black text-teal-700">{item.detached > 0 ? `${item.detached} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center font-black text-red-700">{item.absence > 0 ? `${item.absence} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center">
-                                                            <button
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
                                                                 onClick={() => setExpandedEmpPeriod(isExpanded ? null : emp.id)}
-                                                                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-amber-400 font-bold rounded-lg text-xs transition cursor-pointer"
                                                             >
                                                                 {isExpanded ? 'إخفاء 🔼' : 'عرض السجل 🔽'}
-                                                            </button>
+                                                            </Button>
                                                         </td>
                                                     </tr>
 
@@ -1038,18 +1037,14 @@ export const UnitsScreen = ({ ctx }) => {
                             <span className="flex flex-wrap gap-2">
                                 {/* العودة إلى الترشيح بتاريخي الدورة نفسها بلا إدخالهما ثانية (دورة لم تبدأ بعد وذات نهاية) */}
                                 {!nominatePeriod && c.until && c.start >= todayStr && (
-                                    <button onClick={() => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }}
-                                        className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition cursor-pointer">➕ ترشيح آخرين لهذه الفترة</button>
+                                    <Button variant="secondary" size="sm" onClick={() => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }}>➕ ترشيح آخرين لهذه الفترة</Button>
                                 )}
                                 {/* دورة لا يعرضها تنبيه «توزيع وقرارات» (أبعد من أسبوع): زر لفتح نافذة التوزيع مبكراً */}
                                 {!pendingNomCycles.some(p => p.start === c.start && p.until === c.until) && (
-                                    <button onClick={() => setShiftAssignmentKey(c.start + '|' + c.until)}
-                                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition cursor-pointer">🧩 توزيع الوجبات الآن</button>
+                                    <Button variant="secondary" size="sm" onClick={() => setShiftAssignmentKey(c.start + '|' + c.until)}>🧩 توزيع الوجبات الآن</Button>
                                 )}
-                                <button onClick={() => setNominateModal({ mode: 'edit', start: c.start, until: c.until })}
-                                    className="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded-lg text-xs transition cursor-pointer">✏️ تعديل التاريخين</button>
-                                <button onClick={() => cancelNominationCycle(c.start, c.until)}
-                                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition cursor-pointer">🗑️ إلغاء الجميع</button>
+                                <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'edit', start: c.start, until: c.until })}>✏️ تعديل التاريخين</Button>
+                                <Button variant="ghost" size="sm" onClick={() => cancelNominationCycle(c.start, c.until)}>🗑️ إلغاء الجميع</Button>
                             </span>
                         </div>
                     ))}
@@ -1065,26 +1060,25 @@ export const UnitsScreen = ({ ctx }) => {
                                     )}
                                 </span>
                                 <span className="flex gap-2">
-                                    <button onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
-                                        className="px-3 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600">✓ مراجعة وحفظ</button>
-                                    <button onClick={() => {
+                                    <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
+                                        className="whitespace-nowrap">✓ مراجعة وحفظ</Button>
+                                    <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
                                         if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
                                         setNominateBasket([]); setNominatePeriod(null);
-                                    }}
-                                        className="px-2.5 py-1.5 whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition cursor-pointer">{nominateBasket.length === 0 ? 'خروج من وضع الترشيح' : '✕ إلغاء الترشيح'}</button>
+                                    }}>{nominateBasket.length === 0 ? 'خروج من وضع الترشيح' : '✕ إلغاء الترشيح'}</Button>
                                 </span>
                             </div>
                         </div>
                     )}
                 </div>
             )}
-            {/* الشريط الأخضر: إعدادات الاختيار من الوحدات — شهر العمل الإضافي (شهري) وفترة ترشيح المناوبين (3 أو 6 أشهر) */}
-                <div className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-4 rounded-xl shadow-lg mb-6 flex flex-wrap gap-4 items-center justify-between no-print animate-fadeIn">
+            {/* سلة العمل الإضافي (بطاقة محايدة): إعدادات الاختيار من الوحدات — شهر العمل الإضافي (شهري) وفترة ترشيح المناوبين (3 أو 6 أشهر) */}
+                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 mb-6 flex flex-wrap gap-4 items-center justify-between no-print animate-fadeIn">
                     <div className="flex items-center gap-3">
-                        <div className="text-3xl">🛒</div>
+                        <div className="w-12 h-12 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-3xl flex-shrink-0">🛒</div>
                         <div>
-                            <h4 className="font-bold text-sm">سلة العمل الإضافي الموحدة {org.terms.forThe}</h4>
-                            <p className="text-xs opacity-90 mt-0.5">
+                            <h4 className="font-bold text-sm text-[color:var(--ink)]">سلة العمل الإضافي الموحدة {org.terms.forThe}</h4>
+                            <p className="text-xs text-[color:var(--ink-2)] mt-0.5">
                                 {overtimeIds.length > 0
                                     ? `قمت بتحديد (${overtimeIds.length}) موظف لإدراجهم في كشف الساعات الإضافية الموحد ${org.terms.forThe}.`
                                     : 'لم تحدد أحداً بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.'}
@@ -1092,33 +1086,30 @@ export const UnitsScreen = ({ ctx }) => {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <label className="flex items-center gap-1.5 bg-teal-700/60 px-3 py-1.5 rounded-lg text-xs font-bold" title="شهر كشف العمل الإضافي — يظهر في عنوانه">
+                        <label className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="شهر كشف العمل الإضافي — يظهر في عنوانه">
                             <span>📅 العمل الإضافي:</span>
                             <input
                                 type="month"
                                 value={overtimeListMonth}
                                 onChange={(e) => setOvertimeListMonth(e.target.value)}
-                                className="bg-white text-teal-800 rounded px-1.5 py-0.5 font-mono font-black outline-none cursor-pointer"
+                                className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-mono font-black outline-none cursor-pointer"
                             />
                         </label>
                         {nominatePeriod ? (
-                            <button onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}
-                                title="تغيير فترة ترشيح المناوبين"
-                                className="flex items-center gap-1.5 bg-teal-700/60 hover:bg-teal-800 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                            <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}
+                                title="تغيير فترة ترشيح المناوبين">
                                 <span>🎯 المناوبون:</span>
-                                <span className="bg-white text-teal-800 rounded px-1.5 py-0.5 font-mono font-black">{nominatePeriod.start} ← {nominatePeriod.until}</span>
+                                <span className="bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-1.5 py-0.5 font-mono font-black">{nominatePeriod.start} ← {nominatePeriod.until}</span>
                                 <span>✏️</span>
-                            </button>
+                            </Button>
                         ) : (
-                            <button onClick={() => setNominateModal({ mode: 'period' })}
-                                className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs transition cursor-pointer shadow-sm">🎯 ترشيح المناوبين</button>
+                            <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 ترشيح المناوبين</Button>
                         )}
                         {printOptionsCount > 0 && (
                             <div className="relative">
-                                <button onClick={() => setPrintMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}
-                                    className="bg-white text-teal-700 hover:bg-teal-50 px-4 py-2 font-bold rounded-lg text-xs transition shadow-sm cursor-pointer">
+                                <Button variant="secondary" size="sm" onClick={() => setPrintMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}>
                                     🖨️ معاينة وطباعة الكشوف
-                                </button>
+                                </Button>
                                 {printMenuOpen && (
                                     <div role="menu" className="absolute top-full right-0 mt-1 z-50 min-w-[16rem] bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-right">
                                         {overtimeIds.length > 0 && (
@@ -1138,17 +1129,18 @@ export const UnitsScreen = ({ ctx }) => {
                             </div>
                         )}
                         {overtimeIds.length > 0 && (<>
-                        <button 
+                        <Button
+                            variant="danger"
+                            size="sm"
                             onClick={() => {
                                 if (confirm('❓ هل أنت متأكد من إفراغ سلة العمل الإضافي وتصفير القائمة بالكامل؟')) {
                                     setOvertimeIds([]);
                                     safeStorage.setItem('overtimeSelectedIds', JSON.stringify([]));
                                 }
                             }}
-                            className="bg-teal-700 hover:bg-teal-800 text-teal-100 px-3 py-2 font-bold rounded-lg text-xs transition cursor-pointer"
                         >
                             🗑️ تصفير السلة
-                        </button>
+                        </Button>
                         </>)}
                     </div>
                 </div>
@@ -1217,7 +1209,7 @@ export const UnitsScreen = ({ ctx }) => {
 
                     <div className="p-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {org.units.map(u => ({ name: u.name, icon: u.cardIcon, gradient: u.cardGradient })).map(unit => {
+                            {org.units.map(u => ({ name: u.name, icon: u.cardIcon, accent: u.cardAccent })).map(unit => {
                                 const unitStaff = staff.filter(s => s.unit === unit.name);
                                 const activeCount = unitStaff.filter(s => s.status === 'نشط').length;
                                 
@@ -1225,25 +1217,25 @@ export const UnitsScreen = ({ ctx }) => {
                                     <button
                                         key={unit.name}
                                         onClick={() => setSelectedUnit(unit)}
-                                        className={`bg-gradient-to-br ${unit.gradient} text-white rounded-xl p-6 shadow-lg hover:shadow-2xl transition-all transform hover:scale-105 cursor-pointer text-right`}
+                                        className={`bg-[var(--surface)] border border-[color:var(--border)] border-t-4 ${unit.accent} hover:border-[color:var(--border-strong)] rounded-xl p-6 transition-colors cursor-pointer text-right`}
                                     >
                                         <div className="flex items-start justify-between mb-4">
-                                            <div className="text-5xl">{unit.icon}</div>
-                                            <div className="bg-white bg-opacity-20 rounded-full px-3 py-1 text-sm font-bold backdrop-blur-sm">
+                                            <div className="w-14 h-14 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-4xl">{unit.icon}</div>
+                                            <div className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] rounded-full px-3 py-1 text-sm font-bold">
                                                 {unitStaff.length} موظف
                                             </div>
                                         </div>
-                                        <h3 className="text-xl font-bold mb-2">{unit.name}</h3>
-                                        <div className="text-sm opacity-90">
+                                        <h3 className="text-xl font-bold mb-2 text-[color:var(--ink)]">{unit.name}</h3>
+                                        <div className="text-sm text-[color:var(--ink-2)]">
                                             <div>نشط: {activeCount}</div>
                                             <div className="mt-1">صباحي: {unitStaff.filter(s => s.workType === 'صباحي').length} • مناوب: {unitStaff.filter(s => s.workType === 'مناوب').length}{unitStaff.filter(s => pendingNomPoint(s)).length > 0 && ` • مرشحون: ${unitStaff.filter(s => pendingNomPoint(s)).length}`}</div>
                                             {unitStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
-                                                <div className="mt-2 font-bold text-xs bg-white text-teal-800 rounded px-2.5 py-1 inline-block bg-opacity-95 shadow-sm">
+                                                <div className="mt-2 font-bold text-xs bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-2.5 py-1 inline-block">
                                                     🛒 مشمولو الإضافي: {unitStaff.filter(s => overtimeIds.includes(s.id)).length}
                                                 </div>
                                             )}
                                         </div>
-                                        <div className="mt-4 text-sm font-bold opacity-75">
+                                        <div className="mt-4 text-sm font-bold text-[color:var(--action-ink)]">
                                             ← اضغط للعرض
                                         </div>
                                     </button>
@@ -1291,13 +1283,11 @@ export const UnitsScreen = ({ ctx }) => {
                                 }
                                 actions={
                                     <>
-                                        <button
-                                            onClick={() => setSelectedUnit(null)}
-                                            className="bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-lg px-4 py-2 font-bold transition"
-                                        >
+                                        <Button variant="secondary" onClick={() => setSelectedUnit(null)}>
                                             → عودة
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            variant="primary"
                                             onClick={() => {
                                                 const exportData = sortedStaff.map((s, i) => ({
                                                     type: 'data',
@@ -1331,10 +1321,9 @@ export const UnitsScreen = ({ ctx }) => {
                                                 setVisiblePreviewColumns(['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال']);
                                                 setShowPreview(true);
                                             }}
-                                            className="bg-[var(--action)] hover:bg-[var(--action-hover)] text-white rounded-lg px-6 py-3 font-bold transition shadow-sm"
                                         >
                                             👁️ معاينة وتصدير
-                                        </button>
+                                        </Button>
                                     </>
                                 }
                             />

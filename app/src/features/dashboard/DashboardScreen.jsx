@@ -32,10 +32,10 @@ export const DashboardScreen = ({ ctx }) => {
                 
                 {/* ملصق إحصائيات الشعبة التفاعلي */}
                 <div className="lg:col-span-1">
-                    <div className="bg-[var(--action)] text-white rounded-xl p-6 shadow-sm border border-white border-opacity-10 h-full flex flex-col justify-between">
+                    <div className="bg-[#4338ca] text-white rounded-xl p-6 shadow-sm border border-white border-opacity-10 h-full flex flex-col justify-between">
                         <div>
                             <div className="flex justify-between items-center mb-4">
-                                <span className="text-xs bg-white bg-opacity-20 px-3 py-1.5 rounded-full text-blue-100 font-bold backdrop-blur-sm">
+                                <span className="text-xs bg-white/20 px-3 py-1.5 rounded-full text-blue-100 font-bold backdrop-blur-sm">
                                     {unifiedResults !== null ? 'نتائج الاستعلام النشط' : `إحصائيات ${org.terms.the}`}
                                 </span>
                                 <span className="text-2xl">{unifiedResults !== null ? '🔍' : '👥'}</span>
@@ -69,7 +69,7 @@ export const DashboardScreen = ({ ctx }) => {
                                 const percentUnit = unitStaffCount > 0 ? Math.round((unifiedResults.length / unitStaffCount) * 100) : 0;
                                 
                                 return (
-                                    <div className="mt-5 flex items-center justify-around gap-4 bg-white bg-opacity-[0.08] p-4 rounded-2xl border border-white border-opacity-10 shadow-inner">
+                                    <div className="mt-5 flex items-center justify-around gap-4 bg-white/[0.08] p-4 rounded-2xl border border-white border-opacity-10 shadow-inner">
                                         <SearchCircularProgress
                                             percent={percentTotal}
                                             label={`من ملاك ${org.terms.the}`}
@@ -103,7 +103,7 @@ export const DashboardScreen = ({ ctx }) => {
                         <div className="mt-8 space-y-4">
                             {/* إذا كان هناك بحث نشط، نعرض إحصائيات البحث أولاً */}
                             {unifiedResults !== null && (
-                                <div className="p-3 bg-white bg-opacity-10 rounded-xl backdrop-blur-sm border border-white border-opacity-10">
+                                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white border-opacity-10">
                                     {unifiedResults.length === 1 ? (
                                         <div className="flex flex-col items-center text-center py-2">
                                             <div className="text-xs text-indigo-200 font-bold mb-3 self-start">👤 الموظف المطابق للبحث:</div>
@@ -116,7 +116,7 @@ export const DashboardScreen = ({ ctx }) => {
                                             </div>
                                             <div className="text-lg font-black text-white leading-tight mb-1">{unifiedResults[0].name}</div>
                                             <div className="text-xs font-bold text-blue-200 mb-2">{unifiedResults[0].jobTitle || 'منتسب'}</div>
-                                            <div className="text-[11px] font-bold text-indigo-100 bg-white bg-opacity-10 px-3 py-1 rounded-full inline-flex items-center gap-1 border border-white border-opacity-10 mb-3">
+                                            <div className="text-[11px] font-bold text-indigo-100 bg-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1 border border-white border-opacity-10 mb-3">
                                                 📍 {unifiedResults[0].unit || unifiedResults[0].location || 'غير محدد'}
                                             </div>
                                             <button
@@ -223,9 +223,9 @@ export const DashboardScreen = ({ ctx }) => {
 
                 {/* قسم البحث بالفلاتر المتقدمة */}
                 <div className="lg:col-span-2">
-                    <div className="bg-[var(--surface)] rounded-xl overflow-hidden border border-[color:var(--border)] h-full flex flex-col justify-between">
+                    <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] h-full flex flex-col justify-between">
                         <div>
-                            <div className="bg-[var(--surface)] border-b border-[color:var(--border)] px-5 py-4 flex items-center justify-between">
+                            <div className="bg-[var(--surface)] rounded-t-xl border-b border-[color:var(--border)] px-5 py-4 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className="w-8 h-8 bg-[var(--surface-muted)] rounded-lg flex items-center justify-center text-lg flex-shrink-0">🔍</div>
                                     <div>
@@ -241,14 +241,14 @@ export const DashboardScreen = ({ ctx }) => {
                             </div>
 
                             {/* حقل البحث */}
-                            <div className="px-5 pt-4 pb-3 border-b border-gray-100">
+                            <div className="px-5 pt-4 pb-3 border-b border-[color:var(--border)]">
                                 <div className="flex gap-2">
                                     <input type="text"
                                         placeholder='ابحث: اسم، رقم وظيفي، عنوان وظيفي...'
                                         value={unifiedQuery}
                                         onChange={(e) => setUnifiedQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && performUnifiedSearch()}
-                                        className="flex-1 px-4 py-2.5 border-2 rounded-lg focus:border-indigo-500 outline-none text-sm" />
+                                        className="flex-1 min-w-0 px-4 py-2.5 border-2 rounded-lg focus:border-indigo-500 outline-none text-sm" />
                                     <Button variant="primary" onClick={performUnifiedSearch} className="whitespace-nowrap">
                                         🔍 بحث
                                     </Button>
@@ -465,8 +465,8 @@ export const DashboardScreen = ({ ctx }) => {
 
                     return (
                         <div>
-                            <div className="flex justify-between items-center mb-4 p-3 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
-                                <div className="flex items-baseline gap-2">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-4 p-3 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
+                                <div className="flex flex-wrap items-baseline gap-2">
                                     <span className="text-2xl font-bold text-[color:var(--action-ink)]">{res.length}</span>
                                     <span className="text-sm text-gray-600">موظف</span>
                                     <span className="text-sm font-bold text-[color:var(--action-ink)] bg-[var(--action-tint)] px-2 py-0.5 rounded-full">{pct(res.length, total)}% من الإجمالي</span>
@@ -504,8 +504,8 @@ export const DashboardScreen = ({ ctx }) => {
                                             const missingFields = getMissingFields(s);
                                             return (
                                             <tr key={s.id || i} className="hover:bg-[var(--surface-muted)]">
-                                                <td className="px-3 py-2 border border-gray-200 text-center text-gray-500 font-bold">{i+1}</td>
-                                                <td className="px-3 py-2 border border-gray-200 font-semibold">
+                                                <td className="px-3 py-2 border border-[color:var(--border)] text-center text-gray-500 font-bold">{i+1}</td>
+                                                <td className="px-3 py-2 border border-[color:var(--border)] font-semibold">
                                                     <div className="flex flex-col gap-0.5">
                                                         <button onClick={() => openEditModal(s)} className="font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer text-right outline-none">
                                                             {s.name}
@@ -517,12 +517,12 @@ export const DashboardScreen = ({ ctx }) => {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="px-3 py-2 border border-gray-200 font-mono text-xs text-blue-900 font-bold">{s.jobNumber}</td>
-                                                <td className="px-3 py-2 border border-gray-200 text-xs text-gray-700 font-bold">{s.jobTitle}</td>
-                                                <td className="px-3 py-2 border border-gray-200 text-xs font-mono font-bold text-amber-800">
+                                                <td className="px-3 py-2 border border-[color:var(--border)] font-mono text-xs text-blue-900 font-bold">{s.jobNumber}</td>
+                                                <td className="px-3 py-2 border border-[color:var(--border)] text-xs text-gray-700 font-bold">{s.jobTitle}</td>
+                                                <td className="px-3 py-2 border border-[color:var(--border)] text-xs font-mono font-bold text-amber-800">
                                                     <div className="flex items-center justify-between gap-1">
                                                         <span dir="ltr" className="inline-block dir-ltr">{s.mobile || s.phone ? `📱 ${formatMobileNumber(s.mobile || s.phone)}` : '-'}</span>
-                                                        <Button variant="secondary" size="sm"
+                                                        <Button variant="secondary" size="sm" className="whitespace-nowrap"
                                                             onClick={() => setSelectedEmployeeCard(s)}
                                                             title="معاينة بطاقة المنتسب الكاملة"
                                                         >
@@ -531,8 +531,8 @@ export const DashboardScreen = ({ ctx }) => {
                                                     </div>
                                                 </td>
                                                 {isEduSearch && <>
-                                                    <td className="px-3 py-2 border border-gray-200 text-center text-[color:var(--ink)] font-bold">{s.graduationYear||'—'}</td>
-                                                    <td className="px-3 py-2 border border-gray-200 text-gray-600">{s.specialization||'—'}</td>
+                                                    <td className="px-3 py-2 border border-[color:var(--border)] text-center text-[color:var(--ink)] font-bold">{s.graduationYear||'—'}</td>
+                                                    <td className="px-3 py-2 border border-[color:var(--border)] text-gray-600">{s.specialization||'—'}</td>
                                                 </>}
                                             </tr>
                                             );
@@ -565,7 +565,7 @@ export const DashboardScreen = ({ ctx }) => {
 
                     return (
                         <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col items-center justify-between min-h-[300px]">
-                            <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-gray-100 pb-2">
+                            <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-[color:var(--border)] pb-2">
                                 <span>📊</span>
                                 <span>توزيع الملاك حسب الجنس</span>
                             </h3>
@@ -620,7 +620,7 @@ export const DashboardScreen = ({ ctx }) => {
 
                     return (
                         <div className="bg-[var(--surface)] rounded-xl border border-[color:var(--border)] p-5 flex flex-col justify-between min-h-[300px]">
-                            <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-gray-100 pb-2">
+                            <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-4 w-full text-right text-base border-b border-[color:var(--border)] pb-2">
                                 <span>📈</span>
                                 <span>توزيع الملاك وضغط العمل حسب المواقع</span>
                             </h3>
@@ -671,7 +671,7 @@ export const DashboardScreen = ({ ctx }) => {
             {/* على الشاشات العريضة: الاستيراد والتصدير جنباً إلى جنب، زر لكل منهما */}
             <div className={`grid grid-cols-1 ${staff.length > 0 ? 'lg:grid-cols-2' : ''}`}>
                 {/* استيراد */}
-                <div className={`p-4 space-y-2 ${staff.length > 0 ? 'lg:border-l border-gray-100' : ''}`}>
+                <div className={`p-4 space-y-2 ${staff.length > 0 ? 'lg:border-l border-[color:var(--border)]' : ''}`}>
                     <div className="text-xs font-bold text-gray-500">📥 استيراد</div>
                     <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right cursor-pointer focus-within:ring-2 focus-within:ring-[color:var(--action)]">
                         <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
@@ -690,7 +690,7 @@ export const DashboardScreen = ({ ctx }) => {
 
                 {/* تصدير: الموضع الوحيد للنسخة الاحتياطية؛ لا شيء يُصدَّر قبل التحميل */}
                 {staff.length > 0 && (
-                    <div className="p-4 space-y-2 border-t lg:border-t-0 border-gray-100">
+                    <div className="p-4 space-y-2 border-t lg:border-t-0 border-[color:var(--border)]">
                         <div className="text-xs font-bold text-gray-500">📤 تصدير</div>
                         <button onClick={exportBackupJSON} className={`w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right ${showBackupWarning ? 'ring-2 ring-[color:var(--warn)]' : ''}`}>
                             <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>

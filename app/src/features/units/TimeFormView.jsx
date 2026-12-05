@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../ui/Button';
 import { UNKNOWN_CODE, resolveCodeTable, timeFormTitle } from '../../domain/timeForm';
 import { dailyStatusCategory } from '../../domain/dailyCounts';
 import { getArabicMonthLabel, getArabicDayName } from '../../core/dates';
@@ -53,37 +54,23 @@ export const TimeFormView = ({ ctx }) => {
                     onChange={e => { if (e.target.value) selectTimeFormMonth(e.target.value); }}
                     className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"
                 />
-                <button
-                    onClick={printTimeForm}
-                    disabled={rows.length === 0}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm transition ${rows.length === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-700 hover:bg-slate-800 text-white cursor-pointer'}`}
-                >
+                <Button variant="primary" size="sm" onClick={printTimeForm} disabled={rows.length === 0}>
                     🖨️ طباعة الاستمارة
-                </button>
-                <button
-                    onClick={exportTimeFormExcel}
-                    disabled={rows.length === 0}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm transition ${rows.length === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'}`}
-                >
+                </Button>
+                <Button variant="secondary" size="sm" onClick={exportTimeFormExcel} disabled={rows.length === 0}>
                     📥 تصدير Excel
-                </button>
-                <button
-                    onClick={() => setShowCodesGuide(true)}
-                    className="px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm transition bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
-                >
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setShowCodesGuide(true)}>
                     📖 دليل الرموز
-                </button>
+                </Button>
             </div>
 
             {!timeFormData.coversMonth && (
                 <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2 text-xs font-bold flex flex-wrap items-center gap-3 no-print">
                     <span>الفترة المختارة لا تغطي الشهر كاملاً، فالأيام خارجها معلَّمة بـ«–».</span>
-                    <button
-                        onClick={() => selectTimeFormMonth(ym)}
-                        className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-black cursor-pointer"
-                    >
+                    <Button variant="secondary" size="sm" onClick={() => selectTimeFormMonth(ym)}>
                         📅 الشهر كاملاً
-                    </button>
+                    </Button>
                 </div>
             )}
 
