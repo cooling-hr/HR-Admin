@@ -81,9 +81,10 @@ export const EditEmployeeModal = ({ ctx }) => {
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الموقع</label>
-                                    <select value={editingEmployee.location}
+                                    <select value={editingEmployee.location || ''}
                                         onChange={(e) => updateEditField('location', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        <option value="">-- اختر الموقع --</option>
                                         {org.locations.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
                                     </select>
                                 </div>
