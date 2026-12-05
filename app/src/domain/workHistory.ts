@@ -105,12 +105,16 @@ const currentPointIndex = (pts: WorkPoint[], today: string): number => {
   return idx;
 };
 
-// مناوب اليوم ونقطته السارية بلا تاريخ نهاية (أُدخل قبل ميزة الترشيح)
+// مناوب اليوم ونقطته السارية بلا تاريخ نهاية (أُدخل قبل ميزة الترشيح)، ولا قرار بعدها يُنهي مناوبته:
+// تجديد بتاريخ نهاية أو عودة صباحية مسجَّلة لفترة قادمة تقطع الفترة الحالية عند بدايتها، فصاحبها ليس «بلا نهاية».
+// يبقى معدوداً من آخر نقطة في سجله مناوبة مفتوحة (كتغيير وجبة «اعتباراً من» أو تجديد لفترة بلا نهاية).
 export const hasOpenEndedShift = (emp: Employee, today: string): boolean => {
   if (workOn(emp, today).workType !== 'مناوب') return false;
   const pts = sortPoints(baseHistory(emp));
   const i = currentPointIndex(pts, today);
-  return i >= 0 && !pts[i].until;
+  if (i < 0 || pts[i].until) return false;
+  const last = pts[pts.length - 1];
+  return last.workType === 'مناوب' && !last.until;
 };
 
 // وضع تاريخ نهاية على نقطة المناوبة السارية المفتوحة وحدها؛ المرجع نفسه إن لم تكن مفتوحة

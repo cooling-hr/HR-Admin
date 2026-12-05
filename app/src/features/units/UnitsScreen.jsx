@@ -239,7 +239,7 @@ export const UnitsScreen = ({ ctx }) => {
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
             {openEndedShiftCount > 0 && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-black text-amber-900 flex flex-wrap items-center gap-3 no-print">
-                    <span>⏱️ {openEndedShiftCount} مناوباً حالياً بلا تاريخ نهاية لفترتهم — من لم يُجدَّد له يبقى مناوباً</span>
+                    <span>⏱️ {openEndedShiftCount} مناوباً حالياً بلا تاريخ نهاية لفترتهم ولا قرار (تجديد أو عودة صباحية) بعدها، فيبقون مناوبين</span>
                     <Button variant="secondary" size="sm" onClick={() => setShiftEndOpen(true)}>📅 تحديد نهاية لهم</Button>
                 </div>
             )}
