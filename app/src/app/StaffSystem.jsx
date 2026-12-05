@@ -3929,7 +3929,28 @@ const BUILD_LABEL = (() => {
                 setEditWorkPatch(null);
                 setShowEditModal(true);
             };
-            
+
+            // إضافة موظف جديد: زر في رأس تبويب الملاك (كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05)
+            const openNewEmployee = () => {
+                setEditingEmployee({
+                    id: Date.now(), name: '', jobNumber: '', jobTitle: '',
+                    department: org.departmentShort,
+                    section: org.section,
+                    location: '', unit: '', workType: 'صباحي', status: 'نشط',
+                    workPhone: '', birthDate: '', workNumber: '', hireDate: '',
+                    education: '', graduationYear: '', specialization: '',
+                    gender: 'ذكر', bank: '', mobile: '', vacationDays: '',
+                    uniformSize: '', shoeSafetySize: '', email: '',
+                    address: '',
+                    relativePhone: '',
+                    photo: '',
+                    documents: []
+                });
+                setEditWorkFromState(localDateStr());
+                setEditWorkPatch(null);
+                setShowEditModal(true);
+            };
+
             const deleteEmployee = () => {
                 if (!editingEmployee) return;
                 if (!canEdit('staffMaster')) {
@@ -5534,7 +5555,7 @@ return (
             {/* نافذة مركز الاستعادة والأرشيف الزمني السحابي (Time-Machine Restore Center Modal) */}
             {showRestoreCenterModal && <RestoreCenterModal ctx={{ org, availableSnapshots, currentUserRole, fetchAvailableSnapshots, handleDownloadSnapshot, handleRestoreSnapshot, isLoadingSnapshots, selectedSnapshotPreview, setSelectedSnapshotPreview, setShowRestoreCenterModal, snapshotsError }} />}
 
-                                <DashboardScreen ctx={{ org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setEditingEmployee, setPreviewData, setSelectedEmployeeCard, setShowEditModal, setShowPasteModal, setShowPreview, setShowPrintForm, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
+                                <DashboardScreen ctx={{ org, AuthViews, clearAllData, clearUnifiedSearch, exportBackupJSON, fileInputRef, handleOpenUserManagement, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPasteModal, setShowPreview, setShowPrintForm, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
 
                             </div>
 
@@ -5543,7 +5564,7 @@ return (
                         ) : view === 'units' ? (
                             <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeIds, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeIds, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
+                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, openNewEmployee, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}
                         </div>
                     </main>
