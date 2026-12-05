@@ -666,7 +666,7 @@ export const DashboardScreen = ({ ctx }) => {
             لوحة التحكم للبيانات وحدها: الحسابات ومسح القاعدة إجراءات إدارة نظام، فمكانها قائمة
             المستخدم في الترويسة (حيث يراها من يملك صلاحيتها). كل إجراء هنا بشكل واحد: مربع أيقونة
             ملوّن، وعنوان، وسطر وصف. طباعة الاستمارة في تبويب الملاك (عرض «الكل»). */}
-        <div className={`bg-white rounded-xl shadow-lg overflow-hidden ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
+        <div className={`bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
             <div className="bg-gradient-to-r from-slate-700 to-slate-900 text-white px-5 py-4 flex items-center gap-3">
                 <div className="w-10 h-10 bg-white bg-opacity-15 rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
                 <div className="min-w-0">
@@ -677,11 +677,13 @@ export const DashboardScreen = ({ ctx }) => {
                 </div>
             </div>
 
-            <div className={`grid grid-cols-1 ${staff.length > 0 ? 'md:grid-cols-2' : ''}`}>
+            {/* على الشاشات العريضة: الأزرار الثلاثة في صف واحد (استيراد عمودان، تصدير عمود) فلا فراغ تحت التصدير */}
+            <div className={`grid grid-cols-1 ${staff.length > 0 ? 'lg:grid-cols-3' : ''}`}>
                 {/* استيراد */}
-                <div className={`p-4 space-y-2 ${staff.length > 0 ? 'md:border-l border-gray-100' : ''}`}>
+                <div className={`p-4 space-y-2 ${staff.length > 0 ? 'lg:col-span-2 lg:border-l border-gray-100' : ''}`}>
                     <div className="text-xs font-bold text-gray-500">📥 استيراد</div>
-                    <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition text-right cursor-pointer">
+                    <div className={`grid grid-cols-1 gap-2 ${staff.length > 0 ? 'sm:grid-cols-2' : ''}`}>
+                    <label className="w-full h-full flex items-center gap-3 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition text-right cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
                         <span className="w-9 h-9 bg-blue-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
                         <div className="min-w-0">
                             <div className="font-bold text-blue-800 text-sm">
@@ -691,24 +693,25 @@ export const DashboardScreen = ({ ctx }) => {
                                 {staff.length === 0 ? 'يدعم ملفات .xlsx و .xls و .json و .txt' : 'ملف Excel أو JSON — يستبدل البيانات الحالية'}
                             </div>
                         </div>
-                        <input type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden"
+                        <input type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="sr-only"
                             ref={fileInputRef} onChange={loadFile} />
                     </label>
 
                     {/* بديل للهواتف: قراءة نص النسخة الاحتياطية بالنسخ واللصق */}
                     <button onClick={() => setShowPasteModal(true)}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition text-right">
+                        className="w-full h-full flex items-center gap-3 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition text-right">
                         <span className="w-9 h-9 bg-slate-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📋</span>
                         <div className="min-w-0">
                             <div className="font-bold text-slate-800 text-sm">استيراد بلصق النص</div>
                             <div className="text-xs text-slate-600">نسخ نص النسخة الاحتياطية (txt) ولصقه — للهواتف</div>
                         </div>
                     </button>
+                    </div>
                 </div>
 
                 {/* تصدير: لا شيء يُصدَّر قبل التحميل */}
                 {staff.length > 0 && (
-                    <div className="p-4 space-y-2 border-t md:border-t-0 border-gray-100">
+                    <div className="p-4 space-y-2 border-t lg:border-t-0 border-gray-100">
                         <div className="text-xs font-bold text-gray-500">📤 تصدير</div>
                         <button onClick={exportBackupJSON} className="w-full flex items-center gap-3 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-right">
                             <span className="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>

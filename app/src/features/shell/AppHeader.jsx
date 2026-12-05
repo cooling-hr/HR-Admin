@@ -4,11 +4,11 @@ import React from 'react';
 // عبر ctx صريح. يُرسم دائماً.
 export const AppHeader = ({ ctx }) => {
     const { org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus } = ctx;
-    return <header className="bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-800 text-white shadow-xl relative overflow-hidden py-7 px-6 border-b-2 border-indigo-500 border-opacity-20">
+    return <header className="bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-800 text-white shadow-xl relative py-7 px-6 border-b-2 border-indigo-500 border-opacity-20">
         {/* توهج ضوئي خلفي ناعم */}
         <div className="absolute inset-0 bg-white opacity-5 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent pointer-events-none"></div>
 
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">
+        <div className={`max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 relative ${showUserMenu ? 'z-50' : 'z-10'}`}>
             <div className="text-center md:text-right w-full md:w-auto">
                 <h1 className="text-3xl font-black text-white flex items-center justify-center md:justify-start gap-2.5">
                     <span>🏢</span>
@@ -60,13 +60,13 @@ export const AppHeader = ({ ctx }) => {
                         <>
                             {/* طبقة الإغلاق بالنقر خارج القائمة — تحتها في التكديس لا فوقها */}
                             <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)}></div>
-                            <div className="absolute left-0 mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 text-right animate-fadeIn">
+                            <div className="absolute left-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 text-right animate-fadeIn">
                                 <AuthViews.UserMenuItems ctx={{ currentUserRole, setShowUserMenu, handleOpenUserManagement, fetchAvailableSnapshots, setShowRestoreCenterModal, getDevicePinLockFor, currentUserIdRef, clearDevicePinLock }} />
                                 {/* مسح القاعدة إجراء إدارة نظام، فمكانه هنا مع الحسابات لا في لوحة التحكم،
                                     وفي آخر القائمة مفصولاً بحد أحمر. المدير يمسح مباشرة، والإداري ومُدخل
                                     البيانات يقدّمان طلب موافقة (المسار في clearAllData)، والمستعرض لا يراه. */}
                                 {currentUserRole !== 'viewer' && (
-                                    <div className="mt-1.5 pt-1.5 border-t border-red-200">
+                                    <div className="mt-1.5 pt-1.5 border-t border-red-200 first:mt-0 first:pt-0 first:border-t-0">
                                         <button
                                             onClick={() => { setShowUserMenu(false); clearAllData(); }}
                                             className="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 transition flex items-center gap-2 cursor-pointer"
