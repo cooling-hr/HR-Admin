@@ -1063,7 +1063,7 @@ export const UnitsScreen = ({ ctx }) => {
                     ))}
                     {nominatePeriod && (
                         // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
-                        <div className="fixed bottom-4 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
+                        <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
                             <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
                                 <span className="flex flex-col gap-0.5">
                                     <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>

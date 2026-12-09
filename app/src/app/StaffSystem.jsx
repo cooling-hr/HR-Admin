@@ -5555,7 +5555,7 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className={`min-h-screen bg-gray-50 ${(isOffline || justReconnected) ? 'pb-36 sm:pb-24' : ''}`}>
+                <div className={`min-h-screen bg-gray-50 ${(isOffline || justReconnected) ? 'net-bar-on pb-44 sm:pb-32' : ''}`}>
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}

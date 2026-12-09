@@ -110,7 +110,7 @@ export const SyncModal = ({ ctx }) => {
                                 <div>💾 آخر حفظ من هذا الجهاز: <span className="font-bold">{cloudSyncStatus.lastSaved || 'لا حفظ بعد في هذه الجلسة'}</span></div>
                             </div>
                         </div>
-                    ) : syncStatus.connected ? (
+                    ) : isOffline ? null : syncStatus.connected ? (
                         <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-right space-y-2">
                             <div className="flex items-center gap-2 font-bold text-emerald-800 text-sm">
                                 <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
@@ -656,7 +656,7 @@ export const OfflineBanner = ({ ctx }) => {
                 <button
                     type="button"
                     onClick={exportBackupJSON}
-                    className="px-5 py-3 min-h-[44px] rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap"
+                    className="px-5 py-3 min-h-[44px] rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                     💾 تصدير نسخة احتياطية الآن
                 </button>
