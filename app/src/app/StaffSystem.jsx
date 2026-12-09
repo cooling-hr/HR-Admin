@@ -5555,7 +5555,8 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className="min-h-screen bg-gray-50">
+                <div className={`min-h-screen bg-gray-50 ${(isOffline || justReconnected) ? 'pb-36 sm:pb-24' : ''}`}>
+                    {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
                     {showWelcome && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, org, proceedFromWelcome }} />}
@@ -5568,7 +5569,7 @@ return (
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
-                    <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate }} />
+                    <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, isOffline, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
                     
                     {/* ================================================================= */}
@@ -5610,7 +5611,7 @@ return (
                     {/* النوافذ العامة خارج main وخارج فرع لوحة التحكم: أزرارها في الشريط وقائمة المستخدم
                         ظاهرة في كل التبويبات، وكانت لا تُرسم إلا في اللوحة (2026-12-05). وبعد شاشة الترحيب في DOM فتعلوها. */}
             {/* نافذة تفاصيل المزامنة السحابية والمحلية لشعبة تبريد المركز */}
-            <AuthViews.SyncModal ctx={{ showSyncModal, setShowSyncModal, cloudSyncStatus, syncStatus, pushDataToServer }} />
+            <AuthViews.SyncModal ctx={{ showSyncModal, setShowSyncModal, cloudSyncStatus, syncStatus, pushDataToServer, isOffline }} />
     
 
                                 

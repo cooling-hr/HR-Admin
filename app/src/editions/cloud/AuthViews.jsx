@@ -10,6 +10,7 @@ import { ModalHeader } from '../../ui/ModalHeader';
 // إضافات الشريط العلوي: شارة تعطّل الحفظ السحابي ومؤشّر حالة الاتصال.
 export const HeaderExtras = ({ ctx }) => {
     const { cloudSyncStatus, syncStatus, setShowSyncModal, isOffline } = ctx;
+    // الانقطاع بالأحمر كله (نقطة ونص وإطار) كشريط الأسفل، لا كهرمانياً بنقطة حمراء داخله (Antigravity)
     return (
         <>
             {cloudSyncStatus && cloudSyncStatus.error && (
@@ -26,9 +27,11 @@ export const HeaderExtras = ({ ctx }) => {
                 type="button"
                 onClick={() => setShowSyncModal(true)}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border cursor-pointer transition shadow-md flex-shrink-0 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                    !isOffline && ((cloudSyncStatus && cloudSyncStatus.connected) || syncStatus.connected)
-                        ? 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200 hover:bg-emerald-900/80'
-                        : 'bg-amber-950/70 border-amber-400/30 text-amber-200 hover:bg-amber-900/80'
+                    isOffline
+                        ? 'bg-red-950/70 border-red-400/40 text-red-200 hover:bg-red-900/80'
+                        : ((cloudSyncStatus && cloudSyncStatus.connected) || syncStatus.connected)
+                            ? 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200 hover:bg-emerald-900/80'
+                            : 'bg-amber-950/70 border-amber-400/30 text-amber-200 hover:bg-amber-900/80'
                 }`}
                 title="اضغط لعرض تفاصيل المزامنة ورابط أجهزة الشعبة"
             >
@@ -39,11 +42,11 @@ export const HeaderExtras = ({ ctx }) => {
                             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                         </>
                     ) : (
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                        <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isOffline ? 'bg-red-500' : 'bg-amber-500'}`}></span>
                     )}
                 </span>
                 <span className="text-xs font-bold">
-                    {isOffline ? '🔴 لا يوجد اتصال بالإنترنت' : (typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
+                    {isOffline ? 'لا يوجد اتصال بالإنترنت' :(typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
                 </span>
             </button>
             {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع. شارة مستقلة لا جزء
@@ -64,7 +67,7 @@ export const HeaderExtras = ({ ctx }) => {
 // نافذة تفاصيل المزامنة وبثّ البيانات. تُستدعى في موضعها الأصلي من الشجرة تماماً:
 // نقل نافذة منبثقة إلى موضع آخر يغيّر سياق تكديسها، وقد حبس ذلك النوافذ سابقاً في هذا المشروع.
 export const SyncModal = ({ ctx }) => {
-    const { showSyncModal, setShowSyncModal, cloudSyncStatus, syncStatus, pushDataToServer } = ctx;
+    const { showSyncModal, setShowSyncModal, cloudSyncStatus, syncStatus, pushDataToServer, isOffline } = ctx;
     return (
         <>
     {showSyncModal && (
@@ -87,8 +90,15 @@ export const SyncModal = ({ ctx }) => {
                             <div className="text-xs text-red-800 leading-relaxed">{cloudSyncStatus.error}</div>
                         </div>
                     )}
+                    {/* الانقطاع يتقدم على «متصل»: كانت النافذة تعرض الأخضر والمؤشر في الترويسة أحمر (Antigravity) */}
+                    {isOffline && (
+                        <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-right space-y-1" role="alert">
+                            <div className="font-bold text-red-800 text-sm">🔴 لا يوجد اتصال بالإنترنت</div>
+                            <div className="text-xs text-red-800 leading-relaxed">تعديلاتك الآن على هذا الجهاز فقط ولا تصل السحابة. لا تغلق الصفحة ولا تحدّثها، وصدّر نسخة احتياطية (JSON) ثم استوردها بعد عودة الاتصال.</div>
+                        </div>
+                    )}
                     {/* بطاقة حالة الاتصال */}
-                    {cloudSyncStatus && cloudSyncStatus.connected ? (
+                    {!isOffline && cloudSyncStatus && cloudSyncStatus.connected ? (
                         <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-200 text-right space-y-2">
                             <div className="flex items-center gap-2 font-bold text-indigo-900 text-sm">
                                 <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
@@ -646,7 +656,7 @@ export const OfflineBanner = ({ ctx }) => {
                 <button
                     type="button"
                     onClick={exportBackupJSON}
-                    className="px-4 py-1.5 rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap"
+                    className="px-5 py-3 min-h-[44px] rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap"
                 >
                     💾 تصدير نسخة احتياطية الآن
                 </button>
@@ -665,8 +675,9 @@ export const OfflineBanner = ({ ctx }) => {
 
 // شريط «يتوفر تحديث»: ثابت أعلى الشاشة، لا يُطبع
 export const UpdateBanner = ({ ctx }) => {
-    const { updateAvailable, reloadForUpdate } = ctx;
-    if (!updateAvailable) return null;
+    const { updateAvailable, reloadForUpdate, isOffline, justReconnected } = ctx;
+    // يُخفى أثناء شريط الانقطاع والعودة: يتراكب عليه في الزاوية، وزرّه يدعو إلى تحديث الصفحة والشريط الأحمر يقول لا تحدّثها
+    if (!updateAvailable || isOffline || justReconnected) return null;
     // أسفل الشاشة في الزاوية لا أعلاها: الأعلى يحجب العنوان وشريط التنقل اللاصق وشريط طلب الحذف.
     // z-40 فوق التنقل (z-30) وتحت النوافذ (z-50). ألوان لا تعيد طبقة الوضع الليلي تعريفها
     // (bg-white وtext-red-700 وborder-red-300 تتحول ليلاً فيتشوه الزر)
