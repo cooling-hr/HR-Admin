@@ -770,6 +770,8 @@ const BUILD_LABEL = (() => {
                 systemUsers,
                 updateLocalOfflineAdminPin,
                 updateAvailable,
+                isOffline,
+                justReconnected,
                 useAnotherAccount,
                 userFormLocalPart,
                 userFormManualUid,
@@ -5565,8 +5567,9 @@ return (
                     {/* رأس الصفحة الكلاسيكي المطور بألوان زاهية وراقية كالسابق */}
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
+                    <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate }} />
-                    <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
+                    <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, isOffline, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
                     
                     {/* ================================================================= */}
                     {/* شريط التنقل: أقسام في الأعلى، وشرائح تصفية داخل القسم            */}

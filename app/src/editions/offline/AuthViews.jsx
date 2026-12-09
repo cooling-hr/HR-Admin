@@ -199,3 +199,4 @@ export const RevealPinsToggle = ({ ctx }) => {
     );
 };
 export const UpdateBanner = () => null;   // لا تحديث تلقائي في النسخة المحلية
+export const OfflineBanner = () => null;  // النسخة المحلية لا تعتمد على الإنترنت أصلاً

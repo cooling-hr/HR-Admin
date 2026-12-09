@@ -1340,6 +1340,54 @@ React.useEffect(() => {
         document.removeEventListener('visibilitychange', onVisible);
     };
 }, []);
+// ===== انقطاع الإنترنت (طلب أسامة 2026-12-09) =====
+// موظفون ينقطع عنهم الإنترنت ويواصلون العمل بلا علم: المؤشر كان يبقى أخضر «متصل» لأن فشل الاستطلاع الدوري
+// يُعدّ اتصالاً، وشارة الفشل لا تظهر إلا بعد محاولة حفظ وصغيرة في الترويسة. الآن: حدث المتصفح offline يكشفه فوراً،
+// وفشل جلب السحابة مرتين متتاليتين (نحو 10 ثوانٍ) يكشفه حين يكذب navigator.onLine (واي فاي بلا إنترنت).
+// حدّ معروف: اتصال معلّق لا يرفض ولا ينجح لا يُكشف حتى ينتهي طلبه.
+const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+const [justReconnected, setJustReconnected] = useState(false);
+const isOfflineRef = React.useRef(isOffline);
+const netFailRef = React.useRef(0);
+const reconnectTimerRef = React.useRef(null);
+const markNetworkDown = (immediate) => {
+    netFailRef.current += 1;
+    if (!immediate && netFailRef.current < 2) return;
+    if (isOfflineRef.current) return;
+    isOfflineRef.current = true;
+    setIsOffline(true);
+    setJustReconnected(false);
+};
+const markNetworkUp = () => {
+    netFailRef.current = 0;
+    if (!isOfflineRef.current) return;
+    isOfflineRef.current = false;
+    setIsOffline(false);
+    setJustReconnected(true);
+    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = setTimeout(() => setJustReconnected(false), 10000);
+    // الحفظ المعلّق لا ينتظر مؤقت إعادة المحاولة (حتى 60 ثانية): يُعاد الآن بالحزمة التي فشلت نفسها
+    if (unsavedPushRef.current && pushDataToCloudRef.current) {
+        if (pushRetryTimerRef.current) {
+            clearTimeout(pushRetryTimerRef.current);
+            pushRetryTimerRef.current = null;
+        }
+        const failed = lastFailedBundleRef.current;
+        pushDataToCloudRef.current(failed ? { ...failed, lastCloudUpdate: undefined } : null, { auto: true });
+    }
+};
+React.useEffect(() => {
+    const onOffline = () => markNetworkDown(true);
+    // رجوع الواجهة للشبكة لا يعني وصول الإنترنت: يُجلب من السحابة فإن نجح الجلب أُعلن الاتصال
+    const onOnline = () => { fetchCloudData(); };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+        window.removeEventListener('offline', onOffline);
+        window.removeEventListener('online', onOnline);
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    };
+}, []);
 // زر «تحديث الآن»: لا يُعلَق بتحذير المتصفح؛ يسأل صراحةً إن كان هناك تعديل لم يُحفظ
 const reloadForUpdate = () => {
     if (unsavedPushRef.current && !window.confirm('آخر تعديل لديك لم يُحفظ في السحابة وسيضيع عند التحديث. هل تريد التحديث الآن؟')) {
@@ -1374,10 +1422,20 @@ const fetchCloudData = async () => {
     try {
         // موثَّق عمداً: بيانات الملاك (أسماء وهواتف وعناوين) لم تعد مقروءة للعموم،
         // فقراءتها تحتاج توكن حساب له دور مسند — لذا cloudFetch لا fetch عارياً
-        const res = await cloudFetch(FIREBASE_DB_URL + '?t=' + Date.now(), {
-            method: 'GET',
-            headers: { 'Cache-Control': 'no-cache' }
-        });
+        let res;
+        try {
+            res = await cloudFetch(FIREBASE_DB_URL + '?t=' + Date.now(), {
+                method: 'GET',
+                headers: { 'Cache-Control': 'no-cache' }
+            });
+        } catch (netErr) {
+            // الطلب نفسه لم يصل الخادم (لا رد من أي نوع): انقطاع، لا خطأ في المعالجة
+            markNetworkDown(false);
+            throw netErr;
+        }
+        // أي رد من الخادم (حتى الرفض) يعني أن الإنترنت واصل
+        // (بوابة الرمز المغلقة ترجع ردّاً مصطنعاً بلا شبكة: لا يُحسب اتصالاً)
+        if (pinGateOpenRef.current) markNetworkUp();
         if (res.ok) {
             const cloudData = await res.json();
             if (cloudData && typeof cloudData === 'object') {
@@ -2212,6 +2270,8 @@ const isSelfUser = (u) => { const key = sessionKeyFor(u); return !!key && key ==
     isCheckingLogin,
     reloadForUpdate,
     updateAvailable,
+    isOffline,
+    justReconnected,
     isDarkTheme,
     isInitialCloudLoadCompleteRef,
     isLoadingSnapshots,
