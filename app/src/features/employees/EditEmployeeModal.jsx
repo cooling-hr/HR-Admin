@@ -397,26 +397,29 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     </div>
                                     <div className="col-span-1 md:col-span-3">
                                         <label className="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer">
-                                            <input type="checkbox" checked={typeof editingEmployee.nurseryEarlyLeaveFrom === 'string'}
+                                            <input type="checkbox" checked={typeof editingEmployee.nurseryEarlyLeaveFrom === 'string' && !(editingEmployee.nurseryEarlyLeaveTo && editingEmployee.nurseryEarlyLeaveTo < editingEmployee.nurseryEarlyLeaveFrom)}
                                                 onChange={(e) => updateEditField('nurseryEarlyLeaveFrom', e.target.checked ? localDateStr() : undefined)}
                                                 className="w-4 h-4" />
                                             👶 إذن خروج مبكر يومي (طفل في الحضانة)
                                         </label>
                                         {/* كالإذن السابق: العلامة وحدها تلغي الإذن، والتاريخ الفارغ = لا إذن */}
-                                        {typeof editingEmployee.nurseryEarlyLeaveFrom === 'string' && (
-                                            <div className="mt-2 max-w-xs">
-                                                <label htmlFor="edit-nurseryEarlyLeaveFrom" className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من</label>
-                                                <input id="edit-nurseryEarlyLeaveFrom"
-                                                    ref={el => { if (el) buildDatePicker('edit-nurseryEarlyLeaveFrom'); }}
-                                                    type="text"
-                                                    placeholder="السنة-الشهر-اليوم (مثال: 2026-12-09)"
-                                                    value={editingEmployee.nurseryEarlyLeaveFrom || ''}
-                                                    onChange={(e) => updateEditField('nurseryEarlyLeaveFrom', e.target.value)}
-                                                    className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        {/* تثبيت أُلغي في يوم بدايته نفسه يترك نطاقاً مقلوباً (To < From): لا يشمل يوماً، فتُعدّ الخانة غير مؤشَّرة */}
+                                        {typeof editingEmployee.nurseryEarlyLeaveFrom === 'string' && !(editingEmployee.nurseryEarlyLeaveTo && editingEmployee.nurseryEarlyLeaveTo < editingEmployee.nurseryEarlyLeaveFrom) && (
+                                            <>
+                                                <div className="mt-2 max-w-xs">
+                                                    <label htmlFor="edit-nurseryEarlyLeaveFrom" className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من</label>
+                                                    <input id="edit-nurseryEarlyLeaveFrom"
+                                                        ref={el => { if (el) buildDatePicker('edit-nurseryEarlyLeaveFrom'); }}
+                                                        type="text"
+                                                        placeholder="السنة-الشهر-اليوم (مثال: 2026-12-09)"
+                                                        value={editingEmployee.nurseryEarlyLeaveFrom || ''}
+                                                        onChange={(e) => updateEditField('nurseryEarlyLeaveFrom', e.target.value)}
+                                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                                </div>
                                                 {editingEmployee.nurseryEarlyLeaveTo && (
                                                     <div className="text-xs text-amber-700 font-bold mt-1">ملغى اعتباراً من اليوم التالي لـ {editingEmployee.nurseryEarlyLeaveTo} (من قائمة الموقف اليومي)</div>
                                                 )}
-                                            </div>
+                                            </>
                                         )}
                                         <div className="text-xs text-gray-500 mt-1">يظهر في كشف الموقف اليومي بموقف دوام صباحي وملاحظة: إجازة حضانة الأطفال. ويُثبَّت أيضاً من قائمة الموقف اليومي بخيار «إجازة حضانة»</div>
                                     </div>
