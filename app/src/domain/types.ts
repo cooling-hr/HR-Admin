@@ -76,6 +76,7 @@ export interface Employee {
   globalPriorityRank?: number;                  // أولوية عامة تسبق كل الوحدات (sortByJobNumber/sortByJobTitleHierarchy/ensureTopTwo)
   unitPriorityRank?: number;                    // أولوية ضمن وحدته فقط (sortByJobTitleHierarchy)
   caregiverEarlyLeaveFrom?: string;             // إذن خروج مبكر يومي (يعيل ذويه المرضى) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
+  caregiverEarlyLeaveTo?: string;               // آخر يوم للإذن أعلاه (شاملاً) بعد إلغائه من قائمة الموقف؛ فارغ = ساري
   nurseryEarlyLeaveFrom?: string;               // إذن خروج مبكر يومي (أم لطفل في الحضانة) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
   nurseryEarlyLeaveTo?: string;                 // آخر يوم للإذن أعلاه (شاملاً) بعد إلغائه من قائمة الموقف؛ فارغ = ساري
   specialNeedsRest?: RestPoint[];           // يوم استراحة ذوي الاحتياجات الخاصة الثابت، مؤرَّخ (domain/specialNeedsRest.ts)

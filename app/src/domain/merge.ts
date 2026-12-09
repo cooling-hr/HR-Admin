@@ -46,6 +46,7 @@ export const FIELD_NAMES_AR: Record<string, string> = {
     unitPriorityRank: 'أولوية الترتيب ضمن الوحدة',
     safetyRosterExempt: 'استثناء من قائمة معدات السلامة',
     caregiverEarlyLeaveFrom: 'إذن الخروج المبكر اليومي (اعتباراً من)',
+    caregiverEarlyLeaveTo: 'إذن الخروج المبكر اليومي (حتى)',
     nurseryEarlyLeaveFrom: 'إذن الخروج المبكر لأطفال الحضانة (اعتباراً من)',
     nurseryEarlyLeaveTo: 'إذن الخروج المبكر لأطفال الحضانة (حتى)',
     // حقلان منظَّمان (مصفوفة نقاط) يُعالَجان في analyzeMerge معالجة خاصة لا كنصّ

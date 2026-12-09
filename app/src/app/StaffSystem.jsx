@@ -37,7 +37,7 @@ import { StaffListScreen } from '../features/staffList/StaffListScreen';
 import { ShiftConfirmModal } from '../features/shifts/ShiftConfirmModal';
 import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
-import { NURSERY_STATUS_OPTION, dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn, hasNurseryEarlyLeaveOn } from '../domain/hourlyLeave';
+import { EARLY_LEAVE_KINDS, dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn } from '../domain/hourlyLeave';
 import { dailyStatusCategory, countDailyCategories, isOvertimeStatus } from '../domain/dailyCounts';
 import { SPECIAL_NEEDS_REST, isFixedRestDay, restWeekdayOn, setRestFrom, weekdayOf, weekdayName } from '../domain/specialNeedsRest';
 import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
@@ -1433,56 +1433,69 @@ const BUILD_LABEL = (() => {
                     }
                 }
 
-                // إجازة الحضانة (طلب أسامة 2026-12-09): خيار في قائمة الموقف اليومي يُثبَّت إذناً يومياً في سجل الموظف
-                // (nurseryEarlyLeaveFrom) ويسري كل يوم دوام صباحي حتى يُلغى بـ«الافتراضي». الموقف المخزَّن يبقى «دوام صباحي»
-                // فلا يتغير عدّ ولا استمارة ولا ماء، وملاحظته في كشف الموقف اليومي. لا يُكتب موقف يومي.
+                // إذنا الخروج المبكر اليومي (حضانة الأطفال 2026-12-09، ورعاية ذوي الاحتياجات نُقل إلى هنا بطلب أسامة في اليوم نفسه):
+                // خياران في قائمة الموقف اليومي يُثبَّت كل منهما إذناً يومياً في سجل الموظف (<from>) ويسري كل يوم دوام صباحي
+                // حتى يُلغى بـ«الافتراضي». الموقف المخزَّن يبقى «دوام صباحي» فلا يتغير عدّ ولا استمارة ولا ماء، وملاحظته في
+                // كشف الموقف اليومي. لا يُكتب موقف يومي. الجدول EARLY_LEAVE_KINDS في domain/hourlyLeave.ts.
                 const hasDayOverride = !!(dailyStatusOverrides[dateStr] && dailyStatusOverrides[dateStr][empId]);
-                if (status === NURSERY_STATUS_OPTION) {
+                const earlyKind = EARLY_LEAVE_KINDS.find(k => k.option === status);
+                if (earlyKind) {
                     // قيمة واجهة لا تُكتب موقفاً يومياً أبداً: كل المسارات هنا تنتهي بـreturn
                     if (!emp || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
                     if (employeeOn(emp, dateStr).workType !== 'صباحي') {
-                        alert('⛔ إجازة الحضانة للدوام الصباحي فقط، والمنتسب (' + emp.name + ') ليس صباحياً في ' + dateStr + '.');
+                        alert('⛔ ' + earlyKind.name + ' للدوام الصباحي فقط، والمنتسب (' + emp.name + ') ليس صباحياً في ' + dateStr + '.');
                         return;
                     }
                     if (hasDayOverride) {
-                        alert('ℹ️ لهذا اليوم موقف معدَّل للمنتسب (' + emp.name + ').' + '\n\nاختر «الافتراضي» أولاً لإعادته إلى موقفه الطبيعي، ثم اختر «إجازة حضانة».');
+                        alert('ℹ️ لهذا اليوم موقف معدَّل للمنتسب (' + emp.name + ').' + '\n\nاختر «الافتراضي» أولاً لإعادته إلى موقفه الطبيعي، ثم اختر «' + earlyKind.option + '».');
                         return;
                     }
-                    if (hasNurseryEarlyLeaveOn(emp, dateStr)) {
-                        alert('ℹ️ إجازة الحضانة مثبَّتة أصلاً للمنتسب (' + emp.name + ') في ' + dateStr + '، وتظهر في أيام الدوام الصباحي.');
+                    if (earlyKind.isOn(emp, dateStr)) {
+                        alert('ℹ️ ' + earlyKind.name + ' مثبَّتة أصلاً للمنتسب (' + emp.name + ') في ' + dateStr + '، وتظهر في أيام الدوام الصباحي.');
                         return;
                     }
                     const NLn = String.fromCharCode(10);
-                    if (!confirm('👶 تثبيت إجازة الحضانة:' + NLn + NLn +
+                    const prevFrom = emp[earlyKind.from], prevTo = emp[earlyKind.to];
+                    if (!confirm('📌 تثبيت ' + earlyKind.name + ':' + NLn + NLn +
                         'هل تريد تثبيت الخروج المبكر اليومي للمنتسب (' + emp.name + ') اعتباراً من ' + dateStr + '، في كل يوم دوام صباحي في هذا الشهر والأشهر التالية حتى يُلغى؟' + NLn + NLn +
-                        (emp.nurseryEarlyLeaveFrom && emp.nurseryEarlyLeaveTo
-                            ? '⚠️ كانت لها إجازة حضانة سابقة من ' + emp.nurseryEarlyLeaveFrom + ' إلى ' + emp.nurseryEarlyLeaveTo + ': تُستبدل بالتثبيت الجديد، فلا تظهر ملاحظتها في كشوف تلك الأيام بعد اليوم.' + NLn + NLn
+                        (prevFrom && prevTo
+                            ? '⚠️ كانت له ' + earlyKind.name + ' سابقة من ' + prevFrom + ' إلى ' + prevTo + ': تُستبدل بالتثبيت الجديد، فلا تظهر ملاحظتها في كشوف تلك الأيام بعد اليوم.' + NLn + NLn
                             : '') +
                         '• [موافق / OK]: التثبيت اعتباراً من ' + dateStr + '.' + NLn +
                         '• [إلغاء / Cancel]: لا تغيير.' + NLn + NLn +
                         'لإلغاء التثبيت لاحقاً: اختر «الافتراضي» في أحد أيام الدوام.')) return;
-                    const nurseryStaff = (returnStaff || staff).map(s => s.id === emp.id ? { ...s, nurseryEarlyLeaveFrom: dateStr, nurseryEarlyLeaveTo: undefined } : s);
-                    setStaff(nurseryStaff);
-                    safeStorage.setItem('staffData', JSON.stringify(nurseryStaff));
-                    pushDataToCloud(buildCloudBundle({ staffData: nurseryStaff }));
-                    logAuditEvent('nursery_leave_fix:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
+                    const pinnedStaff = (returnStaff || staff).map(s => s.id === emp.id ? { ...s, [earlyKind.from]: dateStr, [earlyKind.to]: undefined } : s);
+                    setStaff(pinnedStaff);
+                    safeStorage.setItem('staffData', JSON.stringify(pinnedStaff));
+                    pushDataToCloud(buildCloudBundle({ staffData: pinnedStaff }));
+                    logAuditEvent(earlyKind.audit + '_fix:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
                     return;
                 }
-                // «الافتراضي» في يوم تظهر فيه إجازة الحضانة (بلا تعديل يومي): يسأل عن إلغاء التثبيت من هذا اليوم فصاعداً
-                if (emp && status === 'default' && !hasDayOverride && hasNurseryEarlyLeaveOn(emp, dateStr)
+                // «الافتراضي» في يوم يظهر فيه إذن (بلا تعديل يومي): يسأل عن إلغاء كل إذن ساري من هذا اليوم فصاعداً (سؤال لكل إذن)
+                if (emp && status === 'default' && !hasDayOverride
                     && ['دوام صباحي', 'حضور فعلي'].includes(getEmployeeDailyStatus(emp, dateStr))) {
-                    const NLc = String.fromCharCode(10);
-                    const dayBeforeN = localDateStr(new Date(dateStr).getTime() - 86400000);
-                    if (!confirm('👶 إلغاء تثبيت إجازة الحضانة:' + NLc + NLc +
-                        'إجازة الحضانة مثبَّتة للمنتسب (' + emp.name + ') منذ ' + emp.nurseryEarlyLeaveFrom + '.' + NLc + NLc +
-                        '• [موافق / OK]: إلغاء التثبيت اعتباراً من ' + dateStr + ' (ما قبله يبقى كما هو).' + NLc +
-                        '• [إلغاء / Cancel]: يبقى التثبيت كما هو.')) return;
-                    const cancelledStaff = (returnStaff || staff).map(s => s.id === emp.id ? { ...s, nurseryEarlyLeaveTo: dayBeforeN } : s);
-                    setStaff(cancelledStaff);
-                    safeStorage.setItem('staffData', JSON.stringify(cancelledStaff));
-                    pushDataToCloud(buildCloudBundle({ staffData: cancelledStaff }));
-                    logAuditEvent('nursery_leave_cancel:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
-                    return;
+                    const activeKinds = EARLY_LEAVE_KINDS.filter(k => k.isOn(emp, dateStr));
+                    if (activeKinds.length) {
+                        const NLc = String.fromCharCode(10);
+                        const dayBeforeN = localDateStr(new Date(dateStr).getTime() - 86400000);
+                        const cancelled = activeKinds.filter(k => confirm('📌 إلغاء تثبيت ' + k.name + ':' + NLc + NLc +
+                            k.name + ' مثبَّتة للمنتسب (' + emp.name + ') منذ ' + emp[k.from] + '.' + NLc + NLc +
+                            '• [موافق / OK]: إلغاء التثبيت اعتباراً من ' + dateStr + ' (ما قبله يبقى كما هو).' + NLc +
+                            '• [إلغاء / Cancel]: يبقى التثبيت كما هو.'));
+                        if (cancelled.length) {
+                            const cancelledStaff = (returnStaff || staff).map(s => {
+                                if (s.id !== emp.id) return s;
+                                const next = { ...s };
+                                cancelled.forEach(k => { next[k.to] = dayBeforeN; });
+                                return next;
+                            });
+                            setStaff(cancelledStaff);
+                            safeStorage.setItem('staffData', JSON.stringify(cancelledStaff));
+                            pushDataToCloud(buildCloudBundle({ staffData: cancelledStaff }));
+                            cancelled.forEach(k => logAuditEvent(k.audit + '_cancel:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName));
+                        }
+                        return;
+                    }
                 }
 
                 // استراحة ذوي الاحتياجات الخاصة أيامها ثابتة غالباً (طلب أسامة 2026-10-30، وصارت قاعدة مؤرَّخة 2026-12-02):
@@ -3765,7 +3778,7 @@ const BUILD_LABEL = (() => {
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v9.9.1 Enterprise Cloud Edition',
+                        version: 'v9.9.2 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -4286,9 +4299,6 @@ const BUILD_LABEL = (() => {
                 } else if (field === 'jobNumber') {
                     // يُوحَّد فور الكتابة، لا عند المقارنة وحدها — فلا تتراكم بيانات جديدة بخط أرقام مختلف
                     setEditingEmployee({...editingEmployee, jobNumber: normalizeJobNumber(value)});
-                } else if (field === 'nurseryEarlyLeaveFrom') {
-                    // تغيير بداية إذن الحضانة (تأشير أو إلغاء أو تاريخ جديد) يمسح نهايته في تحديث واحد: الإذن ساريٌ من جديد
-                    setEditingEmployee({...editingEmployee, nurseryEarlyLeaveFrom: value, nurseryEarlyLeaveTo: undefined});
                 } else {
                     setEditingEmployee({...editingEmployee, [field]: value});
                 }
@@ -5658,7 +5668,7 @@ return (
                     
                     <footer className="bg-gray-800 text-white mt-12 py-6 text-center">
                         <p>© 2026 {org.company} - {org.section}</p>
-                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v9.9.1 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
+                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v9.9.2 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>
             );

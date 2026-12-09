@@ -28,23 +28,35 @@ export const dailyStatusNote = (status: string, timing?: string | null, overtime
     return '';
 };
 
-// إذن الخروج المبكر اليومي (2026-11-29): الصباحي الذي يعيل ذويه المرضى يظهر في كشف الموقف اليومي
-// بموقف «دوام صباحي» وهذه الملاحظة، اعتباراً من تاريخ الإذن (YYYY-MM-DD تُقارن معجمياً).
+// إذنا الخروج المبكر اليومي: رعاية ذوي الاحتياجات (2026-11-29) وأمهات أطفال الحضانة (2026-12-09). الصباحي وحده يظهر بهما
+// في كشف الموقف اليومي بموقف «دوام صباحي» وملاحظة الإذن (الشرط في الكشف). تُثبَّت وتُلغى من قائمة الموقف اليومي
+// (طلب أسامة 2026-12-09: كل ما يخص الدوام والمواقف في مكان واحد، لا في بطاقة الموظف): الخيار قيمة واجهة فقط،
+// والموقف المخزَّن يبقى «دوام صباحي» فلا يتغير عدّ ولا استمارة ولا ماء. الإذن من تاريخ التثبيت (YYYY-MM-DD تُقارن
+// معجمياً) حتى حقل النهاية إن وُجد (آخر يوم، شاملاً، يُكتب عند الإلغاء)؛ فارغ = ساري.
 export const CAREGIVER_EARLY_LEAVE_NOTE = 'إجازة ذوي الاحتياجات الخاصة';
-export const hasCaregiverEarlyLeaveOn = (emp: { caregiverEarlyLeaveFrom?: string } | null | undefined, date: string): boolean =>
-    !!emp?.caregiverEarlyLeaveFrom && date >= emp.caregiverEarlyLeaveFrom;
-
-// إذن الخروج المبكر اليومي لأمهات أطفال الحضانة (طلب أسامة 2026-12-09): بالطريقة نفسها وحقل مستقل
-// (nurseryEarlyLeaveFrom)، فلا يمسّ بيانات إذن ذوي الاحتياجات القائمة. الصباحي وحده يظهر به (الشرط في الكشف).
-// ويُثبَّت من قائمة الموقف اليومي بخيار «إجازة حضانة» (قيمة واجهة فقط: الموقف المخزَّن يبقى «دوام صباحي»
-// فلا يتغير عدّ ولا استمارة ولا ماء). من تاريخ التثبيت حتى nurseryEarlyLeaveTo إن وُجد (آخر يوم، شاملاً).
+export const CAREGIVER_STATUS_OPTION = 'إجازة رعاية ذوي الاحتياجات';
 export const NURSERY_EARLY_LEAVE_NOTE = 'إجازة حضانة الأطفال';
 export const NURSERY_STATUS_OPTION = 'إجازة حضانة';
-export const hasNurseryEarlyLeaveOn = (emp: { nurseryEarlyLeaveFrom?: string; nurseryEarlyLeaveTo?: string } | null | undefined, date: string): boolean =>
+
+type EarlyLeaveFields = {
+    caregiverEarlyLeaveFrom?: string; caregiverEarlyLeaveTo?: string;
+    nurseryEarlyLeaveFrom?: string; nurseryEarlyLeaveTo?: string;
+};
+type EarlyLeaveEmp = EarlyLeaveFields | null | undefined;
+
+export const hasCaregiverEarlyLeaveOn = (emp: EarlyLeaveEmp, date: string): boolean =>
+    !!emp?.caregiverEarlyLeaveFrom && date >= emp.caregiverEarlyLeaveFrom && (!emp.caregiverEarlyLeaveTo || date <= emp.caregiverEarlyLeaveTo);
+export const hasNurseryEarlyLeaveOn = (emp: EarlyLeaveEmp, date: string): boolean =>
     !!emp?.nurseryEarlyLeaveFrom && date >= emp.nurseryEarlyLeaveFrom && (!emp.nurseryEarlyLeaveTo || date <= emp.nurseryEarlyLeaveTo);
 
+// وصف كل إذن لمن يثبّته ويلغيه من القائمة: ترتيب القائمة هو ترتيب العرض عند وجود الإذنين معاً
+export const EARLY_LEAVE_KINDS = [
+    { option: NURSERY_STATUS_OPTION, name: 'إجازة الحضانة', note: NURSERY_EARLY_LEAVE_NOTE, from: 'nurseryEarlyLeaveFrom', to: 'nurseryEarlyLeaveTo', audit: 'nursery_leave', isOn: hasNurseryEarlyLeaveOn },
+    { option: CAREGIVER_STATUS_OPTION, name: 'إجازة رعاية ذوي الاحتياجات', note: CAREGIVER_EARLY_LEAVE_NOTE, from: 'caregiverEarlyLeaveFrom', to: 'caregiverEarlyLeaveTo', audit: 'caregiver_leave', isOn: hasCaregiverEarlyLeaveOn },
+] as const;
+
 // ملاحظة الإذن السارية في التاريخ (فارغة = لا إذن). من له الإذنان تُكتب ملاحظتاهما معاً.
-export const earlyLeaveNoteOn = (emp: { caregiverEarlyLeaveFrom?: string; nurseryEarlyLeaveFrom?: string; nurseryEarlyLeaveTo?: string } | null | undefined, date: string): string =>
+export const earlyLeaveNoteOn = (emp: EarlyLeaveEmp, date: string): string =>
     [
         hasCaregiverEarlyLeaveOn(emp, date) ? CAREGIVER_EARLY_LEAVE_NOTE : '',
         hasNurseryEarlyLeaveOn(emp, date) ? NURSERY_EARLY_LEAVE_NOTE : '',
