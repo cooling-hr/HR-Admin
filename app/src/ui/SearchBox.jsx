@@ -17,7 +17,8 @@ const scrollToFirstSearchHit = () => {
                  + (pickerEl ? pickerEl.getBoundingClientRect().height : 0) + 18;
     const target = hit.getBoundingClientRect().top + window.scrollY - offset;
     window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
-    if (hit.animate) hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' });
+    // الوميض بعد بدء التمرير السلس لا معه، وإلا انقضى أغلبه قبل وصول الصف إلى العين (Antigravity)
+    if (hit.animate) setTimeout(() => hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' }), 350);
 };
 export const SearchBox = ({ value, onChange, ariaLabel }) => {
     const inputRef = useRef(null);

@@ -22,8 +22,8 @@ import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 export const DAILY_STATUS_GROUPS = [
     { label: 'الأكثر تكراراً', options: [
         { value: 'إجازة اعتيادية', label: '🏖️ إجازة اعتيادية', className: 'bg-white text-rose-700 font-bold' },
-        { value: 'إجازة زمنية', label: '⏰ إجازة زمنية', className: 'bg-white text-amber-700 font-bold' },
-        { value: 'ورقة عمل', label: '📝 ورقة عمل', className: 'bg-white text-emerald-700 font-bold' },
+        { value: 'إجازة زمنية', label: '⏰ إجازة زمنية', className: 'bg-white text-blue-700 font-bold' },
+        { value: 'ورقة عمل', label: '📝 ورقة عمل', className: 'bg-white text-orange-700 font-bold' },
         { value: 'إجازة مرضية', label: '🏥 إجازة مرضية', className: 'bg-white text-rose-700 font-bold' },
     ] },
     { label: 'باقي الحالات', options: [
@@ -639,7 +639,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'دوام مسائي (12 ساعة)') statusBadgeColor = 'bg-indigo-900 text-indigo-100 border-indigo-900 hover:bg-indigo-800';
                                                     else if (status === 'دوام 24 ساعة') statusBadgeColor = 'bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-200';
                                                     // الزمنية أزرق وورقة العمل برتقالي (طلب أسامة 2026-12-09)، قبل فحص «إجازة» و«استراحة»
-                                                    else if (isHourlyLeaveStatus(status)) statusBadgeColor = 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 font-bold';
+                                                    else if (isHourlyLeaveStatus(status)) statusBadgeColor = 'bg-blue-600 text-white border-blue-600 font-bold'; // داكن ليتميز عن «دوام صباحي» الأزرق الفاتح (Antigravity)
                                                     else if (status === 'ورقة عمل') statusBadgeColor = 'bg-orange-50 text-orange-800 border-orange-200 font-bold';
                                                     else if (status.includes('استراحة')) statusBadgeColor = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
                                                     else if (status.includes('إجازة') || status.includes('مرضية')) statusBadgeColor = 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
@@ -1171,7 +1171,7 @@ export const UnitsScreen = ({ ctx }) => {
                             </div>
                             <div className="p-6">
                                 {results.length > 0 ? (
-                                    <div data-search-hit="" className="overflow-x-auto">
+                                    <div className="overflow-x-auto">
                                         <table className="w-full">
                                             <thead className="bg-gray-100">
                                                 <tr>
@@ -1186,7 +1186,7 @@ export const UnitsScreen = ({ ctx }) => {
                                             </thead>
                                             <tbody>
                                                 {results.map((s, i) => (
-                                                    <tr key={s.id} className={`border-b hover:bg-gray-50 transition ${overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+                                                    <tr key={s.id} data-search-hit="" className={`border-b hover:bg-gray-50 transition ${overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
                                                         <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                         <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                         <td className="px-4 py-3">
