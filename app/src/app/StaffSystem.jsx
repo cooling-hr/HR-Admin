@@ -37,7 +37,7 @@ import { StaffListScreen } from '../features/staffList/StaffListScreen';
 import { ShiftConfirmModal } from '../features/shifts/ShiftConfirmModal';
 import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
-import { CAREGIVER_EARLY_LEAVE_NOTE, dailyReportStatusLabel, dailyStatusNote, hasCaregiverEarlyLeaveOn } from '../domain/hourlyLeave';
+import { dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn } from '../domain/hourlyLeave';
 import { dailyStatusCategory, countDailyCategories, isOvertimeStatus } from '../domain/dailyCounts';
 import { SPECIAL_NEEDS_REST, isFixedRestDay, restWeekdayOn, setRestFrom, weekdayOf, weekdayName } from '../domain/specialNeedsRest';
 import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
@@ -2150,8 +2150,8 @@ const BUILD_LABEL = (() => {
                                 return true; // ويظهر من حضر رغم الإغلاق، ومن له عذر آخر
                             } else {
                                 // في أيام الدوام الاعتيادية (ليست عطلة):
-                                if ((status === 'دوام صباحي' || status === 'حضور فعلي') && hasCaregiverEarlyLeaveOn(s, dailyReportDate)) {
-                                    return true; // صاحب إذن الخروج المبكر اليومي يظهر بملاحظته
+                                if ((status === 'دوام صباحي' || status === 'حضور فعلي') && earlyLeaveNoteOn(s, dailyReportDate)) {
+                                    return true; // صاحب إذن الخروج المبكر اليومي (ذوو الاحتياجات أو الحضانة) يظهر بملاحظته
                                 }
                                 if (status === 'دوام صباحي' || status === 'حضور فعلي' || status.includes('تعذر حضور') || status.includes('تعذر')) {
                                     return false; // إخفاء الحاضرين في الدوام الصباحي الاعتيادي ومن تعذر حضورهم (معاملة العطل)
@@ -2178,7 +2178,7 @@ const BUILD_LABEL = (() => {
                                 const rowWorkType = employeeOn(s, dailyReportDate).workType;
                                 const isCaregiverRow = rowWorkType === 'صباحي' && !isOffDay
                                     && (status === 'دوام صباحي' || status === 'حضور فعلي')
-                                    && hasCaregiverEarlyLeaveOn(s, dailyReportDate);
+                                    && !!earlyLeaveNoteOn(s, dailyReportDate);
                                 exportData.push({
                                     type: 'data',
                                     'ت': counter++,
@@ -2186,7 +2186,7 @@ const BUILD_LABEL = (() => {
                                     'الرقم الوظيفي': s.jobNumber || '',
                                     'طبيعة العمل': rowWorkType || '',
                                     'الموقف اليومي': isCaregiverRow ? 'دوام صباحي' : dailyReportStatusLabel(status, rowWorkType, isOffDay),
-                                    'الملاحظات': isCaregiverRow ? CAREGIVER_EARLY_LEAVE_NOTE : dailyStatusNote(status,
+                                    'الملاحظات': isCaregiverRow ? earlyLeaveNoteOn(s, dailyReportDate) : dailyStatusNote(status,
                                         hourlyLeaveTimings[dailyReportDate] && hourlyLeaveTimings[dailyReportDate][s.id],
                                         overtimeHoursRecords[dailyReportDate] && overtimeHoursRecords[dailyReportDate][s.id])
                                 });

@@ -34,6 +34,19 @@ export const CAREGIVER_EARLY_LEAVE_NOTE = 'إجازة ذوي الاحتياجا�
 export const hasCaregiverEarlyLeaveOn = (emp: { caregiverEarlyLeaveFrom?: string } | null | undefined, date: string): boolean =>
     !!emp?.caregiverEarlyLeaveFrom && date >= emp.caregiverEarlyLeaveFrom;
 
+// إذن الخروج المبكر اليومي لأمهات أطفال الحضانة (طلب أسامة 2026-12-09): بالطريقة نفسها وحقل مستقل
+// (nurseryEarlyLeaveFrom)، فلا يمسّ بيانات إذن ذوي الاحتياجات القائمة. الصباحي وحده يظهر به (الشرط في الكشف).
+export const NURSERY_EARLY_LEAVE_NOTE = 'إجازة حضانة الأطفال';
+export const hasNurseryEarlyLeaveOn = (emp: { nurseryEarlyLeaveFrom?: string } | null | undefined, date: string): boolean =>
+    !!emp?.nurseryEarlyLeaveFrom && date >= emp.nurseryEarlyLeaveFrom;
+
+// ملاحظة الإذن السارية في التاريخ (فارغة = لا إذن). من له الإذنان تُكتب ملاحظتاهما معاً.
+export const earlyLeaveNoteOn = (emp: { caregiverEarlyLeaveFrom?: string; nurseryEarlyLeaveFrom?: string } | null | undefined, date: string): string =>
+    [
+        hasCaregiverEarlyLeaveOn(emp, date) ? CAREGIVER_EARLY_LEAVE_NOTE : '',
+        hasNurseryEarlyLeaveOn(emp, date) ? NURSERY_EARLY_LEAVE_NOTE : '',
+    ].filter(Boolean).join(' + ');
+
 // إضافي الصباحي في يوم دوام اعتيادي يُكتب في الكشف «دوام صباحي حضور فعلي» (بطلب المستخدم): حضر دوامه
 // كاملاً وزاد عليه، وساعات الزيادة في الملاحظات. في الجمعة والسبت والعطلة الرسمية يبقى «دوام إضافي».
 export const dailyReportStatusLabel = (status: string, workType?: string, isOffDay?: boolean): string =>
