@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
 import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
+import { useArabicGuess, ArabicGuessHint } from '../../ui/SearchBox';
 import { getJobRank } from '../../domain/sorting';
 import { getMissingFields } from '../../domain/employees';
 import { normalizeArabic, getThreeName, formatMobileNumber } from '../../core/arabic';
@@ -11,6 +12,8 @@ import { locationNames, unitNames } from '../../domain/org';
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
     const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
+    const unifiedInputRef = useRef(null);
+    const unifiedGuess = useArabicGuess(unifiedQuery, setUnifiedQuery, unifiedInputRef);
     return (
         <>
         <PageHeader accent="indigo" icon="sliders-color" title="لوحة التحكم" />
@@ -243,12 +246,16 @@ export const DashboardScreen = ({ ctx }) => {
                             {/* حقل البحث */}
                             <div className="px-5 pt-4 pb-3 border-b border-[color:var(--border)]">
                                 <div className="flex gap-2">
-                                    <input type="text"
-                                        placeholder='ابحث: اسم، رقم وظيفي، عنوان وظيفي...'
-                                        value={unifiedQuery}
-                                        onChange={(e) => setUnifiedQuery(e.target.value)}
-                                        onKeyDown={(e) => e.key === 'Enter' && performUnifiedSearch()}
-                                        className="flex-1 min-w-0 px-4 py-2.5 border-2 rounded-lg focus:border-indigo-500 outline-none text-sm" />
+                                    {/* تنبيه لوحة المفاتيح الإنجليزية كصندوق الشريط العلوي (أسامة 2026-12-09): Enter الأول يحوّل، والتالي يبحث */}
+                                    <div className="relative flex-1 min-w-0">
+                                        <input type="text" ref={unifiedInputRef}
+                                            placeholder='ابحث: اسم، رقم وظيفي، عنوان وظيفي...'
+                                            value={unifiedQuery}
+                                            onChange={(e) => setUnifiedQuery(e.target.value)}
+                                            onKeyDown={(e) => { if (unifiedGuess.handleKey(e)) return; if (e.key === 'Enter') performUnifiedSearch(); }}
+                                            className="w-full px-4 py-2.5 border-2 rounded-lg focus:border-indigo-500 outline-none text-sm" />
+                                        <ArabicGuessHint guess={unifiedGuess.guess} onApply={unifiedGuess.apply} />
+                                    </div>
                                     <Button variant="primary" onClick={performUnifiedSearch} className="whitespace-nowrap">
                                         🔍 بحث
                                     </Button>
