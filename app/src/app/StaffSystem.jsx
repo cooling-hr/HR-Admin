@@ -3931,21 +3931,21 @@ const BUILD_LABEL = (() => {
             const performUnifiedSearch = () => {
                 let results = staffToday;
                 const rawQ = unifiedQuery.trim();
-                const qNormalized = normalizeArabic(rawQ);
                 const q = normalizeArabicForSearch(rawQ); // الهمزات والتاء المربوطة بلا فرق، وبلا مسافات للأسماء المركبة
-                const qExpanded = normalizeArabicForSearch(expandAbbrev(qNormalized));
+                const qExpanded = normalizeArabicForSearch(expandAbbrev(rawQ)); // ما بعد الاختصار بتوحيد البحث نفسه (عائشة بعد «ر.»)
+                const qDigits = normalizeJobNumber(rawQ).replace(/\s+/g, ''); // الأرقام الهندية كالعربية
                 const f = unifiedFilters;
                 if (q) {
                     results = results.filter(s =>
                         normalizeArabicForSearch(s.name||'').includes(q) ||
-                        String(s.jobNumber||'').includes(rawQ) ||
+                        (!!qDigits && normalizeJobNumber(s.jobNumber).includes(qDigits)) ||
                         normalizeArabicForSearch(s.jobTitle||'').includes(q) ||
                         normalizeArabicForSearch(s.jobTitle||'').includes(qExpanded) ||
                         normalizeArabicForSearch(s.unit||'').includes(q) ||
                         normalizeArabicForSearch(s.location||'').includes(q) ||
                         normalizeArabicForSearch(s.education||'').includes(q) ||
                         normalizeArabicForSearch(s.address||'').includes(q) ||
-                        String(s.relativePhone||'').includes(rawQ) ||
+                        (!!qDigits && normalizeJobNumber(s.relativePhone).replace(/\s+/g, '').includes(qDigits)) ||
                         normalizeArabicForSearch(s.specialization||'').includes(q) ||
                         normalizeArabicForSearch(s.email||'').includes(q)
                     );
