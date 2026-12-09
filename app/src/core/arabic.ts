@@ -37,6 +37,20 @@ export const matchesStaffSearch = (emp: { name?: unknown; jobNumber?: unknown } 
     return normalizeArabicForSearch(emp.name).includes(q) || (!!qNum && normalizeJobNumber(emp.jobNumber).includes(qNum));
 };
 
+// نص كُتب ولوحة المفاتيح على الإنجليزية وصاحبه يقصد العربية (طلب أسامة 2026-12-09): يُحوَّل كل مفتاح إلى
+// حرفه في لوحة العربية القياسية (Arabic 101)، فـ«lpl]» تصير «محمد». يُقترح على المستخدم ولا يُطبَّق
+// تلقائياً، لأن بحث الملاك يطابق البريد الإلكتروني وهو بحروف إنجليزية فعلاً.
+const EN_TO_AR_KEYS: Record<string, string> = {
+    q: 'ض', w: 'ص', e: 'ث', r: 'ق', t: 'ف', y: 'غ', u: 'ع', i: 'ه', o: 'خ', p: 'ح', '[': 'ج', ']': 'د',
+    a: 'ش', s: 'س', d: 'ي', f: 'ب', g: 'ل', h: 'ا', j: 'ت', k: 'ن', l: 'م', ';': 'ك', "'": 'ط',
+    z: 'ئ', x: 'ء', c: 'ؤ', v: 'ر', b: 'لا', n: 'ى', m: 'ة', ',': 'و', '.': 'ز', '/': 'ظ', '`': 'ذ',
+    // ما يكتبه Shift من حروف (الباقي حركات يتجاهلها البحث، فيُؤخذ حرف المفتاح نفسه)
+    H: 'أ', Y: 'إ', N: 'آ', B: 'لآ', G: 'لأ', T: 'لإ',
+};
+export const hasLatinLetters = (text?: unknown): boolean => /[A-Za-z]/.test(String(text || ''));
+export const latinKeysToArabic = (text?: unknown): string => String(text || '')
+    .replace(/[A-Za-z[\];',./`]/g, (ch) => EN_TO_AR_KEYS[ch] ?? EN_TO_AR_KEYS[ch.toLowerCase()] ?? ch);
+
 // دالة التخمين الذكي للجنس من الاسم
 export const guessGender = (name?: string | null): string => {
     if (!name) return 'ذكر';
