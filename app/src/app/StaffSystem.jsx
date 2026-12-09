@@ -3197,10 +3197,8 @@ const BUILD_LABEL = (() => {
                 }
                 
                 // البحث العادي
-                return staffToday.filter(s => 
-                    normalizeArabic(s.name).includes(normalizedSearch) || 
-                    s.jobNumber.includes(search)
-                );
+                // الاسم بلا فرق في الهمزات والتاء المربوطة والمسافات، والرقم بالأرقام العربية أو الهندية (كبحث الوحدات)
+                return staffToday.filter(s => matchesStaffSearch(s, search));
             }, [staffToday, search]);
             
             const statsFiltered = useMemo(() => {
@@ -3934,8 +3932,8 @@ const BUILD_LABEL = (() => {
                 let results = staffToday;
                 const rawQ = unifiedQuery.trim();
                 const qNormalized = normalizeArabic(rawQ);
-                const q = qNormalized.replace(/\s+/g, ''); // إزالة المسافات للبحث المرن بالأسماء المركبة
-                const qExpanded = expandAbbrev(qNormalized).replace(/\s+/g, '');
+                const q = normalizeArabicForSearch(rawQ); // الهمزات والتاء المربوطة بلا فرق، وبلا مسافات للأسماء المركبة
+                const qExpanded = normalizeArabicForSearch(expandAbbrev(qNormalized));
                 const f = unifiedFilters;
                 if (q) {
                     results = results.filter(s =>

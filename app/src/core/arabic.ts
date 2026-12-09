@@ -19,8 +19,25 @@ export const normalizeArabic = (text?: unknown): string => {
         .trim();
 };
 
+// توحيد البحث وحده (طلب أسامة 2026-12-09: «مراعاة حالة الأحرف العربية كالهمزات والتاء المربوطة والهاء»).
+// أوسع من normalizeArabic عمداً، ولا يُستعمل إلا في المطابقة بين نص البحث والحقول، فلا يمسّ مطابقة الاستيراد:
+// الهمزة تُردّ إلى كرسيّها كما يكتبها الناس بلا همز: أ إ آ ٱ ← ا، ئ ← ي (عائشة = عايشة)، ؤ ← و (مؤيد = مويد)،
+// والمفردة ء تُحذف (علاء = علا)؛ ة ← ه، ى ← ي؛ ی وک الفارسيتان ← ي وك؛ والحركات والتطويل والمسافات تُحذف.
 export const normalizeArabicForSearch = (text?: unknown): string => {
-    return normalizeArabic(text).replace(/\s+/g, '');
+    if (!text) return '';
+    return String(text)
+        .normalize('NFKC')
+        .replace(/[\u200B-\u200D\u200E\u200F\uFEFF\u061C]/g, '')
+        .replace(/[\u064B-\u0652\u0670]/g, '')
+        .replace(/\u0640/g, '')
+        .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+        .replace(/[\u0626\u0649\u06CC]/g, '\u064A')
+        .replace(/\u0624/g, '\u0648')
+        .replace(/\u0621/g, '')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/\u06A9/g, '\u0643')
+        .toLowerCase()
+        .replace(/\s+/g, '');
 };
 
 export const normalizeJobNumber = (v?: unknown): string => String(v || '').trim()
