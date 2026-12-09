@@ -1455,6 +1455,9 @@ const BUILD_LABEL = (() => {
                     const NLn = String.fromCharCode(10);
                     if (!confirm('👶 تثبيت إجازة الحضانة:' + NLn + NLn +
                         'هل تريد تثبيت الخروج المبكر اليومي للمنتسب (' + emp.name + ') اعتباراً من ' + dateStr + '، في كل يوم دوام صباحي في هذا الشهر والأشهر التالية حتى يُلغى؟' + NLn + NLn +
+                        (emp.nurseryEarlyLeaveFrom && emp.nurseryEarlyLeaveTo
+                            ? '⚠️ كانت لها إجازة حضانة سابقة من ' + emp.nurseryEarlyLeaveFrom + ' إلى ' + emp.nurseryEarlyLeaveTo + ': تُستبدل بالتثبيت الجديد، فلا تظهر ملاحظتها في كشوف تلك الأيام بعد اليوم.' + NLn + NLn
+                            : '') +
                         '• [موافق / OK]: التثبيت اعتباراً من ' + dateStr + '.' + NLn +
                         '• [إلغاء / Cancel]: لا تغيير.' + NLn + NLn +
                         'لإلغاء التثبيت لاحقاً: اختر «الافتراضي» في أحد أيام الدوام.')) return;
