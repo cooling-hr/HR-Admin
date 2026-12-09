@@ -7,6 +7,7 @@ import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { getMissingFields } from '../../domain/employees';
 import { isLongOrMaternityLeave } from '../../domain/periods';
+import { isHourlyLeaveStatus } from '../../domain/dailyCounts';
 import { resolveCodeTable } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
@@ -52,11 +53,15 @@ const QUICK_DAILY_STATUSES = [
 const DAILY_COUNT_CHIPS = [
     { key: 'present', label: '✅ حاضر', className: 'bg-emerald-50 text-emerald-800 border-emerald-300', always: true },
     { key: 'overtime', label: '⚡ منهم إضافي', className: 'bg-emerald-50 text-emerald-700 border-emerald-300', always: true },
+    // الزمنية وورقة العمل عددان فرعيان من الحاضرين كالإضافي، والاستراحة دائمة الظهور (طلب أسامة 2026-12-09).
+    // ألوانهما ألوان أسمائهم في الكشف: الزمنية أزرق، وورقة العمل برتقالي
+    { key: 'hourly', label: '⏰ منهم زمنية', className: 'bg-blue-50 text-blue-700 border-blue-200', always: true },
+    { key: 'worksheet', label: '📝 منهم ورقة عمل', className: 'bg-orange-50 text-orange-700 border-orange-200', always: true },
     { key: 'leave', label: '🏖️ مجاز', className: 'bg-rose-50 text-rose-700 border-rose-200', always: true },
     { key: 'course', label: '🎓 دورة', className: 'bg-indigo-50 text-indigo-700 border-indigo-200', always: true },
     { key: 'mission', label: '✈️ إيفاد', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
     { key: 'detached', label: terms => `🏢 خارج ${terms.the}`, className: 'bg-teal-50 text-teal-700 border-teal-200' },
-    { key: 'rest', label: '🌙 استراحة', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+    { key: 'rest', label: '🌙 استراحة', className: 'bg-slate-100 text-slate-600 border-slate-200', always: true },
     { key: 'excused', label: '🚧 تعذر حضور', className: 'bg-amber-100 text-amber-900 border-amber-300' },
     { key: 'absent', label: '❌ غياب', className: 'bg-red-600 text-white border-red-600' },
     { key: 'suspended', label: '✋ سحب يد', className: 'bg-red-800 text-white border-red-800' },
@@ -633,10 +638,12 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'دوام صباحي (12 ساعة)') statusBadgeColor = 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
                                                     else if (status === 'دوام مسائي (12 ساعة)') statusBadgeColor = 'bg-indigo-900 text-indigo-100 border-indigo-900 hover:bg-indigo-800';
                                                     else if (status === 'دوام 24 ساعة') statusBadgeColor = 'bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-200';
+                                                    // الزمنية أزرق وورقة العمل برتقالي (طلب أسامة 2026-12-09)، قبل فحص «إجازة» و«استراحة»
+                                                    else if (isHourlyLeaveStatus(status)) statusBadgeColor = 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 font-bold';
+                                                    else if (status === 'ورقة عمل') statusBadgeColor = 'bg-orange-50 text-orange-800 border-orange-200 font-bold';
                                                     else if (status.includes('استراحة')) statusBadgeColor = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
                                                     else if (status.includes('إجازة') || status.includes('مرضية')) statusBadgeColor = 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
                                                     else if (status.includes('إضافي')) statusBadgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-bold';
-                                                    else if (status === 'ورقة عمل') statusBadgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-bold';
                                                     else if (status === 'مكلف بواجب') statusBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100 font-bold';
                                                     else if (status === 'أعمال لجنة') statusBadgeColor = 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100 font-bold';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) statusBadgeColor = 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 font-bold';
@@ -648,14 +655,20 @@ export const UnitsScreen = ({ ctx }) => {
                                                     const fixedRest = !isOverride && status === SPECIAL_NEEDS_REST && isFixedRestDay(emp, dailyReportDate);
                                                     // إذن الخروج المبكر الثابت (حضانة أو رعاية): يُعرض اسمه في القائمة ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
                                                     const earlyKindToday = (!isOverride && (status === 'دوام صباحي' || status === 'حضور فعلي')) ? EARLY_LEAVE_KINDS.find(k => k.isOn(emp, dailyReportDate)) : null;
+                                                    // لون الاسم يميّز المجاز اعتيادياً (أحمر) وصاحب الزمنية (أزرق) والخارج بورقة عمل (برتقالي)، بخلفية خفيفة
+                                                    // لأن لون الأسماء الافتراضي نيلي قريب من الأزرق (طلب أسامة 2026-12-09)
+                                                    const nameTone = status === 'إجازة اعتيادية' ? 'text-rose-700 bg-rose-50 px-1.5'
+                                                        : isHourlyLeaveStatus(status) ? 'text-blue-700 bg-blue-100 px-1.5'
+                                                        : status === 'ورقة عمل' ? 'text-orange-700 bg-orange-50 px-1.5'
+                                                        : 'text-[color:var(--action-ink)]';
                                                     const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : (fixedRest ? SPECIAL_NEEDS_REST : (earlyKindToday ? earlyKindToday.option : 'default'));
 
                                                     return (
-                                                        <tr key={emp.id} className="border-b border-slate-100 hover:bg-slate-50/70 transition items-center">
+                                                        <tr key={emp.id} data-search-hit={searchActive ? '' : undefined} className="border-b border-slate-100 hover:bg-slate-50/70 transition items-center">
                                                             <td className="px-4 py-3.5 text-center text-slate-500 font-extrabold w-14 text-sm md:text-base">{idx + 1}</td>
                                                             <td className="px-5 py-3.5 font-bold text-slate-900 w-2/5">
                                                                 <div className="flex flex-col gap-0.5">
-                                                                    <button type="button" onClick={() => openEditModal(emp)} className="font-black text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] text-base md:text-lg">
+                                                                    <button type="button" onClick={() => openEditModal(emp)} className={`font-black ${nameTone} self-start hover:underline cursor-pointer text-right rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] text-base md:text-lg`}>
                                                                         {getTripleName(emp.name)}
                                                                     </button>
                                                                     {missingFields.length > 0 && (
@@ -934,7 +947,7 @@ export const UnitsScreen = ({ ctx }) => {
                                             const isExpanded = expandedEmpPeriod === emp.id;
                                             return (
                                                 <React.Fragment key={emp.id}>
-                                                    <tr className={`border-b border-slate-100 hover:bg-indigo-50/40 transition ${isExpanded ? 'bg-indigo-50/60' : ''}`}>
+                                                    <tr data-search-hit={periodSearchQuery.trim() ? '' : undefined} className={`border-b border-slate-100 hover:bg-indigo-50/40 transition ${isExpanded ? 'bg-indigo-50/60' : ''}`}>
                                                         <td className="px-3 py-3 text-center text-slate-500 font-extrabold">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-black text-slate-900">
                                                             <button type="button" onClick={() => openEditModal(emp)} className="text-[color:var(--action-ink)] hover:underline text-right cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
@@ -1158,7 +1171,7 @@ export const UnitsScreen = ({ ctx }) => {
                             </div>
                             <div className="p-6">
                                 {results.length > 0 ? (
-                                    <div className="overflow-x-auto">
+                                    <div data-search-hit="" className="overflow-x-auto">
                                         <table className="w-full">
                                             <thead className="bg-gray-100">
                                                 <tr>

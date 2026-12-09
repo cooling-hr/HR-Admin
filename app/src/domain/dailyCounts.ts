@@ -35,14 +35,20 @@ export const dailyStatusCategory = (status?: string | null): DailyCategory => {
 // الإضافي (موقف «دوام إضافي»، وساعاته في سجل مستقل) عدد فرعي من الحاضرين لا فئة، فلا يُخلّ بالمجموع
 export const isOvertimeStatus = (status?: string | null): boolean => String(status || '').includes('إضافي');
 
-export type DailyCounts = Record<DailyCategory, number> & { total: number; overtime: number };
+// والزمنية وورقة العمل عددان فرعيان من الحاضرين كالإضافي (طلب أسامة 2026-12-09)
+export const isHourlyLeaveStatus = (status?: string | null): boolean => String(status || '').includes('زمنية');
+export const isWorkSheetStatus = (status?: string | null): boolean => status === 'ورقة عمل';
+
+export type DailyCounts = Record<DailyCategory, number> & { total: number; overtime: number; hourly: number; worksheet: number };
 
 export const countDailyCategories = (statuses: Array<string | null | undefined>): DailyCounts => {
-    const counts = { present: 0, leave: 0, course: 0, mission: 0, detached: 0, rest: 0, excused: 0, absent: 0, suspended: 0, other: 0, total: 0, overtime: 0 };
+    const counts = { present: 0, leave: 0, course: 0, mission: 0, detached: 0, rest: 0, excused: 0, absent: 0, suspended: 0, other: 0, total: 0, overtime: 0, hourly: 0, worksheet: 0 };
     statuses.forEach(st => {
         counts[dailyStatusCategory(st)]++;
         counts.total++;
         if (isOvertimeStatus(st)) counts.overtime++;
+        if (isHourlyLeaveStatus(st)) counts.hourly++;
+        if (isWorkSheetStatus(st)) counts.worksheet++;
     });
     return counts;
 };

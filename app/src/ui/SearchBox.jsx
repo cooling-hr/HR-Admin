@@ -4,6 +4,21 @@ import React, { useRef } from 'react';
 // (الملاك، التقييم، الماء، السلامة)، فيتطابق شكلهما وثباتهما بالبناء لا بالنسخ.
 // لون مميّز والبحث فعّال: ما تحته مُصفّى، لا موظفون مفقودون.
 // الوضع الليلي: الحقل يبقى شفافاً ومؤشر التركيز يظهر بقاعدتين في القالبين (ابحث عن SearchBox هناك).
+
+// Enter في الحقل ينقل إلى أول نتيجة بدل التمرير يدوياً (طلب أسامة 2026-12-09). النتيجة أول عنصر يحمل
+// data-search-hit في الصفحة (تضعه الشاشة على صفوف المطابقين)، والإزاحة تُقاس لحظة الضغط: الشريط الملتصق
+// ولوحة الوحدات الملتصقة إن وُجدت (كزر الوحدة في الموقف اليومي). وميض خفيف يدلّ على الصف بعد الوصول.
+const scrollToFirstSearchHit = () => {
+    const hit = document.querySelector('[data-search-hit]');
+    if (!hit) return;
+    const navEl = document.querySelector('nav');
+    const pickerEl = document.getElementById('dailyUnitPickerBar');
+    const offset = (navEl ? navEl.getBoundingClientRect().height : 62)
+                 + (pickerEl ? pickerEl.getBoundingClientRect().height : 0) + 18;
+    const target = hit.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
+    if (hit.animate) hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' });
+};
 export const SearchBox = ({ value, onChange, ariaLabel }) => {
     const inputRef = useRef(null);
     return (
@@ -16,6 +31,7 @@ export const SearchBox = ({ value, onChange, ariaLabel }) => {
                 onChange={(e) => onChange(e.target.value)}
                 placeholder="بحث بالاسم أو الرقم الوظيفي..."
                 aria-label={ariaLabel}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); scrollToFirstSearchHit(); } }}
                 className="w-full min-w-0 outline-none font-bold text-slate-800 text-xs md:text-sm bg-transparent"
             />
             {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
