@@ -53,7 +53,8 @@ const QUICK_DAILY_STATUSES = [
 const DAILY_COUNT_CHIPS = [
     { key: 'present', label: '✅ حاضر', className: 'bg-emerald-50 text-emerald-800 border-emerald-300', always: true },
     { key: 'overtime', label: '⚡ منهم إضافي', className: 'bg-emerald-50 text-emerald-700 border-emerald-300', always: true },
-    // الزمنية وورقة العمل عددان فرعيان من الحاضرين كالإضافي، والاستراحة دائمة الظهور (طلب أسامة 2026-12-09).
+    // الزمنية وورقة العمل عددان فرعيان من الحاضرين كالإضافي (طلب أسامة 2026-12-09). ولا شارة لاستراحة ذوي
+    // الاحتياجات الخاصة برأي أسامة، والاستراحة تظهر عند وجودها فقط كما كانت.
     // ألوانهما ألوان أسمائهم في الكشف: الزمنية أزرق، وورقة العمل برتقالي
     { key: 'hourly', label: '⏰ منهم زمنية', className: 'bg-blue-50 text-blue-700 border-blue-200', always: true },
     { key: 'worksheet', label: '📝 منهم ورقة عمل', className: 'bg-orange-50 text-orange-700 border-orange-200', always: true },
@@ -61,7 +62,7 @@ const DAILY_COUNT_CHIPS = [
     { key: 'course', label: '🎓 دورة', className: 'bg-indigo-50 text-indigo-700 border-indigo-200', always: true },
     { key: 'mission', label: '✈️ إيفاد', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
     { key: 'detached', label: terms => `🏢 خارج ${terms.the}`, className: 'bg-teal-50 text-teal-700 border-teal-200' },
-    { key: 'rest', label: '🌙 استراحة', className: 'bg-slate-100 text-slate-600 border-slate-200', always: true },
+    { key: 'rest', label: '🌙 استراحة', className: 'bg-slate-100 text-slate-600 border-slate-200' },
     { key: 'excused', label: '🚧 تعذر حضور', className: 'bg-amber-100 text-amber-900 border-amber-300' },
     { key: 'absent', label: '❌ غياب', className: 'bg-red-600 text-white border-red-600' },
     { key: 'suspended', label: '✋ سحب يد', className: 'bg-red-800 text-white border-red-800' },
