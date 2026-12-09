@@ -413,9 +413,12 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                     value={editingEmployee.nurseryEarlyLeaveFrom || ''}
                                                     onChange={(e) => updateEditField('nurseryEarlyLeaveFrom', e.target.value)}
                                                     className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                                {editingEmployee.nurseryEarlyLeaveTo && (
+                                                    <div className="text-xs text-amber-700 font-bold mt-1">ملغى اعتباراً من اليوم التالي لـ {editingEmployee.nurseryEarlyLeaveTo} (من قائمة الموقف اليومي)</div>
+                                                )}
                                             </div>
                                         )}
-                                        <div className="text-xs text-gray-500 mt-1">يظهر في كشف الموقف اليومي بموقف دوام صباحي وملاحظة: إجازة حضانة الأطفال</div>
+                                        <div className="text-xs text-gray-500 mt-1">يظهر في كشف الموقف اليومي بموقف دوام صباحي وملاحظة: إجازة حضانة الأطفال. ويُثبَّت أيضاً من قائمة الموقف اليومي بخيار «إجازة حضانة»</div>
                                     </div>
                                 </div>
                             </div>

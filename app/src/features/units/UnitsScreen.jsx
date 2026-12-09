@@ -11,6 +11,7 @@ import { resolveCodeTable } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
 import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRest';
+import { NURSERY_STATUS_OPTION, hasNurseryEarlyLeaveOn } from '../../domain/hourlyLeave';
 import { unitJustification, unitNames } from '../../domain/org';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 
@@ -31,6 +32,8 @@ export const DAILY_STATUS_GROUPS = [
         // «أعمال لجنة» صارت نوع واجب داخل «مكلف بواجب» (2026-12-01)؛ ما حُفظ بها يبقى بشارته ويُحسب حاضراً
         { value: 'تعذر حضور', label: '🚧 تعذر حضور', className: 'bg-white text-amber-800 font-bold' },
         { value: 'استراحة ذوي الاحتياجات الخاصة', label: '♿ استراحة ذوي الاحتياجات الخاصة', className: 'bg-white text-teal-800 font-bold' },
+        // قيمة واجهة فقط (طلب أسامة 2026-12-09): الموقف المخزَّن يبقى «دوام صباحي»، والتثبيت في سجل الموظف (domain/hourlyLeave.ts)
+        { value: NURSERY_STATUS_OPTION, label: '👶 إجازة حضانة (خروج مبكر يومي)', className: 'bg-white text-teal-800 font-bold' },
     ] },
 ];
 
@@ -642,7 +645,9 @@ export const UnitsScreen = ({ ctx }) => {
                                                     
                                                     // يوم الاستراحة المثبَّتة بقاعدة لا بتعديل يومي: يُعرض في القائمة ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
                                                     const fixedRest = !isOverride && status === SPECIAL_NEEDS_REST && isFixedRestDay(emp, dailyReportDate);
-                                                    const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : (fixedRest ? SPECIAL_NEEDS_REST : 'default');
+                                                    // إذن الحضانة الثابت: يُعرض في القائمة «إجازة حضانة» ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
+                                                    const nurseryDay = !isOverride && (status === 'دوام صباحي' || status === 'حضور فعلي') && hasNurseryEarlyLeaveOn(emp, dailyReportDate);
+                                                    const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : (fixedRest ? SPECIAL_NEEDS_REST : (nurseryDay ? NURSERY_STATUS_OPTION : 'default'));
 
                                                     return (
                                                         <tr key={emp.id} className="border-b border-slate-100 hover:bg-slate-50/70 transition items-center">

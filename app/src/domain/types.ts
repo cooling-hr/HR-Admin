@@ -77,7 +77,8 @@ export interface Employee {
   unitPriorityRank?: number;                    // أولوية ضمن وحدته فقط (sortByJobTitleHierarchy)
   caregiverEarlyLeaveFrom?: string;             // إذن خروج مبكر يومي (يعيل ذويه المرضى) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
   nurseryEarlyLeaveFrom?: string;               // إذن خروج مبكر يومي (أم لطفل في الحضانة) اعتباراً من YYYY-MM-DD؛ فارغ = لا إذن
-  specialNeedsRest?: RestPoint[];             // يوم استراحة ذوي الاحتياجات الخاصة الثابت، مؤرَّخ (domain/specialNeedsRest.ts)
+  nurseryEarlyLeaveTo?: string;                 // آخر يوم للإذن أعلاه (شاملاً) بعد إلغائه من قائمة الموقف؛ فارغ = ساري
+  specialNeedsRest?: RestPoint[];           // يوم استراحة ذوي الاحتياجات الخاصة الثابت، مؤرَّخ (domain/specialNeedsRest.ts)
   safetyRosterExempt?: boolean;                 // استثناء إداري من قائمة تجهيزات السلامة (isInSafetyRoster)
   documents?: EmployeeDocument[];               // الوثائق الرسمية (EditEmployeeModal): الملف نفسه بصيغة data URL
   [key: string]: unknown;                       // بقية الحقول تُعلَن عند الحاجة

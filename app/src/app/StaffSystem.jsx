@@ -37,7 +37,7 @@ import { StaffListScreen } from '../features/staffList/StaffListScreen';
 import { ShiftConfirmModal } from '../features/shifts/ShiftConfirmModal';
 import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
-import { dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn } from '../domain/hourlyLeave';
+import { NURSERY_STATUS_OPTION, dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn, hasNurseryEarlyLeaveOn } from '../domain/hourlyLeave';
 import { dailyStatusCategory, countDailyCategories, isOvertimeStatus } from '../domain/dailyCounts';
 import { SPECIAL_NEEDS_REST, isFixedRestDay, restWeekdayOn, setRestFrom, weekdayOf, weekdayName } from '../domain/specialNeedsRest';
 import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
@@ -1431,6 +1431,55 @@ const BUILD_LABEL = (() => {
                         pushDataToCloud(buildCloudBundle({ staffData: returnStaff }));
                         logAuditEvent('confirm_return:' + openAbsence.type + ':' + (emp.jobNumber || emp.id), currentUserName);
                     }
+                }
+
+                // إجازة الحضانة (طلب أسامة 2026-12-09): خيار في قائمة الموقف اليومي يُثبَّت إذناً يومياً في سجل الموظف
+                // (nurseryEarlyLeaveFrom) ويسري كل يوم دوام صباحي حتى يُلغى بـ«الافتراضي». الموقف المخزَّن يبقى «دوام صباحي»
+                // فلا يتغير عدّ ولا استمارة ولا ماء، وملاحظته في كشف الموقف اليومي. لا يُكتب موقف يومي.
+                const hasDayOverride = !!(dailyStatusOverrides[dateStr] && dailyStatusOverrides[dateStr][empId]);
+                if (status === NURSERY_STATUS_OPTION) {
+                    // قيمة واجهة لا تُكتب موقفاً يومياً أبداً: كل المسارات هنا تنتهي بـreturn
+                    if (!emp || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+                    if (employeeOn(emp, dateStr).workType !== 'صباحي') {
+                        alert('⛔ إجازة الحضانة للدوام الصباحي فقط، والمنتسب (' + emp.name + ') ليس صباحياً في ' + dateStr + '.');
+                        return;
+                    }
+                    if (hasDayOverride) {
+                        alert('ℹ️ لهذا اليوم موقف معدَّل للمنتسب (' + emp.name + ').' + '\n\nاختر «الافتراضي» أولاً لإعادته إلى موقفه الطبيعي، ثم اختر «إجازة حضانة».');
+                        return;
+                    }
+                    if (hasNurseryEarlyLeaveOn(emp, dateStr)) {
+                        alert('ℹ️ إجازة الحضانة مثبَّتة أصلاً للمنتسب (' + emp.name + ') في ' + dateStr + '، وتظهر في أيام الدوام الصباحي.');
+                        return;
+                    }
+                    const NLn = String.fromCharCode(10);
+                    if (!confirm('👶 تثبيت إجازة الحضانة:' + NLn + NLn +
+                        'هل تريد تثبيت الخروج المبكر اليومي للمنتسب (' + emp.name + ') اعتباراً من ' + dateStr + '، في كل يوم دوام صباحي في هذا الشهر والأشهر التالية حتى يُلغى؟' + NLn + NLn +
+                        '• [موافق / OK]: التثبيت اعتباراً من ' + dateStr + '.' + NLn +
+                        '• [إلغاء / Cancel]: لا تغيير.' + NLn + NLn +
+                        'لإلغاء التثبيت لاحقاً: اختر «الافتراضي» في أحد أيام الدوام.')) return;
+                    const nurseryStaff = (returnStaff || staff).map(s => s.id === emp.id ? { ...s, nurseryEarlyLeaveFrom: dateStr, nurseryEarlyLeaveTo: undefined } : s);
+                    setStaff(nurseryStaff);
+                    safeStorage.setItem('staffData', JSON.stringify(nurseryStaff));
+                    pushDataToCloud(buildCloudBundle({ staffData: nurseryStaff }));
+                    logAuditEvent('nursery_leave_fix:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
+                    return;
+                }
+                // «الافتراضي» في يوم تظهر فيه إجازة الحضانة (بلا تعديل يومي): يسأل عن إلغاء التثبيت من هذا اليوم فصاعداً
+                if (emp && status === 'default' && !hasDayOverride && hasNurseryEarlyLeaveOn(emp, dateStr)
+                    && ['دوام صباحي', 'حضور فعلي'].includes(getEmployeeDailyStatus(emp, dateStr))) {
+                    const NLc = String.fromCharCode(10);
+                    const dayBeforeN = localDateStr(new Date(dateStr).getTime() - 86400000);
+                    if (!confirm('👶 إلغاء تثبيت إجازة الحضانة:' + NLc + NLc +
+                        'إجازة الحضانة مثبَّتة للمنتسب (' + emp.name + ') منذ ' + emp.nurseryEarlyLeaveFrom + '.' + NLc + NLc +
+                        '• [موافق / OK]: إلغاء التثبيت اعتباراً من ' + dateStr + ' (ما قبله يبقى كما هو).' + NLc +
+                        '• [إلغاء / Cancel]: يبقى التثبيت كما هو.')) return;
+                    const cancelledStaff = (returnStaff || staff).map(s => s.id === emp.id ? { ...s, nurseryEarlyLeaveTo: dayBeforeN } : s);
+                    setStaff(cancelledStaff);
+                    safeStorage.setItem('staffData', JSON.stringify(cancelledStaff));
+                    pushDataToCloud(buildCloudBundle({ staffData: cancelledStaff }));
+                    logAuditEvent('nursery_leave_cancel:' + dateStr + ':' + (emp.jobNumber || emp.id), currentUserName);
+                    return;
                 }
 
                 // استراحة ذوي الاحتياجات الخاصة أيامها ثابتة غالباً (طلب أسامة 2026-10-30، وصارت قاعدة مؤرَّخة 2026-12-02):
@@ -4234,6 +4283,9 @@ const BUILD_LABEL = (() => {
                 } else if (field === 'jobNumber') {
                     // يُوحَّد فور الكتابة، لا عند المقارنة وحدها — فلا تتراكم بيانات جديدة بخط أرقام مختلف
                     setEditingEmployee({...editingEmployee, jobNumber: normalizeJobNumber(value)});
+                } else if (field === 'nurseryEarlyLeaveFrom') {
+                    // تغيير بداية إذن الحضانة (تأشير أو إلغاء أو تاريخ جديد) يمسح نهايته في تحديث واحد: الإذن ساريٌ من جديد
+                    setEditingEmployee({...editingEmployee, nurseryEarlyLeaveFrom: value, nurseryEarlyLeaveTo: undefined});
                 } else {
                     setEditingEmployee({...editingEmployee, [field]: value});
                 }

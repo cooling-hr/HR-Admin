@@ -36,12 +36,15 @@ export const hasCaregiverEarlyLeaveOn = (emp: { caregiverEarlyLeaveFrom?: string
 
 // إذن الخروج المبكر اليومي لأمهات أطفال الحضانة (طلب أسامة 2026-12-09): بالطريقة نفسها وحقل مستقل
 // (nurseryEarlyLeaveFrom)، فلا يمسّ بيانات إذن ذوي الاحتياجات القائمة. الصباحي وحده يظهر به (الشرط في الكشف).
+// ويُثبَّت من قائمة الموقف اليومي بخيار «إجازة حضانة» (قيمة واجهة فقط: الموقف المخزَّن يبقى «دوام صباحي»
+// فلا يتغير عدّ ولا استمارة ولا ماء). من تاريخ التثبيت حتى nurseryEarlyLeaveTo إن وُجد (آخر يوم، شاملاً).
 export const NURSERY_EARLY_LEAVE_NOTE = 'إجازة حضانة الأطفال';
-export const hasNurseryEarlyLeaveOn = (emp: { nurseryEarlyLeaveFrom?: string } | null | undefined, date: string): boolean =>
-    !!emp?.nurseryEarlyLeaveFrom && date >= emp.nurseryEarlyLeaveFrom;
+export const NURSERY_STATUS_OPTION = 'إجازة حضانة';
+export const hasNurseryEarlyLeaveOn = (emp: { nurseryEarlyLeaveFrom?: string; nurseryEarlyLeaveTo?: string } | null | undefined, date: string): boolean =>
+    !!emp?.nurseryEarlyLeaveFrom && date >= emp.nurseryEarlyLeaveFrom && (!emp.nurseryEarlyLeaveTo || date <= emp.nurseryEarlyLeaveTo);
 
 // ملاحظة الإذن السارية في التاريخ (فارغة = لا إذن). من له الإذنان تُكتب ملاحظتاهما معاً.
-export const earlyLeaveNoteOn = (emp: { caregiverEarlyLeaveFrom?: string; nurseryEarlyLeaveFrom?: string } | null | undefined, date: string): string =>
+export const earlyLeaveNoteOn = (emp: { caregiverEarlyLeaveFrom?: string; nurseryEarlyLeaveFrom?: string; nurseryEarlyLeaveTo?: string } | null | undefined, date: string): string =>
     [
         hasCaregiverEarlyLeaveOn(emp, date) ? CAREGIVER_EARLY_LEAVE_NOTE : '',
         hasNurseryEarlyLeaveOn(emp, date) ? NURSERY_EARLY_LEAVE_NOTE : '',
