@@ -6,12 +6,14 @@ import React from 'react';
 // الفاصل بين الخيارات ولون التحويم في CSS تحت «.seg-opt».
 // equal={false}: كل خيار بعرض اسمه (auto-cols-auto: بقدر الاسم حين يتسع، وينكمش ويلتف حين يضيق) بدل عرض أطولها — لشرائح «الوحدات والموقف» الأربع، فأطولها
 // «ملاك الوحدات والعمل الإضافي» كان يمدّ الأربعة فيدفع صندوق البحث إلى سطر وحده (طلب أسامة 2026-12-12).
-export const Segmented = ({ options, value, onChange, ariaLabel, stackBelow = 'sm', equal = true }) => {
+// fill: المسار بعرض حاويته (sm:w-full) بدل عرض خياراته، فيملأ مع صندوق البحث السطر كله؛ مع equal={false}
+// يأخذ كل خيار عرض اسمه ثم حصة متساوية مما بقي (أعمدة auto تتمدد في grid)، فلا يلتف الاسم الطويل (أسامة 2026-12-12).
+export const Segmented = ({ options, value, onChange, ariaLabel, stackBelow = 'sm', equal = true, fill = false }) => {
     const stackClass = stackBelow === 'sm'
         ? (equal ? 'grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr' : 'grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-auto')
         : (equal ? 'grid-cols-1 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr' : 'grid-cols-1 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-auto');
     return (
-        <div className={`seg-track grid ${stackClass} gap-1 p-1 bg-slate-100 rounded-xl sm:w-fit sm:max-w-full`} aria-label={ariaLabel}>
+        <div className={`seg-track grid ${stackClass} gap-1 p-1 bg-slate-100 rounded-xl ${fill ? 'sm:w-full' : 'sm:w-fit'} sm:max-w-full`} aria-label={ariaLabel}>
             {options.map(opt => {
                 const on = value === opt.value;
                 return (

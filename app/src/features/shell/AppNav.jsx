@@ -135,11 +135,12 @@ export const AppNav = ({ ctx }) => {
         {/* ============================================================= */}
         {activeSection && activeSection.id === 'attendance' && (
             <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <div className="w-full sm:w-auto min-w-0">
+                <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                 <Segmented
                     ariaLabel="شاشات الوحدات والموقف"
                     stackBelow="none"
                     equal={false}
+                    fill
                     options={[
                         // الاسم كاملاً عمداً: هذه الشاشة مكان سلّة العمل الإضافي، ومن يبحث عن
                         // الكشف الشهري يبحث عنه باسمه. قُصِّر مرة لأنه كان يلتفّ داخل صندوق ضيّق،
