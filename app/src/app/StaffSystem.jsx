@@ -16,6 +16,7 @@ import { SearchCircularProgress } from '../ui/SearchCircularProgress';
 import { ICON_PATHS, Icon, SAFETY_VEST_IMG, SAFETY_BOOT_IMG } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { Button } from '../ui/Button';
+import { refocusMainSearch } from '../ui/SearchBox';
 import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
@@ -5552,6 +5553,12 @@ const BUILD_LABEL = (() => {
             useEscapeClose(shiftEndOpen, () => setShiftEndOpen(false));
             // نافذة التوقيت ونوع الواجب: Esc كزر «إلغاء» فيها، يبقى موقف اليوم كما كان
             useEscapeClose(!!pendingHourlyLeave, () => setPendingHourlyLeave(null));
+            // إغلاق نافذة التوقيت (تثبيتاً أو إلغاءً) يعيد المؤشر إلى صندوق البحث إن كان فيه نص (طلب أسامة 2026-12-12)
+            const hourlyModalWasOpen = React.useRef(false);
+            React.useEffect(() => {
+                if (pendingHourlyLeave) { hourlyModalWasOpen.current = true; return; }
+                if (hourlyModalWasOpen.current) { hourlyModalWasOpen.current = false; refocusMainSearch(); }
+            }, [pendingHourlyLeave]);
 
 
 return (

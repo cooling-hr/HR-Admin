@@ -117,7 +117,7 @@ export const AppNav = ({ ctx }) => {
                         </button>
                     </div>
                 )}
-                {hasTableSearch && <SearchBox value={search} onChange={setSearch} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${activeSection.label}`} />}
+                {hasTableSearch && <SearchBox primary value={search} onChange={setSearch} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${activeSection.label}`} />}
             </div>
         )}
         {/* ============================================================= */}
@@ -160,7 +160,7 @@ export const AppNav = ({ ctx }) => {
                     فيبقى النص عند التنقل بينها. في الملاك يعرض المطابقين من كل الوحدات، وفي الموقف
                     اليومي يُبقي صفوفهم وحدها — انظر UnitsScreen. */}
                 {/* لا بحث في جدول الإطعام */}
-                {unitsSubView !== 'dutyMeals' && <SearchBox value={periodSearchQuery} onChange={setPeriodSearchQuery} ariaLabel="بحث بالاسم أو الرقم الوظيفي في الوحدات" />}
+                {unitsSubView !== 'dutyMeals' && <SearchBox primary value={periodSearchQuery} onChange={setPeriodSearchQuery} ariaLabel="بحث بالاسم أو الرقم الوظيفي في الوحدات" />}
             </div>
         )}
     </nav>

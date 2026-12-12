@@ -15,6 +15,7 @@ import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRes
 import { CAREGIVER_STATUS_OPTION, EARLY_LEAVE_KINDS, NURSERY_STATUS_OPTION } from '../../domain/hourlyLeave';
 import { unitJustification, unitNames } from '../../domain/org';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
+import { refocusMainSearch } from '../../ui/SearchBox';
 
 // خيارات قائمة الموقف اليومي مرتّبة بتكرارها كما ذكرها أسامة (2026-10-20). كل الحالات المؤرَّخة (الدورة
 // والإيفادان والإجازة خارج العراق وبدون راتب والغياب وسحب اليد، والأمومة والطويلة) ليست هنا عمداً:
@@ -651,6 +652,25 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'غياب') statusBadgeColor = 'bg-red-600 text-white border-red-600 hover:bg-red-700';
                                                     else if (status === 'سحب يد') statusBadgeColor = 'bg-red-800 text-white border-red-800 hover:bg-red-900';
                                                     
+                                                    // تمييز الصف المعدَّل موقفه لهذا اليوم: خلفية خفيفة وشريط سميك على الخلية الأولى بعائلة لون الموقف نفسها
+                                                    // (بترتيب سلسلة statusBadgeColor). أصناف كاملة حرفية لأن Tailwind يمسح النص؛ وكل خلفية جديدة لها قاعدة ليلية في القالبين
+                                                    let rowTone = 'bg-slate-100/70 border-r-slate-400';
+                                                    if (status === 'دوام صباحي') rowTone = 'bg-blue-50/70 border-r-blue-400';
+                                                    else if (status === 'دوام صباحي (12 ساعة)') rowTone = 'bg-amber-50/70 border-r-amber-400';
+                                                    else if (status === 'دوام مسائي (12 ساعة)') rowTone = 'bg-indigo-50/70 border-r-indigo-900';
+                                                    else if (status === 'دوام 24 ساعة') rowTone = 'bg-purple-50/70 border-r-purple-500';
+                                                    else if (isHourlyLeaveStatus(status)) rowTone = 'bg-blue-50/70 border-r-blue-600';
+                                                    else if (status === 'ورقة عمل') rowTone = 'bg-orange-50/70 border-r-orange-500';
+                                                    else if (status.includes('استراحة')) rowTone = 'bg-slate-100/70 border-r-slate-400';
+                                                    else if (status.includes('إجازة') || status.includes('مرضية')) rowTone = 'bg-rose-50/70 border-r-rose-500';
+                                                    else if (status.includes('إضافي')) rowTone = 'bg-emerald-50/70 border-r-emerald-500';
+                                                    else if (status === 'مكلف بواجب') rowTone = 'bg-sky-50/70 border-r-sky-500';
+                                                    else if (status === 'أعمال لجنة') rowTone = 'bg-cyan-50/70 border-r-cyan-500';
+                                                    else if (status.includes('تعذر') || status.includes('توقف موقع')) rowTone = 'bg-amber-100/70 border-r-amber-500';
+                                                    else if (status.includes('دورة')) rowTone = 'bg-indigo-50/70 border-r-indigo-500';
+                                                    else if (status === 'غياب') rowTone = 'bg-red-50/70 border-r-red-600';
+                                                    else if (status === 'سحب يد') rowTone = 'bg-red-100/70 border-r-red-800';
+
                                                     // يوم الاستراحة المثبَّتة بقاعدة لا بتعديل يومي: يُعرض في القائمة ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
                                                     const fixedRest = !isOverride && status === SPECIAL_NEEDS_REST && isFixedRestDay(emp, dailyReportDate);
                                                     // إذن الخروج المبكر الثابت (حضانة أو رعاية): يُعرض اسمه في القائمة ليبقى «الافتراضي» قابلاً للاختيار (إلغاء التثبيت)
@@ -664,8 +684,8 @@ export const UnitsScreen = ({ ctx }) => {
                                                     const selectValue = isOverride ? ((status.includes('تعذر') || status.includes('توقف موقع')) ? 'تعذر حضور' : status) : (fixedRest ? SPECIAL_NEEDS_REST : (earlyKindToday ? earlyKindToday.option : 'default'));
 
                                                     return (
-                                                        <tr key={emp.id} data-search-hit={searchActive ? '' : undefined} className="border-b border-slate-100 hover:bg-slate-50/70 transition items-center">
-                                                            <td className="px-4 py-3.5 text-center text-slate-500 font-extrabold w-14 text-sm md:text-base">{idx + 1}</td>
+                                                        <tr key={emp.id} data-search-hit={searchActive ? '' : undefined} className={`border-b border-slate-100 transition items-center ${isOverride ? `${rowTone.split(' ')[0]} hover:brightness-95` : 'hover:bg-slate-50/70'}`}>
+                                                            <td className={`px-4 py-3.5 text-center text-slate-500 font-extrabold w-14 text-sm md:text-base border-r-4 ${isOverride ? rowTone.split(' ')[1] : 'border-r-transparent'}`}>{idx + 1}</td>
                                                             <td className="px-5 py-3.5 font-bold text-slate-900 w-2/5">
                                                                 <div className="flex flex-col gap-0.5">
                                                                     <button type="button" onClick={() => openEditModal(emp)} className={`font-black ${nameTone} self-start hover:underline cursor-pointer text-right rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] text-base md:text-lg`}>
@@ -689,7 +709,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                                 <select 
                                                                     value={selectValue}
                                                                     aria-label={`الموقف اليومي — ${getTripleName(emp.name)}`}
-                                                                    onChange={(e) => setEmployeeDailyStatusOverride(emp.id, dailyReportDate, e.target.value)}
+                                                                    onChange={(e) => { setEmployeeDailyStatusOverride(emp.id, dailyReportDate, e.target.value); refocusMainSearch(); }}
                                                                     className={`w-full text-xs md:text-sm font-black rounded-xl px-3.5 py-2.5 border shadow-sm outline-none cursor-pointer transition-all ${statusBadgeColor}`}
                                                                 >
                                                                     <option value="default" className="bg-white text-slate-800 font-bold">
@@ -723,6 +743,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                                                 onClick={() => {
                                                                                     if (inert) return;
                                                                                     setEmployeeDailyStatusOverride(emp.id, dailyReportDate, q.value);
+                                                                                    refocusMainSearch();
                                                                                 }}
                                                                                 title={active ? (reopensTiming && isOverride ? `تعديل توقيت ${q.value}` : `الموقف الحالي: ${q.value}`) : `تسجيل ${q.value} لهذا اليوم`}
                                                                                 className={`px-2 py-1 rounded-lg border text-[11px] md:text-xs font-black whitespace-nowrap transition ${inert ? 'cursor-default' : 'cursor-pointer active:scale-95'} ${active ? (inert ? statusBadgeColor.replace(/\bhover:\S+/g, '') : statusBadgeColor) : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}

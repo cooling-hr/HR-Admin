@@ -50,17 +50,62 @@ export const ArabicGuessHint = ({ guess, onApply }) => (
         <span className="sr-only" aria-live="polite">{guess ? 'لوحة المفاتيح على الإنجليزية، اضغط Enter للتحويل إلى العربية' : ''}</span>
     </>
 );
-export const SearchBox = ({ value, onChange, ariaLabel }) => {
+// نافذة مفتوحة = أي طبقة fixed inset-0 (كل نوافذ المشروع تُرسم هكذا، ولا role="dialog" فيها)، عدا غطاء إغلاق قائمة المستخدم (z-40)
+const isModalOpen = () => !!document.querySelector('.fixed.inset-0:not(.z-40)');
+const isFinePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
+const mainSearchInput = () => document.querySelector('input[data-main-search]');
+// يعيد المؤشر إلى صندوق البحث الرئيسي ويحدّد نصه كله فتستبدله الكتابة التالية (طلب أسامة 2026-12-12).
+// بعد تغيير الموقف من القائمة أو الشارات، وبعد إغلاق نافذة التوقيت. لا يعمل على الهاتف (لا تُفتح لوحة المفاتيح)،
+// ولا حين يكون الصندوق فارغاً، ولا مع نافذة مفتوحة (تأجيل قصير ليتم الرسم، فنافذة فتحها الإجراء نفسه تُرى).
+export const refocusMainSearch = () => {
+    setTimeout(() => {
+        if (!isFinePointer() || isModalOpen()) return;
+        const el = mainSearchInput();
+        if (!el || !el.value) return;
+        el.focus({ preventScroll: true });
+        el.select();
+    }, 60);
+};
+// اختصار «/»: مستمع واحد على الوثيقة، يسجّله الصندوق الذي يحمل primary فقط
+const useSlashShortcut = (enabled) => {
+    useEffect(() => {
+        if (!enabled) return undefined;
+        const onKey = (e) => {
+            if (e.key !== '/' || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+            const t = e.target;
+            const tag = t && t.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+            if (isModalOpen()) return;
+            const el = mainSearchInput();
+            if (!el) return;
+            e.preventDefault();
+            el.focus({ preventScroll: true });
+            el.select();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [enabled]);
+};
+export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
     const inputRef = useRef(null);
     const { guess, apply, handleKey } = useArabicGuess(value, onChange, inputRef);
+    const [focused, setFocused] = useState(false);
+    const [finePointer] = useState(isFinePointer);
+    useSlashShortcut(primary);
+    const empty = !value.trim();
+    // المكان ثابت: أقصى اليسار في السطر الثاني بعرض واحد في كل التبويبات (ms-auto في RTL)؛ على الهاتف عرض كامل.
+    // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
     return (
-        <div className={`relative flex-1 min-w-[12rem] sm:max-w-sm flex items-center gap-2 border rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${value.trim() ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-300'}`}>
-            <span aria-hidden="true" className="text-slate-400 text-sm">🔍</span>
+        <div className={`relative w-full sm:w-80 sm:flex-none ms-auto flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
+            <span aria-hidden="true" className={`text-base ${empty ? 'text-indigo-700' : 'text-slate-400'}`}>🔍</span>
             <input
                 ref={inputRef}
+                data-main-search=""
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
                 placeholder="بحث بالاسم أو الرقم الوظيفي..."
                 aria-label={ariaLabel}
                 onKeyDown={(e) => {
@@ -69,6 +114,11 @@ export const SearchBox = ({ value, onChange, ariaLabel }) => {
                 }}
                 className="w-full min-w-0 outline-none font-bold text-slate-800 text-xs md:text-sm bg-transparent"
             />
+            {/* تلميح الاختصار: فارغ وغير مركّز وبمؤشر دقيق فقط (لا معنى للوحة مفاتيح على الهاتف) */}
+            {empty && !focused && finePointer && (
+                <kbd title="اضغط / للبحث" aria-hidden="true"
+                    className="hidden sm:inline-block px-1.5 py-0.5 rounded-md border border-indigo-200 bg-indigo-100 text-indigo-700 text-[11px] font-black leading-none">/</kbd>
+            )}
             {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
             {value && (
                 <button type="button" onClick={() => { onChange(''); inputRef.current?.focus(); }} title="مسح البحث" aria-label="مسح البحث"
