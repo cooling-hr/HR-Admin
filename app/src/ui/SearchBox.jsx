@@ -104,6 +104,22 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
     const [focused, setFocused] = useState(false);
     const [finePointer] = useState(isFinePointer);
     useSlashShortcut(primary);
+    // الانتقال إلى أول نتيجة وحده بعد توقف الكتابة، لا بـEnter فقط (طلب أسامة 2026-12-12: البطاقات العلوية في الموقف اليومي
+    // تُبقي الاسم المطابق تحت حافة الشاشة). لا تمرير إن كانت النتيجة ظاهرة كاملة تحت الشريط الملتصق.
+    useEffect(() => {
+        if (!primary || !value.trim()) return undefined;
+        const t = setTimeout(() => {
+            const hit = document.querySelector('[data-search-hit]');
+            if (!hit) return;
+            const navEl = document.querySelector('nav');
+            const pickerEl = document.getElementById('dailyUnitPickerBar');
+            const top = (navEl ? navEl.getBoundingClientRect().height : 62) + (pickerEl ? pickerEl.getBoundingClientRect().height : 0);
+            const r = hit.getBoundingClientRect();
+            if (r.top >= top && r.bottom <= window.innerHeight) return;
+            scrollToFirstSearchHit();
+        }, 350);
+        return () => clearTimeout(t);
+    }, [value, primary]);
     const empty = !value.trim();
     // المكان ثابت: أقصى اليسار في السطر الثاني بعرض واحد في كل التبويبات (ms-auto في RTL)؛ على الهاتف عرض كامل.
     // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
