@@ -16,7 +16,7 @@ import { SearchCircularProgress } from '../ui/SearchCircularProgress';
 import { ICON_PATHS, Icon, SAFETY_VEST_IMG, SAFETY_BOOT_IMG } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { Button } from '../ui/Button';
-import { refocusMainSearch } from '../ui/SearchBox';
+import { refocusAfterModalClose } from '../ui/SearchBox';
 import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
@@ -5557,7 +5557,7 @@ const BUILD_LABEL = (() => {
             const hourlyModalWasOpen = React.useRef(false);
             React.useEffect(() => {
                 if (pendingHourlyLeave) { hourlyModalWasOpen.current = true; return; }
-                if (hourlyModalWasOpen.current) { hourlyModalWasOpen.current = false; refocusMainSearch(); }
+                if (hourlyModalWasOpen.current) { hourlyModalWasOpen.current = false; refocusAfterModalClose(); }
             }, [pendingHourlyLeave]);
 
 
