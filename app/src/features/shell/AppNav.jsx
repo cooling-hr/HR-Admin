@@ -135,7 +135,9 @@ export const AppNav = ({ ctx }) => {
         {/* ============================================================= */}
         {activeSection && activeSection.id === 'attendance' && (
             <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <div className="w-full sm:w-auto sm:flex-1 min-w-0">
+                {/* sm:flex-auto لا flex-1: أساس 0% يجعل flex-wrap يظن الشرائح بعرض صفر فلا يُنزل البحث إلى سطر
+                    ثانٍ أبداً، فتنضغط الأسماء وتلتف بين 640 و~1000px (Antigravity على cbd2499). */}
+                <div className="w-full sm:w-auto sm:flex-auto min-w-0">
                 <Segmented
                     ariaLabel="شاشات الوحدات والموقف"
                     stackBelow="none"
