@@ -17,9 +17,11 @@ const scrollToFirstSearchHit = () => {
     const offset = (navEl ? navEl.getBoundingClientRect().height : 62)
                  + (pickerEl ? pickerEl.getBoundingClientRect().height : 0) + 18;
     const target = hit.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
+    // تقليل الحركة في إعدادات الجهاز: قفزة بلا تمرير سلس ولا وميض (Antigravity على cd85e93)
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: target > 0 ? target : 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     // الوميض بعد بدء التمرير السلس لا معه، وإلا انقضى أغلبه قبل وصول الصف إلى العين (Antigravity)
-    if (hit.animate) setTimeout(() => hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' }), 350);
+    if (hit.animate && !reduceMotion) setTimeout(() => hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' }), 350);
 };
 // كتابة بحروف إنجليزية: اقتراح النص نفسه بحروف لوحة العربية (طلب أسامة 2026-12-09). يُطبَّق بالنقر أو بـEnter
 // Escape يخفيه لمن يبحث بالإنجليزية عمداً (البريد الإلكتروني في الملاك)، فيعود Enter إلى عمله؛ ويعود مع أي تعديل للنص.
@@ -105,20 +107,28 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
     const [finePointer] = useState(isFinePointer);
     useSlashShortcut(primary);
     // الانتقال إلى أول نتيجة وحده بعد توقف الكتابة، لا بـEnter فقط (طلب أسامة 2026-12-12: البطاقات العلوية في الموقف اليومي
-    // تُبقي الاسم المطابق تحت حافة الشاشة). لا تمرير إن كانت النتيجة ظاهرة كاملة تحت الشريط الملتصق.
+    // تُبقي الاسم المطابق تحت حافة الشاشة). لا تمرير إن كانت النتيجة ظاهرة تحت الشريط الملتصق، ولا مع نافذة مفتوحة.
+    // الحد السفلي من visualViewport: على الهاتف تغطي لوحة المفاتيح أسفل الشاشة ولا تنقص innerHeight في كل المتصفحات.
+    // الصف الأطول من المساحة الظاهرة يُعدّ ظاهراً إن كان أعلاه عند الشريط، وإلا أُعيد التمرير والوميض مع كل حرف (Antigravity).
+    const autoScrollTimer = useRef(null);
     useEffect(() => {
         if (!primary || !value.trim()) return undefined;
-        const t = setTimeout(() => {
+        autoScrollTimer.current = setTimeout(() => {
+            autoScrollTimer.current = null;
+            if (isModalOpen()) return;
             const hit = document.querySelector('[data-search-hit]');
             if (!hit) return;
             const navEl = document.querySelector('nav');
             const pickerEl = document.getElementById('dailyUnitPickerBar');
             const top = (navEl ? navEl.getBoundingClientRect().height : 62) + (pickerEl ? pickerEl.getBoundingClientRect().height : 0);
+            const vv = window.visualViewport;
+            const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
             const r = hit.getBoundingClientRect();
-            if (r.top >= top && r.bottom <= window.innerHeight) return;
+            const fits = r.height <= visibleBottom - top;
+            if (r.top >= top && (fits ? r.bottom <= visibleBottom : r.top <= top + 24)) return;
             scrollToFirstSearchHit();
         }, 350);
-        return () => clearTimeout(t);
+        return () => { clearTimeout(autoScrollTimer.current); autoScrollTimer.current = null; };
     }, [value, primary]);
     const empty = !value.trim();
     // المكان ثابت: أقصى اليسار في السطر الثاني بعرض واحد في كل التبويبات (ms-auto في RTL)؛ على الهاتف عرض كامل.
@@ -139,7 +149,8 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
                 aria-label={ariaLabel}
                 onKeyDown={(e) => {
                     if (handleKey(e)) return;
-                    if (e.key === 'Enter') { e.preventDefault(); scrollToFirstSearchHit(); }
+                    // Enter يلغي التمرير التلقائي المنتظر، فلا يتكرر التمرير والوميض فوق تمريره (Antigravity)
+                    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(autoScrollTimer.current); autoScrollTimer.current = null; scrollToFirstSearchHit(); }
                 }}
                 className="w-full min-w-0 outline-none font-bold text-slate-800 text-xs md:text-sm bg-transparent"
             />
