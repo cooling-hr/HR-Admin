@@ -51,7 +51,7 @@ export const AppNav = ({ ctx }) => {
             setView(target);
         };
         return (
-    <nav ref={observeNavHeight} className="bg-white/85 backdrop-blur-md border-b border-slate-100 sticky top-0 z-30 px-4 py-3 shadow-sm transition-all duration-300">
+    <nav ref={observeNavHeight} aria-label="أقسام النظام" className="bg-white/85 backdrop-blur-md border-b border-slate-100 sticky top-0 z-30 px-4 py-3 shadow-sm transition-all duration-300">
         {/* شبكة لا overflow-x مع scrollbar-none: الشريط المخفيّ تمريره كان يُخفي
             أواخر التبويبات بلا أي دليل عليها. الشبكة تلتفّ صفوفاً فلا تُخفي شيئاً،
             وتوزّع الأقسام بعرض متساوٍ يملأ الشريط بدل تكدّسها في جهة واحدة.
@@ -59,7 +59,7 @@ export const AppNav = ({ ctx }) => {
         {/* لا role="tablist": نمط التبويبات يقتضي aria-controls وتنقّلاً بالأسهم
             لم يُبنيا هنا، وادّعاء النمط ناقصاً أسوأ لقارئ الشاشة من أزرار صريحة
             تحمل aria-current. */}
-        <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2" aria-label="أقسام النظام">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
             {sections.map(s => {
                 const isActive = activeSection && activeSection.id === s.id;
                 return (
@@ -73,7 +73,7 @@ export const AppNav = ({ ctx }) => {
                                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                     >
-                        {ICON_PATHS[s.icon] ? <Icon name={s.icon} className="w-4 h-4 flex-shrink-0" /> : <span className="text-sm flex-shrink-0">{s.icon}</span>}
+                        {ICON_PATHS[s.icon] ? <Icon name={s.icon} className="w-4 h-4 flex-shrink-0" /> : <span aria-hidden="true" className="text-sm flex-shrink-0">{s.icon}</span>}
                         <span className="truncate min-w-0">{s.label}</span>
                         {typeof s.badge === 'number' && (
                             <span className={`flex-shrink-0 min-w-[18px] px-1.5 py-0.5 text-center rounded-full text-[10px] font-black leading-tight ${
@@ -109,9 +109,9 @@ export const AppNav = ({ ctx }) => {
                 {/* إضافة موظف: في سطر الملاك نفسه (كل شرائحه)، بشكل الشرائح في مسار مستقل فلا يُقرأ شريحة
                     تصفية، و+ أخضر يميّزه. كان في الإجراءات السريعة بلوحة التحكم ثم رأس الجدول (2026-12-05). */}
                 {activeSection.id === 'staff' && (
-                    <div className="seg-track p-1 bg-slate-100 rounded-xl">
+                    <div className="seg-track p-1 bg-slate-100 rounded-xl w-full sm:w-auto">
                         <button type="button" onClick={openNewEmployee}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs md:text-sm font-bold leading-snug bg-white text-indigo-700 shadow-sm ring-1 ring-black/5 hover:text-indigo-900 transition cursor-pointer">
+                            className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs md:text-sm font-bold leading-snug bg-white text-indigo-700 shadow-sm ring-1 ring-black/5 hover:text-indigo-900 transition cursor-pointer">
                             <span aria-hidden="true" className="text-green-600 text-base leading-none font-black">+</span>
                             <span>إضافة موظف</span>
                         </button>
