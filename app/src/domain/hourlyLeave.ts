@@ -33,7 +33,8 @@ export const dailyStatusNote = (status: string, timing?: string | null, overtime
 // (طلب أسامة 2026-12-09: كل ما يخص الدوام والمواقف في مكان واحد، لا في بطاقة الموظف): الخيار قيمة واجهة فقط،
 // والموقف المخزَّن يبقى «دوام صباحي» فلا يتغير عدّ ولا استمارة ولا ماء. الإذن من تاريخ التثبيت (YYYY-MM-DD تُقارن
 // معجمياً) حتى حقل النهاية إن وُجد (آخر يوم، شاملاً، يُكتب عند الإلغاء)؛ فارغ = ساري.
-export const CAREGIVER_EARLY_LEAVE_NOTE = 'إجازة ذوي الاحتياجات الخاصة';
+// نص الملاحظة في الكشف المطبوع «إجازة رعاية…» (طلب أسامة 2026-12-13؛ كان «إجازة ذوي الاحتياجات الخاصة»). يُحسب عند العرض ولا يُخزَّن
+export const CAREGIVER_EARLY_LEAVE_NOTE = 'إجازة رعاية ذوي الاحتياجات الخاصة';
 export const CAREGIVER_STATUS_OPTION = 'إجازة رعاية ذوي الاحتياجات';
 export const NURSERY_EARLY_LEAVE_NOTE = 'إجازة حضانة الأطفال';
 export const NURSERY_STATUS_OPTION = 'إجازة حضانة';

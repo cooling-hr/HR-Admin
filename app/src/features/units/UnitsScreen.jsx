@@ -34,6 +34,9 @@ export const DAILY_STATUS_GROUPS = [
         { value: 'دوام صباحي', label: '🟢 دوام صباحي (حضور فعلي)', className: 'bg-white text-blue-700 font-bold' },
         { value: 'دوام إضافي', label: '⚡ دوام إضافي', className: 'bg-white text-emerald-800 font-bold' },
         { value: 'مكلف بواجب', label: '🛠️ مكلف بواجب', className: 'bg-white text-sky-700 font-bold' },
+        // يوم يحضر فيه صاحب دورة إلكترونية امتحانها حضورياً (طلب أسامة 2026-12-13): كلمة «دورة» في اسمه تضعه في فئة الدورة
+        // في العدّ وتقرير الفترة وألوان الشارة والصف، ورمزه في الاستمارة G (STATUS_TO_CODE_ID)
+        { value: 'امتحان دورة', label: '🎓 امتحان دورة', className: 'bg-white text-indigo-700 font-bold' },
         // «أعمال لجنة» صارت نوع واجب داخل «مكلف بواجب» (2026-12-01)؛ ما حُفظ بها يبقى بشارته ويُحسب حاضراً
         { value: 'تعذر حضور', label: '🚧 تعذر حضور', className: 'bg-white text-amber-800 font-bold' },
         { value: 'استراحة ذوي الاحتياجات الخاصة', label: '♿ استراحة ذوي الاحتياجات الخاصة', className: 'bg-white text-teal-800 font-bold' },
