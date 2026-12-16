@@ -178,7 +178,7 @@ export const UnitsScreen = ({ ctx }) => {
                     {renewal ? (
                         <span className="text-xs font-bold text-slate-400">🔄 مُجدَّد من {renewal.from}</span>
                     ) : (
-                        <button onClick={toggleBasket}
+                        <button onClick={toggleBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
                             className={inBasket
                                 ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                                 : 'px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
@@ -189,7 +189,7 @@ export const UnitsScreen = ({ ctx }) => {
             );
         }
         return (
-            <button onClick={toggleBasket}
+            <button onClick={toggleBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
                 className={inBasket
                     ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                     : 'px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
@@ -1099,13 +1099,17 @@ export const UnitsScreen = ({ ctx }) => {
                                 <span className="flex flex-col gap-0.5">
                                     <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
                                     <span className="text-[11px] font-bold text-amber-800">تنقّل بين الوحدات واختر منها، ثم احفظ مرة واحدة أو بعد كل وحدة</span>
+                                    {/* «✓ مختار» اختيار في السلة فقط؛ لم يُعرف أن الحفظ من هنا فبقي مرشح بلا ترشيح (أسامة 2026-12-16) */}
+                                    {nominateBasket.length > 0 && (
+                                        <span role="status" className="text-[11px] font-black text-[color:var(--danger)]">⚠️ المختارون ({nominateBasket.length}) لم يُحفظوا بعد: اضغط «✓ مراجعة وحفظ» ثم «🎯 ترشيح»</span>
+                                    )}
                                     {periodSavedCount > 0 && (
                                         <span className="text-[11px] font-bold text-emerald-700">✓ محفوظ في هذه الفترة: {periodSavedCount}{nominateBasket.length === 0 ? ' — الفترة باقية لبقية الوحدات' : ''}</span>
                                     )}
                                 </span>
                                 <span className="flex gap-2">
                                     <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
-                                        className="whitespace-nowrap">✓ مراجعة وحفظ</Button>
+                                        className={nominateBasket.length > 0 ? 'whitespace-nowrap animate-pulse' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
                                     <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
                                         if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
                                         setNominateBasket([]); setNominatePeriod(null);
@@ -1321,6 +1325,12 @@ export const UnitsScreen = ({ ctx }) => {
                                             <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
                                                 <span>🎯 مرشحون:</span>
                                                 <span>{sortedStaff.filter(s => pendingNomPoint(s)).length}</span>
+                                            </span>
+                                        )}
+                                        {sortedStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
+                                            <span className="bg-[var(--danger-tint)] text-[color:var(--danger)] font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
+                                                <span>⏳ مختارون لم يُحفظوا:</span>
+                                                <span>{sortedStaff.filter(s => nominateBasket.includes(s.id)).length}</span>
                                             </span>
                                         )}
                                     </>

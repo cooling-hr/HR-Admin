@@ -492,10 +492,12 @@
         /* تأثير الظهور التدريجي للإحصاء الإضافي */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-8px); }
-            to { opacity: 1; transform: translateY(0); }
+            to { opacity: 1; transform: none; }
         }
         .animate-fadeIn {
-            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            /* بلا forwards: الحالة النهائية هي الطبيعية أصلاً، وforwards كان يُبقي العنصر محوَّلاً (مصفوفة هوية)
+               فيصير مرجعاً لـposition: fixed، فرُسم شريط «✓ مراجعة وحفظ» أسفل الصفحة كلها لا أسفل الشاشة (أسامة 2026-12-16) */
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         /* ================================================================= */
