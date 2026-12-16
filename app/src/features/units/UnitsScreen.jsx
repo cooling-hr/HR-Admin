@@ -178,7 +178,7 @@ export const UnitsScreen = ({ ctx }) => {
                     {renewal ? (
                         <span className="text-xs font-bold text-slate-400">🔄 مُجدَّد من {renewal.from}</span>
                     ) : (
-                        <button onClick={toggleBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
+                        <button onClick={toggleBasket} aria-pressed={inBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
                             className={inBasket
                                 ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                                 : 'px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
@@ -189,7 +189,7 @@ export const UnitsScreen = ({ ctx }) => {
             );
         }
         return (
-            <button onClick={toggleBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
+            <button onClick={toggleBasket} aria-pressed={inBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
                 className={inBasket
                     ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
                     : 'px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
@@ -1071,7 +1071,7 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             ) : (
-                <div className={`space-y-4 ${nominatePeriod ? 'pb-40 sm:pb-32' : ''}`}>
+                <div className={`space-y-4 ${nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
             {/* ترشيح المناوبين: دورات قائمة وسلة الترشيح */}
             {(nominationCycles.length > 0 || nominatePeriod) && (
                 <div className="space-y-2 no-print">
@@ -1100,16 +1100,15 @@ export const UnitsScreen = ({ ctx }) => {
                                     <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
                                     <span className="text-[11px] font-bold text-amber-800">تنقّل بين الوحدات واختر منها، ثم احفظ مرة واحدة أو بعد كل وحدة</span>
                                     {/* «✓ مختار» اختيار في السلة فقط؛ لم يُعرف أن الحفظ من هنا فبقي مرشح بلا ترشيح (أسامة 2026-12-16) */}
-                                    {nominateBasket.length > 0 && (
-                                        <span role="status" className="text-[11px] font-black text-[color:var(--danger)]">⚠️ المختارون ({nominateBasket.length}) لم يُحفظوا بعد: اضغط «✓ مراجعة وحفظ» ثم «🎯 ترشيح»</span>
-                                    )}
+                                    {/* منطقة حية مركّبة طوال وضع الترشيح فيُنطق التحذير عند أول اختيار (Antigravity على 8e86086) */}
+                                    <span role="status" className="text-[11px] font-black text-[color:var(--danger)] empty:hidden">{nominateBasket.length > 0 ? `⚠️ المختارون (${nominateBasket.length}) لم يُحفظوا بعد: اضغط «✓ مراجعة وحفظ» ثم «🎯 ترشيح»` : ''}</span>
                                     {periodSavedCount > 0 && (
                                         <span className="text-[11px] font-bold text-emerald-700">✓ محفوظ في هذه الفترة: {periodSavedCount}{nominateBasket.length === 0 ? ' — الفترة باقية لبقية الوحدات' : ''}</span>
                                     )}
                                 </span>
                                 <span className="flex gap-2">
                                     <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
-                                        className={nominateBasket.length > 0 ? 'whitespace-nowrap animate-pulse' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
+                                        className={nominateBasket.length > 0 ? 'whitespace-nowrap ring-2 ring-[color:var(--danger)]' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
                                     <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
                                         if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
                                         setNominateBasket([]); setNominatePeriod(null);
