@@ -153,7 +153,7 @@ export const StaffListScreen = ({ ctx }) => {
                     </div>
                 )}
 
-                {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && <WaterAdjustPanel ctx={{ view, waterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason }} />}
+                {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && <WaterAdjustPanel ctx={{ view, waterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />}
 
                 {/* ===== إحصاء القياسات — يظهر فقط في تجهيزات السلامة ===== */}
                 {view === 'safety' && (() => {
@@ -636,7 +636,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     {s.status}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
+                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
                                         </tr>
                                         );
                                     })}
@@ -676,7 +676,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     {s.status}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
+                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
                                         </tr>
                                         );
                                     })}
@@ -828,7 +828,7 @@ export const StaffListScreen = ({ ctx }) => {
                                     </td>
                                     )}
                                     {view.startsWith('maa') && (
-                                        <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
+                                        <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
                                     )}
                                 </tr>
                             );
