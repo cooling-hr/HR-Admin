@@ -1250,6 +1250,9 @@ const BUILD_LABEL = (() => {
             }, [staff, evalMonth, officialHolidays]);
 
 
+            // هل الموظف في قائمة ماء الشهر (غير مستبعَد)؟ لشهر القائمة المعروض من المجموعة المحسوبة مرة واحدة
+            const inWaterList = (s, monthStr) => (monthStr === waterMonth ? !excludedWaterIds.has(s.id) : !isExcludedFromWater(s, monthStr));
+
             // أيام الدوام الفعلي مُحتسَبة تلقائياً من نفس منظومة "الموقف" ودورة المناوبة الموجودة
             // أصلاً (لا حاجة لإدخال يدوي): للصباحي = أيام العمل التقويمية، وللمناوَبين = عدد أيام
             // الدوام الفعلية حسب دورة الوجبة (الأكثر تكراراً بين أفراد المجموعة، عادة متطابقة للجميع).
@@ -1267,7 +1270,8 @@ const BUILD_LABEL = (() => {
                 // القراءة من أول الشهر (قرار أسامة: الدخول من الشهر التالي)
                 const monthFirst = monthStr + '-01';
                 const triple = groupKey === 'triple';
-                const inGroup = s => employeeOn(s, monthFirst).workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple;
+                // المستبعَدون من قائمة الشهر لا يدخلون المنوال (من في إجازة تغطي الشهر يجرّه إلى الصفر)، Antigravity 2026-12-16
+                const inGroup = s => employeeOn(s, monthFirst).workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple && inWaterList(s, monthStr);
                 const members = staff.filter(inGroup);
                 if (members.length === 0) return 0;
                 const dates = [];
@@ -1300,7 +1304,7 @@ const BUILD_LABEL = (() => {
                 if (groupKey === 'morning') return false;
                 const monthFirst = monthStr + '-01';
                 const triple = groupKey === 'triple';
-                return staff.some(s => { const e = employeeOn(s, monthFirst); return e.workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple && !e.squad; });
+                return staff.some(s => { const e = employeeOn(s, monthFirst); return e.workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple && !e.squad && inWaterList(s, monthStr); });
             };
 
             // ملخص استمارة تجهيز المياه المعدنية لمجموعة واحدة (صباحي/ثلاثية/ثنائية) بشهر معيّن
@@ -1312,7 +1316,7 @@ const BUILD_LABEL = (() => {
                     : groupKey === 'triple'
                         ? (s => employeeOn(s, monthFirst).workType === 'مناوب' && isThreeShiftOn(s, monthFirst))
                         : (s => employeeOn(s, monthFirst).workType === 'مناوب' && !isThreeShiftOn(s, monthFirst));
-                const headcount = staff.filter(s => inGroup(s) && (monthStr === waterMonth ? !excludedWaterIds.has(s.id) : !isExcludedFromWater(s, monthStr))).length;
+                const headcount = staff.filter(s => inGroup(s) && inWaterList(s, monthStr)).length;
                 const manualDays = waterAttendanceDays[monthStr] && waterAttendanceDays[monthStr][groupKey];
                 const isAuto = manualDays === undefined || manualDays === null;
                 const days = isAuto ? getAutoWaterAttendanceDays(groupKey, monthStr) : manualDays;

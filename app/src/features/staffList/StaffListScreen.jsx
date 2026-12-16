@@ -119,7 +119,7 @@ export const StaffListScreen = ({ ctx }) => {
                                         <div className="font-black text-[color:var(--ink)]">{g.label}</div>
                                         <div className="flex justify-between"><span>عدد المنتسبين:</span><span className="font-mono font-bold">{sum.headcount}</span></div>
                                         <div className="flex justify-between items-center gap-2">
-                                            <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من تبويب الموقف ودورة المناوبة">(تلقائي 🔄)</span>}{sum.estimated && <span className="block text-[10px] text-amber-700 font-bold" title="في المجموعة مرشحون لم تُوزَّع وجباتهم بعد، فأيامهم من دورة الوجبات الأربع. تُضبط تلقائياً بعد توزيع الوجبات">تقديري: الوجبات لم تُوزَّع بعد</span>}</span>
+                                            <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من تبويب الموقف ودورة المناوبة">(تلقائي 🔄)</span>}{sum.estimated && <span id={`water-est-${g.key}`} className="block text-[10px] text-amber-700 font-bold">تقديري: الوجبات لم تُوزَّع بعد</span>}</span>
                                             <div className="flex items-center gap-1">
                                                 <input
                                                     type="number"
@@ -127,6 +127,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     value={sum.days}
                                                     placeholder="0"
                                                     aria-label={`أيام الدوام الفعلي — ${g.label}`}
+                                                    aria-describedby={sum.estimated ? `water-est-${g.key}` : undefined}
                                                     title={sum.isAuto ? 'قيمة محسوبة تلقائياً — عدّلها لتثبيت رقم يدوي بدلاً منها' : 'قيمة مُعدَّلة يدوياً'}
                                                     onChange={(e) => setWaterGroupDays(g.key, waterMonth, parseInt(e.target.value, 10) || 0)}
                                                     className={`w-16 border rounded px-1 py-0.5 text-center font-mono font-bold outline-none focus:border-[color:var(--action)] ${sum.isAuto ? 'border-emerald-300 bg-emerald-50' : 'border-[color:var(--border-strong)]'}`}
@@ -147,7 +148,7 @@ export const StaffListScreen = ({ ctx }) => {
                                 );
                             })}
                         </div>
-                        <div className="text-[10px] text-[color:var(--ink-2)] mt-2">أيام الدوام الفعلي (🔄) تُحسب تلقائياً — للصباحي من أيام العمل التقويمية، وللمناوَبين من دورة الوجبة المسجَّلة (تبويب "الموقف والمناوبة"). عدِّل الرقم يدوياً لتثبيته بدل الحساب التلقائي، أو اضغط ↺ للعودة إليه. المعدل الموسمي 4 قناني/يوم صيفاً (أيار–أيلول) وقنينتان شتاءً (تشرين الأول–نيسان). أي تعديل يدوي محفوظ على هذا الجهاز فقط حالياً.</div>
+                        <div className="text-[10px] text-[color:var(--ink-2)] mt-2">أيام الدوام الفعلي (🔄) تُحسب تلقائياً — للصباحي من أيام العمل التقويمية، وللمناوَبين من دورة الوجبة المسجَّلة (تبويب "الموقف والمناوبة"). عدِّل الرقم يدوياً لتثبيته بدل الحساب التلقائي، أو اضغط ↺ للعودة إليه. وإن كان في المجموعة مرشحون لم تُوزَّع وجباتهم فأيامهم تقديرية من دورة الوجبات الأربع («تقديري»)، وتُضبط تلقائياً بعد توزيع الوجبات. المعدل الموسمي 4 قناني/يوم صيفاً (أيار–أيلول) وقنينتان شتاءً (تشرين الأول–نيسان). أي تعديل يدوي محفوظ على هذا الجهاز فقط حالياً.</div>
                     </div>
                 )}
 
