@@ -1266,24 +1266,41 @@ const BUILD_LABEL = (() => {
                 // بالملف (نهر بن عمر = ثلاثية، غيرها = ثنائية)، وهذا الاشتقاق نفسه يُستخدَم هنا
                 // القراءة من أول الشهر (قرار أسامة: الدخول من الشهر التالي)
                 const monthFirst = monthStr + '-01';
-                const inGroup = groupKey === 'triple'
-                    ? (s => { const e = employeeOn(s, monthFirst); return e.workType === 'مناوب' && isThreeShiftOn(s, monthFirst) && e.squad; })
-                    : (s => { const e = employeeOn(s, monthFirst); return e.workType === 'مناوب' && !isThreeShiftOn(s, monthFirst) && e.squad; });
+                const triple = groupKey === 'triple';
+                const inGroup = s => employeeOn(s, monthFirst).workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple;
                 const members = staff.filter(inGroup);
                 if (members.length === 0) return 0;
-                const counts = members.map(emp => {
-                    let c = 0;
-                    for (let d = 1; d <= total; d++) {
-                        const dateStr = monthStr + '-' + String(d).padStart(2, '0');
-                        if (isShiftOnDutyStatus(getEmployeeDefaultNaturalStatus(emp, dateStr))) c++;
-                    }
-                    return c;
+                const dates = [];
+                for (let d = 1; d <= total; d++) dates.push(monthStr + '-' + String(d).padStart(2, '0'));
+                // المنوال: أكثر قيمة تكراراً (والأكبر عند التعادل)
+                const modeOf = (vals) => {
+                    const freq = {};
+                    vals.forEach(c => { freq[c] = (freq[c] || 0) + 1; });
+                    let mode = vals[0], best = 0;
+                    Object.keys(freq).forEach(k => { const n = Number(k); if (freq[k] > best || (freq[k] === best && n > mode)) { best = freq[k]; mode = n; } });
+                    return mode;
+                };
+                // المرشح للمناوبة قبل توزيع الوجبات (نقطة بلا وجبة) لا دورة له بعد، فكان يُستبعد فتصير أيام
+                // المجموعة صفراً (كانون الثاني 2027، أسامة 2026-12-16). أيامه تقديرية: منوال أيام الوجبات الأربع
+                // بنوع مناوبته، وأيام فتراته المسجَّلة (إجازة، دورة...) لا تُعدّ.
+                const squadDays = ['A', 'B', 'C', 'D'].map(sq => {
+                    const probe = { id: '__water_probe', workHistory: [{ from: '', workType: 'مناوب', squad: sq, shiftKind: triple ? '24h' : '12h' }] };
+                    return dates.map(ds => isShiftOnDutyStatus(getShiftCycleStatus(probe, ds)));
                 });
-                const freq = {};
-                counts.forEach(c => { freq[c] = (freq[c] || 0) + 1; });
-                let mode = counts[0], best = 0;
-                Object.keys(freq).forEach(k => { if (freq[k] > best) { best = freq[k]; mode = Number(k); } });
-                return mode;
+                const counts = members.map(emp => {
+                    const squad = employeeOn(emp, monthFirst).squad;
+                    if (squad) return dates.filter(ds => isShiftOnDutyStatus(getEmployeeDefaultNaturalStatus(emp, ds))).length;
+                    return modeOf(squadDays.map(onDuty => dates.filter((ds, i) => onDuty[i] && !getActivePeriod(employeeOn(emp, ds), ds)).length));
+                });
+                return modeOf(counts);
+            };
+
+            // هل في المجموعة مناوب بلا وجبة أول الشهر (مرشح لم تُوزَّع وجبته)؟ فأيامها تقديرية
+            const waterGroupHasUnassignedSquad = (groupKey, monthStr) => {
+                if (groupKey === 'morning') return false;
+                const monthFirst = monthStr + '-01';
+                const triple = groupKey === 'triple';
+                return staff.some(s => { const e = employeeOn(s, monthFirst); return e.workType === 'مناوب' && isThreeShiftOn(s, monthFirst) === triple && !e.squad; });
             };
 
             // ملخص استمارة تجهيز المياه المعدنية لمجموعة واحدة (صباحي/ثلاثية/ثنائية) بشهر معيّن
@@ -1305,7 +1322,8 @@ const BUILD_LABEL = (() => {
                 // لا يبقى كسراً ولا يُرفع لسيت كامل — لا يُطلَب سيت جزئي من المورّد أصلاً
                 const sets = Math.floor(bottles / 12);
                 const cost = sets * 1000;
-                return { headcount, days, rate, bottles, sets, cost, isAuto };
+                const estimated = isAuto && waterGroupHasUnassignedSquad(groupKey, monthStr);
+                return { headcount, days, rate, bottles, sets, cost, isAuto, estimated };
             };
 
             // إعادة حقل الأيام إلى الحساب التلقائي بعد أن كان قد عُدِّل يدوياً

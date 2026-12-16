@@ -119,7 +119,7 @@ export const StaffListScreen = ({ ctx }) => {
                                         <div className="font-black text-[color:var(--ink)]">{g.label}</div>
                                         <div className="flex justify-between"><span>عدد المنتسبين:</span><span className="font-mono font-bold">{sum.headcount}</span></div>
                                         <div className="flex justify-between items-center gap-2">
-                                            <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من تبويب الموقف ودورة المناوبة">(تلقائي 🔄)</span>}</span>
+                                            <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من تبويب الموقف ودورة المناوبة">(تلقائي 🔄)</span>}{sum.estimated && <span className="block text-[10px] text-amber-700 font-bold" title="في المجموعة مرشحون لم تُوزَّع وجباتهم بعد، فأيامهم من دورة الوجبات الأربع. تُضبط تلقائياً بعد توزيع الوجبات">تقديري: الوجبات لم تُوزَّع بعد</span>}</span>
                                             <div className="flex items-center gap-1">
                                                 <input
                                                     type="number"
