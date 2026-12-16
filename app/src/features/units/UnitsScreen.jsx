@@ -3,6 +3,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
 import { fixedHolidayName } from '../../domain/holidays';
 import { Segmented } from '../../ui/Segmented';
+import { MonthPicker } from '../../ui/MonthPicker';
 import { TimeFormView } from './TimeFormView';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
@@ -1134,15 +1135,16 @@ export const UnitsScreen = ({ ctx }) => {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <label className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="شهر كشف العمل الإضافي — يظهر في عنوانه">
+                        <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="شهر كشف العمل الإضافي — يظهر في عنوانه">
                             <span>📅 العمل الإضافي:</span>
-                            <input
-                                type="month"
+                            <MonthPicker
                                 value={overtimeListMonth}
-                                onChange={(e) => setOvertimeListMonth(e.target.value)}
-                                className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-mono font-black outline-none cursor-pointer"
+                                onChange={setOvertimeListMonth}
+                                ariaLabel="شهر كشف العمل الإضافي"
+                                title="شهر كشف العمل الإضافي — يظهر في عنوانه"
+                                className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                             />
-                        </label>
+                        </div>
                         {nominatePeriod ? (
                             <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}
                                 title="تغيير فترة ترشيح المناوبين">

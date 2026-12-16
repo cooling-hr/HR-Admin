@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
 import { Segmented } from '../../ui/Segmented';
+import { MonthPicker } from '../../ui/MonthPicker';
 import { UNKNOWN_CODE, resolveCodeTable, timeFormTitle } from '../../domain/timeForm';
 import { dailyStatusCategory } from '../../domain/dailyCounts';
 import { getArabicMonthLabel, getArabicDayName } from '../../core/dates';
@@ -36,11 +37,11 @@ export const TimeFormView = ({ ctx }) => {
         <div className="p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-2 no-print">
                 <Segmented ariaLabel="نوع الاستمارة" value={isContracts ? 'contracts' : 'staff'} options={[{ value: 'staff', icon: '👥', label: `الملاك (${timeFormData.staffRows.length})` }, { value: 'contracts', icon: '📄', label: `العقود (${timeFormData.contractRows.length})` }]} onChange={v => setTimeFormKind(v)} />
-                <input
-                    type="month"
+                <MonthPicker
                     value={ym}
-                    onChange={e => { if (e.target.value) selectTimeFormMonth(e.target.value); }}
-                    className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"
+                    onChange={selectTimeFormMonth}
+                    ariaLabel="شهر الاستمارة"
+                    className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-xl px-3 py-1.5 text-xs font-bold outline-none focus-visible:border-[color:var(--action)] focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                 />
                 <Button variant="secondary" size="sm" onClick={printTimeForm} disabled={rows.length === 0}>
                     🖨️ طباعة الاستمارة

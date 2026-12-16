@@ -9,6 +9,7 @@ import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { Segmented } from '../../ui/Segmented';
+import { MonthPicker } from '../../ui/MonthPicker';
 import { WaterAdjustPanel, WaterRowAdjust } from './WaterAdjustPanel';
 
 // الجدول المشترك لتبويبات الملاك (الكل، الصباحي، المناوبين، العقود، التقييم، الماء، السلامة):
@@ -75,13 +76,12 @@ export const StaffListScreen = ({ ctx }) => {
                 {view === 'evaluation' && (
                     <div className="mx-6 mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
                         <label htmlFor="eval-month-input" className="text-xs font-black text-[color:var(--ink)]">⭐ شهر التقييم:</label>
-                        <input
+                        <MonthPicker
                             id="eval-month-input"
-                            type="month"
                             value={evalMonth}
-                            onChange={(e) => { if (e.target.value) setEvalMonth(e.target.value); }}
-                            required
-                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-[color:var(--action)]"
+                            onChange={setEvalMonth}
+                            ariaLabel="شهر التقييم"
+                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-bold outline-none focus-visible:border-[color:var(--action)] focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                         />
                         <span className="text-[11px] text-[color:var(--ink-2)] font-bold">
                             يُحذف من غطّت إجازته الطويلة كل أيام الدوام في الشهر، ومن حضر ولو يوماً يظهر واسمه مؤشَّر.
@@ -92,12 +92,12 @@ export const StaffListScreen = ({ ctx }) => {
                 {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && (
                     <div className="mx-6 mb-3 p-3 bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl flex flex-wrap items-center gap-3 no-print">
                         <label htmlFor="water-month-input" className="text-xs font-black text-[color:var(--ink)]">💧 شهر قائمة الماء:</label>
-                        <input
+                        <MonthPicker
                             id="water-month-input"
-                            type="month"
                             value={waterMonth}
-                            onChange={(e) => { if (e.target.value) setWaterMonth(e.target.value); }}
-                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-mono font-bold outline-none focus:border-[color:var(--action)]"
+                            onChange={setWaterMonth}
+                            ariaLabel="شهر قائمة الماء"
+                            className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-xs font-bold outline-none focus-visible:border-[color:var(--action)] focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                         />
                         <span className="text-[11px] text-[color:var(--ink-2)] font-bold">
                             يُستبعد من كان في دورة أو إيفاد في الشهر السابق مهما قصر، ومن بلغت أيام إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر.

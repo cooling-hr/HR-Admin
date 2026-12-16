@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
+import { MonthPicker } from '../../ui/MonthPicker';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 import { ARABIC_MONTH_NAMES, getArabicDayName, localDateStr } from '../../core/dates';
 import { getTripleName } from '../../core/arabic';
@@ -150,11 +151,11 @@ export const DutyMealsScreen = ({ ctx }) => {
                 <PageHeader accent="teal" icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
                     description={`لشهر ${monthLabel} — يُولَّد من دورة المناوبة والموقف اليومي، ويُطرح من العدد المجاز والغائب`}
                     actions={<>
-                        <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                            📅 الشهر
-                            <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)}
-                                className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-bold bg-white" />
-                        </label>
+                        <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--ink)]">
+                            <span>📅 الشهر</span>
+                            <MonthPicker value={month} onChange={setMonth} ariaLabel="شهر جدول الإطعام"
+                                className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-sm font-bold outline-none focus-visible:border-[color:var(--action)] focus-visible:ring-2 focus-visible:ring-[color:var(--action)]" />
+                        </div>
                         <Button variant="secondary" onClick={exportExcel} disabled={exporting}>
                             {exporting ? '⏳ جارٍ التصدير...' : '📥 تصدير Excel'}
                         </Button>
