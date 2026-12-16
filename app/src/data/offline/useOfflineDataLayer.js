@@ -5,6 +5,8 @@
 // الأصلي داخل App.jsx)، وإخضاعه لفحص tsc الآن يحتاج كتابة عشرات الأنواع على منطق مزامنة
 // حسّاس أثبتته التجربة الفعلية لا الأنواع — تقويته بأنواع حقيقية عمل منفصل لاحق مقصود.
 import React from 'react';
+import { localDateStr } from '../../core/dates';
+import { withFixedHolidays } from '../../domain/holidays';
 
 // قفل الأقسام ميزة سحابية: كائن فارغ ثابت هنا حتى لا يتغيّر مرجعه بين الرسمات.
 const EMPTY_LOCKED_SECTIONS = {};
@@ -940,6 +942,7 @@ const applyDataBundleToState = (bundle) => {
         if (!holidays.includes('2026-08-25')) {
             holidays.push('2026-08-25');
         }
+        holidays = withFixedHolidays(holidays, localDateStr());
         setOfficialHolidays(holidays);
         safeStorage.setItem('officialHolidaysList', JSON.stringify(holidays));
     }

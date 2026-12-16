@@ -6,6 +6,7 @@
 import React from 'react';
 import { mergeBundles } from '../../domain/threeWayMerge';
 import { localDateStr } from '../../core/dates';
+import { withFixedHolidays } from '../../domain/holidays';
 
 export function useCloudDataLayer(deps) {
   const {
@@ -2064,6 +2065,7 @@ const applyDataBundleToState = (bundle) => {
         if (!holidays.includes('2026-08-25')) {
             holidays.push('2026-08-25');
         }
+        holidays = withFixedHolidays(holidays, localDateStr());
         setOfficialHolidays(holidays);
         safeStorage.setItem('officialHolidaysList', JSON.stringify(holidays));
     }

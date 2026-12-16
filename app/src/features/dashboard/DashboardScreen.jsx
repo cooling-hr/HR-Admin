@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
+import { HolidayAlerts } from '../holidays/HolidayAlerts';
 import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
 import { useArabicGuess, ArabicGuessHint } from '../../ui/SearchBox';
 import { getJobRank } from '../../domain/sorting';
@@ -11,7 +12,7 @@ import { locationNames, unitNames } from '../../domain/org';
 // الشاشة الرئيسية (لوحة التحكم). الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
-    const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
+    const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults, upcomingHolidays, pendingHijri, confirmHijriHolidayStart } = ctx;
     const unifiedInputRef = useRef(null);
     const unifiedGuess = useArabicGuess(unifiedQuery, setUnifiedQuery, unifiedInputRef);
     return (
@@ -28,6 +29,7 @@ export const DashboardScreen = ({ ctx }) => {
                 </div>
             </div>
         )}
+        <HolidayAlerts ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart }} />
 
         {/* === قسم لوحة التحكم العلوي: الإحصائيات التفاعلية بجانب البحث والفلاتر === */}
         {staff.length > 0 && (

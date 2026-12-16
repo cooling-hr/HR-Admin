@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
+import { fixedHolidayName } from '../../domain/holidays';
 import { Segmented } from '../../ui/Segmented';
 import { TimeFormView } from './TimeFormView';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
@@ -302,7 +303,7 @@ export const UnitsScreen = ({ ctx }) => {
                                     title="إدارة وإعلان العطل الرسمية والأعياد المتعددة الأيام"
                                 >
                                     <span>🎉</span>
-                                    <span>{officialHolidays.includes(dailyReportDate) ? 'محدد كـ عطلة' : 'إدارة العطل'}</span>
+                                    <span>{officialHolidays.includes(dailyReportDate) ? (fixedHolidayName(dailyReportDate) || 'محدد كـ عطلة') : 'إدارة العطل'}</span>
                                 </Button>
                             </div>
 

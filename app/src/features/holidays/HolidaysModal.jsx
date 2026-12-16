@@ -1,11 +1,13 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
 import { ModalHeader } from '../../ui/ModalHeader';
+import { HolidayAlerts } from './HolidayAlerts';
+import { fixedHolidayName } from '../../domain/holidays';
 
 // نافذة إدارة العطل الرسمية والأعياد. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const HolidaysModal = ({ ctx }) => {
-    const { addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate } = ctx;
+    const { pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate } = ctx;
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-[120] p-4 animate-fadeIn no-print">
             <div className="bg-[var(--surface)] rounded-xl max-w-2xl w-full overflow-hidden shadow-xl border border-[color:var(--border)] flex flex-col max-h-[90vh]">
@@ -15,6 +17,8 @@ export const HolidaysModal = ({ ctx }) => {
                 {/* محتوى النافذة القابل للتمرير */}
                 <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-[var(--surface-muted)]">
 
+                    <HolidayAlerts ctx={{ pendingHijri, confirmHijriHolidayStart }} onlyHijri />
+
                     {/* قسم 1: التحكم بتاريخ الموقف المحدد حالياً */}
                     <div className="bg-[var(--surface)] p-4 rounded-xl border border-[color:var(--border)] space-y-3">
                         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -23,7 +27,11 @@ export const HolidaysModal = ({ ctx }) => {
                                 <span className="text-lg font-black text-[color:var(--ink)] dir-ltr inline-block">{dailyReportDate}</span>
                             </div>
                             <div>
-                                {officialHolidays.includes(dailyReportDate) ? (
+                                {fixedHolidayName(dailyReportDate) ? (
+                                    <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs flex items-center gap-1">
+                                        ⚖️ {fixedHolidayName(dailyReportDate)} — عطلة ثابتة بالقانون
+                                    </span>
+                                ) : officialHolidays.includes(dailyReportDate) ? (
                                     <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs flex items-center gap-1">
                                         🎉 محدد حالياً كـ عطلة رسمية
                                     </span>
@@ -37,9 +45,12 @@ export const HolidaysModal = ({ ctx }) => {
                         <Button
                             variant={officialHolidays.includes(dailyReportDate) ? 'danger' : 'primary'}
                             onClick={() => toggleOfficialHolidayDate(dailyReportDate)}
+                            disabled={!!fixedHolidayName(dailyReportDate)}
                             className="w-full"
                         >
-                            {officialHolidays.includes(dailyReportDate) ? (
+                            {fixedHolidayName(dailyReportDate) ? (
+                                <><span>⚖️</span><span>عطلة ثابتة بقانون العطلات الرسمية، لا تُلغى</span></>
+                            ) : officialHolidays.includes(dailyReportDate) ? (
                                 <><span>❌</span><span>إلغاء اعتبار تاريخ الموقف الحالي ({dailyReportDate}) كـ عطلة</span></>
                             ) : (
                                 <><span>🎉</span><span>تثبيت تاريخ الموقف الحالي ({dailyReportDate}) كـ عطلة رسمية</span></>
@@ -94,6 +105,7 @@ export const HolidaysModal = ({ ctx }) => {
                                 المجموع: {officialHolidays.length} يوم
                             </span>
                         </div>
+                        <p className="text-[11px] text-[color:var(--ink-2)] font-bold">العطل الثابتة (1/1، 6/1، 16/3، 21/3، 1/5) تُضاف تلقائياً كل سنة من 2027؛ والهجرية يسألك النظام عن بدايتها قبل موعدها.</p>
 
                         {officialHolidays.length === 0 ? (
                             <div className="text-center py-6 text-[color:var(--ink-2)] font-bold text-xs space-y-1">
@@ -114,21 +126,29 @@ export const HolidaysModal = ({ ctx }) => {
                                         <div className="flex items-center gap-2">
                                             <span className="text-base">🎉</span>
                                             <span className="dir-ltr font-black">{hDate}</span>
+                                            {fixedHolidayName(hDate) && (
+                                                <>
+                                                    <span className="font-bold">{fixedHolidayName(hDate)}</span>
+                                                    <span className="px-2 py-0.5 rounded-md bg-[var(--surface)] text-[color:var(--ink-2)] border border-[color:var(--border)] text-[10px] font-black">ثابتة بالقانون</span>
+                                                </>
+                                            )}
                                             {hDate === dailyReportDate && (
                                                 <span className="px-2 py-0.5 rounded-md bg-[var(--surface)] text-[color:var(--action-ink)] border border-[color:var(--action)] text-[10px] font-black">
                                                     التاريخ الحالي بالموقف
                                                 </span>
                                             )}
                                         </div>
-                                        <Button
-                                            variant="danger"
-                                            size="sm"
-                                            onClick={() => toggleOfficialHolidayDate(hDate)}
-                                            title="حذف هذه العطلة"
-                                        >
-                                            <span>🗑️</span>
-                                            <span>حذف</span>
-                                        </Button>
+                                        {!fixedHolidayName(hDate) && (
+                                            <Button
+                                                variant="danger"
+                                                size="sm"
+                                                onClick={() => toggleOfficialHolidayDate(hDate)}
+                                                title="حذف هذه العطلة"
+                                            >
+                                                <span>🗑️</span>
+                                                <span>حذف</span>
+                                            </Button>
+                                        )}
                                     </div>
                                 ))}
                             </div>

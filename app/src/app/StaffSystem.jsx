@@ -29,6 +29,7 @@ import { EditEmployeeModal } from '../features/employees/EditEmployeeModal';
 import { EmployeeCardModal } from '../features/employees/EmployeeCardModal';
 import { NewEmployeeFormPrint } from '../features/employees/NewEmployeeFormPrint';
 import { HolidaysModal } from '../features/holidays/HolidaysModal';
+import { withFixedHolidays, fixedHolidayName, addDays, pendingHijriHolidays, upcomingHolidayRanges } from '../domain/holidays';
 import { CodesGuideModal } from '../features/units/CodesGuideModal';
 import { PeriodHistoryModal } from '../features/periods/PeriodHistoryModal';
 import { QuickPeriodModal } from '../features/periods/QuickPeriodModal';
@@ -246,15 +247,20 @@ const BUILD_LABEL = (() => {
                         const parsed = JSON.parse(saved);
                         if (Array.isArray(parsed)) {
                             if (!parsed.includes('2026-08-25')) parsed.push('2026-08-25');
-                            return parsed;
+                            return withFixedHolidays(parsed, localDateStr());
                         }
                     } catch(e) {}
                 }
-                return ['2026-08-03', '2026-08-04', '2026-08-25'];
+                return withFixedHolidays(['2026-08-03', '2026-08-04', '2026-08-25'], localDateStr());
             });
             React.useEffect(() => {
                 safeStorage.setItem('officialHolidaysList', JSON.stringify(officialHolidays));
             }, [officialHolidays]);
+
+            // تنبيهات العطل: القادمة خلال أسبوع، والهجرية التي لم يُسجَّل موعدها بعد (قانون العطلات الرسمية رقم 12 لسنة 2024)
+            const holidayAlertsToday = localDateStr();
+            const pendingHijri = useMemo(() => pendingHijriHolidays(officialHolidays, holidayAlertsToday), [officialHolidays, holidayAlertsToday]);
+            const upcomingHolidays = useMemo(() => upcomingHolidayRanges(officialHolidays, holidayAlertsToday), [officialHolidays, holidayAlertsToday]);
 
             // حالات نافذة العطل الرسمية والأعياد المتعددة الأيام
             const [showHolidaysModal, setShowHolidaysModal] = useState(false);
@@ -346,6 +352,11 @@ const BUILD_LABEL = (() => {
             const countCodeUsage = (meaning) => { let n = 0; Object.values(dailyStatusOverrides || {}).forEach(day => { if (day && typeof day === 'object') Object.values(day).forEach(v => { if (v === meaning) n++; }); }); return n; };
 
             const toggleOfficialHolidayDate = (dateStr) => {
+                const fixedName = fixedHolidayName(dateStr);
+                if (fixedName && officialHolidays.includes(dateStr)) {
+                    alert(`⚖️ «${fixedName}» عطلة ثابتة بقانون العطلات الرسمية رقم 12 لسنة 2024، فلا تُحذف.`);
+                    return;
+                }
                 setOfficialHolidays(prev => {
                     const next = prev.includes(dateStr) ? prev.filter(d => d !== dateStr) : [...prev, dateStr];
                     safeStorage.setItem('officialHolidaysList', JSON.stringify(next));
@@ -369,6 +380,11 @@ const BUILD_LABEL = (() => {
                     });
                     return next;
                 });
+            };
+
+            // تثبيت بداية عطلة هجرية أعلنتها الأمانة العامة لمجلس الوزراء
+            const confirmHijriHolidayStart = (startStr, days) => {
+                addOfficialHolidayRange(startStr, addDays(startStr, days - 1));
             };
 
             // إضافة نطاق عطل رسمية متعددة الأيام (مثل عطلة العيد)
@@ -2421,8 +2437,9 @@ const BUILD_LABEL = (() => {
                     }));
                 }
                 if (bundle.officialHolidaysList && Array.isArray(bundle.officialHolidaysList)) {
-                    setOfficialHolidays(bundle.officialHolidaysList);
-                    safeStorage.setItem('officialHolidaysList', JSON.stringify(bundle.officialHolidaysList));
+                    const hl = withFixedHolidays(bundle.officialHolidaysList, localDateStr());
+                    setOfficialHolidays(hl);
+                    safeStorage.setItem('officialHolidaysList', JSON.stringify(hl));
                 }
                 if (bundle.hourlyLeaveRecords) {
                     setHourlyLeaveRecords(bundle.hourlyLeaveRecords);
@@ -5637,7 +5654,7 @@ return (
                             <div className="space-y-5">
 
                                 
-                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
+                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults, upcomingHolidays, pendingHijri, confirmHijriHolidayStart }} />
 
                             </div>
 
@@ -5686,7 +5703,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHolidaysModal && <HolidaysModal ctx={{ addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
+            {showHolidaysModal && <HolidaysModal ctx={{ pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, pendingHourlyLeave, setPendingHourlyLeave }} />}
             {pendingShiftConfirm && <ShiftConfirmModal ctx={{ anchorDate, timeFormCodeEdits, dailyReportDate, dailyStatusOverrides, dataEntryOperator, hourlyLeaveRecords, hourlyLeaveTimings, mealAuthorizations, officialHolidays, overtimeHoursRecords, overtimeIds, pendingDeletionRequest, pendingShiftConfirm, pushDataToCloud, safeStorage, setAnchorDate, setPendingShiftConfirm, setThreeShiftAnchorSquad, setTwoShiftAnchorSquad, showCustomAlert, staff, systemUsers, threeShiftAnchorSquad, twoShiftAnchorSquad }} />}
