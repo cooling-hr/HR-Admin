@@ -45,7 +45,7 @@ export const HolidaysModal = ({ ctx }) => {
                             </div>
                         </div>
                         <Button
-                            variant={officialHolidays.includes(dailyReportDate) ? 'danger' : 'primary'}
+                            variant={currentFixedName ? 'secondary' : officialHolidays.includes(dailyReportDate) ? 'danger' : 'primary'}
                             onClick={() => toggleOfficialHolidayDate(dailyReportDate)}
                             disabled={!!currentFixedName}
                             className="w-full"
@@ -125,7 +125,7 @@ export const HolidaysModal = ({ ctx }) => {
                                                 : 'bg-[var(--surface-muted)] border-[color:var(--border)] text-[color:var(--ink)]'
                                         }`}
                                     >
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-base">🎉</span>
                                             <span className="dir-ltr font-black">{hDate}</span>
                                             {fixedHolidayName(hDate) && (
