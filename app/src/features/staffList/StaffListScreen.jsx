@@ -646,7 +646,7 @@ export const StaffListScreen = ({ ctx }) => {
                                     </tr>
                                     {current.filter(s => s.workType === 'مناوب').map((s, idx) => {
                                         const globalIndex = current.indexOf(s);
-                                        const shiftType = isThreeShiftOn(s, localDateStr()) ? 'ثلاثية' : 'ثنائية';
+                                        const shiftType = isThreeShiftOn(s, waterMonth + '-01') ? 'ثلاثية' : 'ثنائية';
 
 
         return (
@@ -679,7 +679,7 @@ export const StaffListScreen = ({ ctx }) => {
                                 current.map((s, i) => {
                                 // حساب نوع المناوبة
                                 const shiftType = s.workType === 'مناوب' ? 
-                                    (isThreeShiftOn(s, localDateStr()) ? 'ثلاثية' : 'ثنائية') 
+                                    (isThreeShiftOn(s, view.startsWith('maa') ? waterMonth + '-01' : localDateStr()) ? 'ثلاثية' : 'ثنائية') 
                                     : '';
 
 

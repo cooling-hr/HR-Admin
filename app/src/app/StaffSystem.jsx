@@ -3179,6 +3179,14 @@ const BUILD_LABEL = (() => {
                 };
             }, [staff]);
             
+            // قوائم الماء تُصنَّف (صباحي/مناوب ونوع المناوبة) بأول شهرها كاستمارة التجهيز، لا بتاريخ اليوم: المرشح من أول
+            // الشهر القادم صباحي اليوم ومناوب في قائمة ذلك الشهر (أسامة 2026-12-16: غابوا عن ثلاثية كانون الثاني). الحالة تبقى حالة اليوم.
+            const waterMonthFirst = waterMonth + '-01';
+            const staffWater = useMemo(
+                () => staff.map((s, i) => ({ ...employeeOn(s, waterMonthFirst), status: staffToday[i].status })),
+                [staff, staffToday, waterMonthFirst]
+            );
+
             const stats = useMemo(() => ({
                 total: staffToday.length,
                 shift: staffToday.filter(s => s.workType === 'مناوب').length,
@@ -3187,11 +3195,11 @@ const BUILD_LABEL = (() => {
                 contract315: staffToday.filter(s => contractTypeOf(s) === 'عقد 315').length,
                 contractGov: staffToday.filter(s => contractTypeOf(s) === 'عقد المحافظة').length,
                 contractUnclassified: staffToday.filter(s => contractTypeOf(s) === 'غير مصنّف').length,
-                maaMorning: staffToday.filter(s =>
+                maaMorning: staffWater.filter(s =>
                     s.workType === 'صباحي' &&
                     !excludedWaterIds.has(s.id)
                 ).length,
-                maaShift: staffToday.filter(s =>
+                maaShift: staffWater.filter(s =>
                     s.workType === 'مناوب' &&
                     !excludedWaterIds.has(s.id)
                 ).length,
@@ -3206,7 +3214,7 @@ const BUILD_LABEL = (() => {
                 female: staffToday.filter(s => s.gender === 'أنثى').length,
                 safety: staffToday.filter(isInSafetyRoster).length,
                 missingData: staffToday.filter(s => getMissingFields(s).length > 0).length
-            }), [staffToday, waterMonth, excludedWaterIds, evaluationInfo]);
+            }), [staffToday, staffWater, waterMonth, excludedWaterIds, evaluationInfo]);
 
             const filtered = useMemo(() => {
                 if (!search) return staffToday;
@@ -3294,7 +3302,12 @@ const BUILD_LABEL = (() => {
             };
 
             const current = useMemo(() => {
-                const data = search ? filtered : staffToday;
+                let data = search ? filtered : staffToday;
+                if (view === 'maa' || view === 'maaMorning' || view === 'maaShift') {
+                    // filtered عناصره من staffToday نفسها، وstaffWater بترتيبها
+                    const waterOf = new Map(staffToday.map((t, i) => [t, staffWater[i]]));
+                    data = search ? filtered.map(t => waterOf.get(t) || t) : staffWater;
+                }
                 let result = [];
                 
                 if (view === 'all') result = sortByUnit(data, unitNames(org)); // ترتيب حسب الوحدات
@@ -3366,7 +3379,7 @@ const BUILD_LABEL = (() => {
                     const nonContracts = result.filter(s => !isContractEmployee(s));
                     return [...nonContracts, ...contracts];
                 }
-            }, [staffToday, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
+            }, [staffToday, staffWater, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
 
             // أعداد خيارات فلتر السلامة من نفس القائمة التي يُصفّيها (بعد البحث، قبل الفلتر)
             const safetyGroupCounts = useMemo(() => {
@@ -4928,7 +4941,7 @@ const BUILD_LABEL = (() => {
                             
                             const startRow = rowIndex;
                             locationStaff.forEach((s, idx) => {
-                                const shiftType = isThreeShiftOn(s, localDateStr()) ? 'ثلاثية' : 'ثنائية';
+                                const shiftType = isThreeShiftOn(s, view === 'maaShift' ? waterMonthFirst : localDateStr()) ? 'ثلاثية' : 'ثنائية';
                                 const rowData = {
                                     type: 'data',
                                     isFirst: idx === 0,
@@ -4962,8 +4975,8 @@ const BUILD_LABEL = (() => {
                     const shift = current.filter(s => s.workType === 'مناوب');
 
                     // فصل مناوبي الثلاثية (نهر بن عمر) عن الثنائي
-                    const shiftThreeDay = shift.filter(s => isThreeShiftOn(s, localDateStr()));
-                    const shiftTwoDay = shift.filter(s => !isThreeShiftOn(s, localDateStr()));
+                    const shiftThreeDay = shift.filter(s => isThreeShiftOn(s, waterMonthFirst));
+                    const shiftTwoDay = shift.filter(s => !isThreeShiftOn(s, waterMonthFirst));
                     
                     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     // ورقة 1: الصباحي (تسلسل من 1)
