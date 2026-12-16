@@ -21,7 +21,7 @@ const ReasonPicker = ({ action, monthStr, empName, onConfirm, onCancel }) => {
                 <option value="" disabled>— اختر السبب —</option>
                 {reasons.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
-            <Button variant="primary" size="sm" disabled={!reason} onClick={() => onConfirm(reason)} title={`تأكيد ${verb} ${empName} ${action === 'exclude' ? 'من' : 'إلى'} ماء ${monthStr}`}>تأكيد</Button>
+            <Button variant="primary" size="sm" disabled={!reason} onClick={() => onConfirm(reason)} aria-label={`تأكيد ${verb} ${empName} ${action === 'exclude' ? 'من' : 'إلى'} ماء ${monthStr}`} title={`تأكيد ${verb} ${empName} ${action === 'exclude' ? 'من' : 'إلى'} ماء ${monthStr}`}>تأكيد</Button>
             <Button variant="ghost" size="sm" onClick={onCancel} title="إغلاق" aria-label={`إغلاق اختيار سبب ${verb} ${empName}`}><span aria-hidden="true">✕</span></Button>
         </span>
     );
@@ -92,19 +92,20 @@ export const WaterAdjustPanel = ({ ctx }) => {
         (view === 'maaMorning' ? s.workType === 'صباحي' : view === 'maaShift' ? s.workType === 'مناوب' : true)
     );
     const manualCount = excluded.filter(s => { const a = waterAdjustOf(s, waterMonth); return !!(a && a.action === 'exclude'); }).length;
-    const prevManual = React.useRef({ month: waterMonth, count: manualCount });
+    const prevManual = React.useRef({ month: waterMonth, view, count: manualCount });
     React.useEffect(() => {
         const prev = prevManual.current;
-        if (prev.month === waterMonth && manualCount > prev.count) setOpen(true);
-        prevManual.current = { month: waterMonth, count: manualCount };
-    }, [manualCount, waterMonth]);
+        // تبديل العرض (صباحي/مناوبين/الكل) يغيّر العدد دون استبعاد جديد، فلا يفتح اللوحة
+        if (prev.month === waterMonth && prev.view === view && manualCount > prev.count) setOpen(true);
+        prevManual.current = { month: waterMonth, view, count: manualCount };
+    }, [manualCount, waterMonth, view]);
     const bodyId = 'water-adjust-panel-body';
     return (
         <div className="mx-6 mb-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl no-print">
             <button
                 type="button"
                 aria-expanded={open}
-                aria-controls={bodyId}
+                aria-controls={open ? bodyId : undefined}
                 onClick={() => setOpen(!open)}
                 className="w-full flex items-center justify-between px-3 py-2 text-xs font-black text-[color:var(--ink)] rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]"
             >
