@@ -8,6 +8,8 @@ import { fixedHolidayName } from '../../domain/holidays';
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const HolidaysModal = ({ ctx }) => {
     const { pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate } = ctx;
+    // اسم العطلة الثابتة لتاريخ الموقف إن كان في القائمة فعلاً (تاريخ بعد مدى withFixedHolidays ليس عطلة في الحسابات بعد)، Codex 2026-12-16
+    const currentFixedName = officialHolidays.includes(dailyReportDate) ? fixedHolidayName(dailyReportDate) : '';
     return (
         <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center z-[120] p-4 animate-fadeIn no-print">
             <div className="bg-[var(--surface)] rounded-xl max-w-2xl w-full overflow-hidden shadow-xl border border-[color:var(--border)] flex flex-col max-h-[90vh]">
@@ -27,9 +29,9 @@ export const HolidaysModal = ({ ctx }) => {
                                 <span className="text-lg font-black text-[color:var(--ink)] dir-ltr inline-block">{dailyReportDate}</span>
                             </div>
                             <div>
-                                {fixedHolidayName(dailyReportDate) ? (
+                                {currentFixedName ? (
                                     <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs flex items-center gap-1">
-                                        ⚖️ {fixedHolidayName(dailyReportDate)} — عطلة ثابتة بالقانون
+                                        ⚖️ {currentFixedName} — عطلة ثابتة بالقانون
                                     </span>
                                 ) : officialHolidays.includes(dailyReportDate) ? (
                                     <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs flex items-center gap-1">
@@ -45,10 +47,10 @@ export const HolidaysModal = ({ ctx }) => {
                         <Button
                             variant={officialHolidays.includes(dailyReportDate) ? 'danger' : 'primary'}
                             onClick={() => toggleOfficialHolidayDate(dailyReportDate)}
-                            disabled={!!fixedHolidayName(dailyReportDate)}
+                            disabled={!!currentFixedName}
                             className="w-full"
                         >
-                            {fixedHolidayName(dailyReportDate) ? (
+                            {currentFixedName ? (
                                 <><span>⚖️</span><span>عطلة ثابتة بقانون العطلات الرسمية، لا تُلغى</span></>
                             ) : officialHolidays.includes(dailyReportDate) ? (
                                 <><span>❌</span><span>إلغاء اعتبار تاريخ الموقف الحالي ({dailyReportDate}) كـ عطلة</span></>
