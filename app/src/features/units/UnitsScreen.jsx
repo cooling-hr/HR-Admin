@@ -1140,6 +1140,7 @@ export const UnitsScreen = ({ ctx }) => {
                             <MonthPicker
                                 value={overtimeListMonth}
                                 onChange={setOvertimeListMonth}
+                                clearable
                                 ariaLabel="شهر كشف العمل الإضافي"
                                 title="شهر كشف العمل الإضافي — يظهر في عنوانه"
                                 className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"

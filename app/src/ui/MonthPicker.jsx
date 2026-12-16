@@ -19,12 +19,13 @@ export const monthLabelAr = (v) => {
     return p ? `${MONTHS[p.mo]} ${p.y}` : '';
 };
 
-export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className = '' }) => {
+// clearable: يُظهر زر «مسح» يرسل '' (حقل العمل الإضافي كان يقبل المسح، وعنوان كشفه يتعامل مع الفارغ).
+export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className = '', clearable = false }) => {
     const sel = parseYm(value);
     const today = parseYm(localDateStr().slice(0, 7));
     const [open, setOpen] = useState(false);
     const [viewYear, setViewYear] = useState((sel || today).y);
-    const [pos, setPos] = useState({ top: 0, left: 0 });
+    const [pos, setPos] = useState({ top: 0, left: 0, width: POP_W, maxHeight: undefined });
     const btnRef = useRef(null);
     const popRef = useRef(null);
 
@@ -33,12 +34,17 @@ export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className =
         if (!r) return;
         const vw = document.documentElement.clientWidth;
         const vh = window.innerHeight;
-        // محاذاة الحافة اليمنى للزر (الواجهة من اليمين)، ضمن حدود الشاشة
-        let left = Math.min(Math.max(8, r.right - POP_W), vw - POP_W - 8);
-        const popH = popRef.current?.offsetHeight || 300;
-        let top = r.bottom + 6;
-        if (top + popH > vh - 8 && r.top - popH - 6 > 8) top = r.top - popH - 6;
-        setPos({ top, left });
+        // العرض لا يتجاوز الشاشة الضيقة، والمحاذاة على الحافة اليمنى للزر (الواجهة من اليمين)
+        const width = Math.min(POP_W, vw - 16);
+        const left = Math.min(Math.max(8, r.right - width), vw - width - 8);
+        // أسفل الزر إن اتسع، وإلا الجهة الأوسع؛ وما لا يتسع يُمرَّر داخل النافذة
+        const popH = popRef.current?.scrollHeight || 320;
+        const below = vh - r.bottom - 14;
+        const above = r.top - 14;
+        const downward = popH <= below || below >= above;
+        const maxHeight = Math.max(120, downward ? below : above);
+        const top = downward ? r.bottom + 6 : Math.max(8, r.top - 6 - Math.min(popH, maxHeight));
+        setPos({ top, left, width, maxHeight });
     };
 
     const toggle = () => {
@@ -58,20 +64,31 @@ export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className =
             if (popRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return;
             close(false);
         };
-        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } };
+        // Escape يخص المنتقي فقط حين يكون التركيز فيه، فلا يبتلع Escape نافذة أخرى مفتوحة
+        const inside = (el) => !!el && (popRef.current?.contains(el) || btnRef.current?.contains(el));
+        const onKey = (e) => {
+            if (e.key === 'Escape' && inside(document.activeElement)) { e.stopPropagation(); close(true); }
+        };
+        // خروج التركيز من الزر والنافذة (Tab مثلاً) يغلقها، فلا تبقى معلّقة بلا تركيز
+        const onFocusIn = (e) => { if (!inside(e.target)) close(false); };
         const onMove = () => place();
         document.addEventListener('mousedown', onDown, true);
         document.addEventListener('touchstart', onDown, true);
         document.addEventListener('keydown', onKey, true);
+        document.addEventListener('focusin', onFocusIn, true);
         window.addEventListener('scroll', onMove, true);
         window.addEventListener('resize', onMove);
         // التركيز على الشهر المختار (أو الأول) ليعمل Tab وEnter من لوحة المفاتيح
-        const t = setTimeout(() => popRef.current?.querySelector('[data-selected="1"], [data-month]')?.focus(), 0);
+        const t = setTimeout(() => {
+            const pop = popRef.current;
+            (pop?.querySelector('[data-selected="1"]') || pop?.querySelector('[data-month]'))?.focus();
+        }, 0);
         return () => {
             clearTimeout(t);
             document.removeEventListener('mousedown', onDown, true);
             document.removeEventListener('touchstart', onDown, true);
             document.removeEventListener('keydown', onKey, true);
+            document.removeEventListener('focusin', onFocusIn, true);
             window.removeEventListener('scroll', onMove, true);
             window.removeEventListener('resize', onMove);
         };
@@ -91,7 +108,7 @@ export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className =
             aria-label={ariaLabel ? `${ariaLabel}: اختيار الشهر` : 'اختيار الشهر'}
             dir="rtl"
             className="no-print fixed z-[9999] bg-[var(--surface-raised)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-xl shadow-2xl p-3"
-            style={{ top: pos.top, left: pos.left, width: POP_W }}
+            style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight, overflowY: 'auto' }}
         >
             <div className="flex items-center justify-between mb-2">
                 <button type="button" className={arrowCls} onClick={() => setViewYear(y => y - 1)} aria-label={`السنة السابقة ${viewYear - 1}`} title="السنة السابقة"><span aria-hidden="true">›</span><span className="text-xs font-bold font-mono text-[color:var(--ink-2)]">{viewYear - 1}</span></button>
@@ -129,6 +146,12 @@ export const MonthPicker = ({ value, onChange, id, ariaLabel, title, className =
                     className="text-xs font-bold text-[color:var(--action-ink)] hover:underline px-2 py-1 rounded cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--action)]">
                     هذا الشهر
                 </button>
+                {clearable && value && (
+                    <button type="button" onClick={() => { onChange(''); close(true); }}
+                        className="text-xs font-bold text-[color:var(--danger)] hover:underline px-2 py-1 rounded cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--action)]">
+                        مسح
+                    </button>
+                )}
                 <button type="button" onClick={() => close(true)}
                     className="text-xs font-bold text-[color:var(--ink-2)] hover:underline px-2 py-1 rounded cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--action)]">
                     إغلاق
