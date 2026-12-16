@@ -525,6 +525,8 @@
         /* من يضبط نظامه على «تقليل الحركة» (دوار الحركة، حساسية بصرية) يراها فوراً بلا انتقال */
         @media (prefers-reduced-motion: reduce) {
             .tab-enter { animation: none !important; }
+            /* ونبض التنبيهات (زر حفظ الترشيح وشارات السلامة) ثابت عندهم، فالتنبيه يبقى بلونه ونصه (Codex على 8e86086) */
+            .animate-pulse { animation: none !important; }
         }
 
         :root {
