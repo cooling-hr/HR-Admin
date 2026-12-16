@@ -8,6 +8,7 @@
 
 import type { Org } from './org';
 import { employeeOn } from './workHistory';
+import { SEMINAR_STATUS } from './dailyCounts';
 
 export const DUTY_MEAL_SQUADS: string[] = ['A', 'B', 'C', 'D'];
 export const DUTY_MEAL_HEADERS: string[] = ['ت', 'الموقع', 'عدد المناوبين', 'مناوبة صباحية', 'مناوبة مسائية', 'اسم المخول', 'رقم الهاتف النقال', 'اسم البديل', 'رقم الهاتف النقال', 'القسم'];
@@ -23,6 +24,7 @@ export const isPresentForMeal = (status?: string | null): boolean => {
     const s = String(status || '');
     if (!s) return false;
     if (s === 'إجازة زمنية') return true;
+    if (s === SEMINAR_STATUS) return false; // خارج موقعه كالدورة
     return !/إجازة|غياب|سحب يد|دورة|إيفاد|استراحة|أمومة/.test(s);
 };
 

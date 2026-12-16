@@ -15,6 +15,14 @@ const PRESENT_STATUSES = ['دوام صباحي', 'حضور فعلي', 'دوام 
 const DETACHED_STATUSES = ['أيام بقسم آخر', 'خارج الخدمة'];
 const EXTRA_LEAVE_STATUSES = ['أيام العدة', 'إصابة عمل'];
 
+// ندوة أو ورشة عمل (طلب أسامة 2026-12-16): موقف يومي يُعامَل كامتحان الدورة، أي في فئة الدورة
+// (العدّ، تقرير الفترة، الشارة والصف، الوجبات) ورمزه G، ولا يمسّ الماء؛ واسمه بلا كلمة «دورة» فيُذكر هنا
+export const SEMINAR_STATUS = 'ندوة أو ورشة عمل';
+export const isCourseLikeStatus = (status?: string | null): boolean => {
+    const s = String(status || '');
+    return s.includes('دورة') || s === SEMINAR_STATUS;
+};
+
 export const dailyStatusCategory = (status?: string | null): DailyCategory => {
     const s = String(status || '');
     if (!s) return 'other';
@@ -25,7 +33,7 @@ export const dailyStatusCategory = (status?: string | null): DailyCategory => {
     if (s === 'سحب يد') return 'suspended';
     if (s.includes('غياب')) return 'absent';
     if (s.includes('تعذر') || s.includes('توقف موقع')) return 'excused';
-    if (s.includes('دورة')) return 'course';
+    if (isCourseLikeStatus(s)) return 'course';
     if (s.includes('إيفاد')) return 'mission';
     if (s.includes('إجازة') || s.includes('مرضية') || isLongOrMaternityLeave(s)) return 'leave';
     if (s.includes('استراحة') || s.includes('عطلة')) return 'rest';

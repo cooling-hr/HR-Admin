@@ -39,7 +39,7 @@ import { ShiftConfirmModal } from '../features/shifts/ShiftConfirmModal';
 import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
 import { EARLY_LEAVE_KINDS, dailyReportStatusLabel, dailyStatusNote, earlyLeaveNoteOn } from '../domain/hourlyLeave';
-import { dailyStatusCategory, countDailyCategories, isOvertimeStatus } from '../domain/dailyCounts';
+import { dailyStatusCategory, countDailyCategories, isOvertimeStatus, isCourseLikeStatus } from '../domain/dailyCounts';
 import { SPECIAL_NEEDS_REST, isFixedRestDay, restWeekdayOn, setRestFrom, weekdayOf, weekdayName } from '../domain/specialNeedsRest';
 import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
 import { UserManagementModal } from '../features/users/UserManagementModal';
@@ -2030,7 +2030,7 @@ const BUILD_LABEL = (() => {
                                 leaves++;
                             } else if (status.includes('تعذر') || status.includes('توقف موقع')) {
                                 rest++;
-                            } else if (status.includes('دورة')) {
+                            } else if (isCourseLikeStatus(status)) {
                                 courses++;
                             } else if (status.includes('إيفاد')) {
                                 deputations++;

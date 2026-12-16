@@ -7,7 +7,7 @@ import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { getMissingFields } from '../../domain/employees';
 import { isLongOrMaternityLeave } from '../../domain/periods';
-import { isHourlyLeaveStatus } from '../../domain/dailyCounts';
+import { isHourlyLeaveStatus, isCourseLikeStatus, SEMINAR_STATUS } from '../../domain/dailyCounts';
 import { resolveCodeTable } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
@@ -37,6 +37,8 @@ export const DAILY_STATUS_GROUPS = [
         // يوم يحضر فيه صاحب دورة إلكترونية امتحانها حضورياً (طلب أسامة 2026-12-13): كلمة «دورة» في اسمه تضعه في فئة الدورة
         // في العدّ وتقرير الفترة وألوان الشارة والصف، ورمزه في الاستمارة G (STATUS_TO_CODE_ID)
         { value: 'امتحان دورة', label: '🎓 امتحان دورة', className: 'bg-white text-indigo-700 font-bold' },
+        // ندوة أو ورشة عمل يُرشَّح لها الموظف (طلب أسامة 2026-12-16): كامتحان الدورة تماماً (isCourseLikeStatus في domain/dailyCounts)
+        { value: SEMINAR_STATUS, label: '🎤 ندوة أو ورشة عمل', className: 'bg-white text-indigo-700 font-bold' },
         // «أعمال لجنة» صارت نوع واجب داخل «مكلف بواجب» (2026-12-01)؛ ما حُفظ بها يبقى بشارته ويُحسب حاضراً
         { value: 'تعذر حضور', label: '🚧 تعذر حضور', className: 'bg-white text-amber-800 font-bold' },
         { value: 'استراحة ذوي الاحتياجات الخاصة', label: '♿ استراحة ذوي الاحتياجات الخاصة', className: 'bg-white text-teal-800 font-bold' },
@@ -654,7 +656,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'مكلف بواجب') statusBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100 font-bold';
                                                     else if (status === 'أعمال لجنة') statusBadgeColor = 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100 font-bold';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) statusBadgeColor = 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 font-bold';
-                                                    else if (status.includes('دورة')) statusBadgeColor = 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+                                                    else if (isCourseLikeStatus(status)) statusBadgeColor = 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
                                                     else if (status === 'غياب') statusBadgeColor = 'bg-red-600 text-white border-red-600 hover:bg-red-700';
                                                     else if (status === 'سحب يد') statusBadgeColor = 'bg-red-800 text-white border-red-800 hover:bg-red-900';
                                                     
@@ -673,7 +675,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'مكلف بواجب') rowTone = 'bg-sky-50/70 border-r-sky-500';
                                                     else if (status === 'أعمال لجنة') rowTone = 'bg-cyan-50/70 border-r-cyan-500';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) rowTone = 'bg-amber-100/70 border-r-amber-500';
-                                                    else if (status.includes('دورة')) rowTone = 'bg-indigo-50/70 border-r-indigo-500';
+                                                    else if (isCourseLikeStatus(status)) rowTone = 'bg-indigo-50/70 border-r-indigo-500';
                                                     else if (status === 'غياب') rowTone = 'bg-red-50/70 border-r-red-600';
                                                     else if (status === 'سحب يد') rowTone = 'bg-red-100/70 border-r-red-700';
 
