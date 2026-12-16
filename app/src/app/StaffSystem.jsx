@@ -1272,12 +1272,12 @@ const BUILD_LABEL = (() => {
                 if (members.length === 0) return 0;
                 const dates = [];
                 for (let d = 1; d <= total; d++) dates.push(monthStr + '-' + String(d).padStart(2, '0'));
-                // المنوال: أكثر قيمة تكراراً (والأكبر عند التعادل)
+                // المنوال: أكثر قيمة تكراراً، والأصغر عند التعادل (كما كان قبل fe6aba7: المفاتيح الرقمية تُعدَّد تصاعدياً)
                 const modeOf = (vals) => {
                     const freq = {};
                     vals.forEach(c => { freq[c] = (freq[c] || 0) + 1; });
                     let mode = vals[0], best = 0;
-                    Object.keys(freq).forEach(k => { const n = Number(k); if (freq[k] > best || (freq[k] === best && n > mode)) { best = freq[k]; mode = n; } });
+                    Object.keys(freq).forEach(k => { if (freq[k] > best) { best = freq[k]; mode = Number(k); } });
                     return mode;
                 };
                 // المرشح للمناوبة قبل توزيع الوجبات (نقطة بلا وجبة) لا دورة له بعد، فكان يُستبعد فتصير أيام
