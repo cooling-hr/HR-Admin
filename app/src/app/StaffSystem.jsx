@@ -4,7 +4,7 @@ import { FIELD_NAMES_AR, mergeKeyOf, ownKey, ATTENDANCE_PARTS, isValidAttendance
 import { getJobRank, sortByJobNumber, sortByJobNumberOnly, sortByJobTitleHierarchy, ensureTopTwo, sortByUnit } from '../domain/sorting';
 import { headquartersUnit, unitJustification, unitNames } from '../domain/org';
 import { CONTRACT_TITLES, isContractEmployee, contractTypeOf, getMissingFields } from '../domain/employees';
-import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, previousMonthStr, isShiftOnDutyStatus } from '../domain/water';
+import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, previousMonthStr, isShiftOnDutyStatus, waterAdjustOf } from '../domain/water';
 import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd } from '../domain/workHistory';
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
 import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
@@ -1215,14 +1215,15 @@ const BUILD_LABEL = (() => {
             //    الفعلية المشمولة بها من الفترات المؤرَّخة ومن تعديلات "الموقف" اليومية معاً (قد تكون
             //    متفرقة غير متتالية)، فإن بلغت نصف أيام العمل في الشهر أو تجاوزته يُستبعد كلياً —
             //    لا حصة جزئية أدنى من ذلك، فمن حضر أكثر من نصف الشهر يبقى ضمن العدد كاملاً.
-            const isExcludedFromWater = (emp, monthStr) => {
-                if (!emp) return false;
-                if (emp.excludeFromWaterLists) return true;
+            // سبب الاستبعاد التلقائي نصاً (أو null إن لم يُستبعد) — للعرض فقط، والمنطق هو ما كان.
+            const autoWaterExclusionReason = (emp, monthStr) => {
+                if (!emp) return null;
+                if (emp.excludeFromWaterLists) return 'مستثنى دائماً';
                 const hasPeriods = periodsOf(emp).length > 0;
                 // لا فترات مؤرَّخة: حالة قديمة بنص خام في emp.status — تُستبعد بالكامل إن لم تكن
                 // "نشط"، تماماً كما كان الفلتر قبل هذا التغيير (status === 'نشط' فقط يُقبل).
                 if (!hasPeriods) {
-                    return !!(emp.status && emp.status !== 'نشط');
+                    return (emp.status && emp.status !== 'نشط') ? 'حالة غير نشطة' : null;
                 }
                 const total = daysInMonth(monthStr);
                 const prevMonth = previousMonthStr(monthStr);
@@ -1231,7 +1232,7 @@ const BUILD_LABEL = (() => {
                 for (const p of periodsOf(emp)) {
                     if (!p || !p.from || !WATER_NEXT_MONTH_TYPES.includes(p.type)) continue;
                     const pEnd = p.to || '9999-12-31';
-                    if (p.from <= prevEnd && pEnd >= prevStart) return true; // تماس مع الشهر السابق
+                    if (p.from <= prevEnd && pEnd >= prevStart) return 'دورة/إيفاد في الشهر السابق'; // تماس مع الشهر السابق
                 }
                 let leaveDays = 0;
                 let workDays = 0;
@@ -1247,7 +1248,15 @@ const BUILD_LABEL = (() => {
                         if (carry && WATER_LEAVE_TALLY_TYPES.includes(carry.type)) leaveDays++;
                     }
                 }
-                return leaveDays >= Math.ceil(workDays / 2);
+                return leaveDays >= Math.ceil(workDays / 2) ? 'إجازة أو غياب ≥ نصف أيام الدوام' : null;
+            };
+
+            // التعديل اليدوي لقائمة الشهر (waterAdjust) يتقدّم على كل حساب تلقائي وعلى «مستثنى دائماً»
+            const isExcludedFromWater = (emp, monthStr) => {
+                if (!emp) return false;
+                const adj = waterAdjustOf(emp, monthStr);
+                if (adj) return adj.action === 'exclude';
+                return autoWaterExclusionReason(emp, monthStr) !== null;
             };
 
             // مجموعة معرّفات المستبعَدين من الماء لشهر waterMonth، محسوبة مرة واحدة لكل رسم بدل
@@ -1360,6 +1369,32 @@ const BUILD_LABEL = (() => {
                     ...prev,
                     [monthStr]: { ...(prev[monthStr] || {}), [groupKey]: value }
                 }));
+            };
+
+            // تعديل يدوي لقائمة ماء شهر لموظف واحد: استبعاد أو إعادة بسبب ظاهر، أو null لحذف التعديل.
+            // يُكتب في سجل الموظف الخام (staff لا staffToday) فيُزامَن كبقية حقوله.
+            const setWaterAdjust = (empId, monthStr, adjustOrNull) => {
+                if (!canEdit('staffMaster')) {
+                    alert('⛔ عذراً، ليس لديك صلاحية تعديل بيانات الملاك!');
+                    return false;
+                }
+                const nowIso = new Date().toISOString();
+                const target = (staff || []).find(s => s.id === empId);
+                if (!target) return false;
+                const updated = (staff || []).map(s => {
+                    if (s.id !== empId) return s;
+                    const map = { ...(s.waterAdjust || {}) };
+                    if (adjustOrNull) map[monthStr] = { action: adjustOrNull.action, reason: adjustOrNull.reason, at: nowIso, ...(currentUserName ? { by: currentUserName } : {}) };
+                    else delete map[monthStr];
+                    const next = { ...s, lastModified: nowIso };
+                    if (Object.keys(map).length > 0) next.waterAdjust = map; else delete next.waterAdjust;
+                    return next;
+                });
+                setStaff(updated);
+                safeStorage.setItem('staffData', JSON.stringify(updated));
+                pushDataToCloud(buildCloudBundle({ staffData: updated }));
+                logAuditEvent('water_' + (adjustOrNull ? adjustOrNull.action : 'clear') + ':' + monthStr + ':' + (target.jobNumber || target.id), currentUserName);
+                return true;
             };
 
 
@@ -3741,7 +3776,8 @@ const BUILD_LABEL = (() => {
                                 statusPeriods: existingEmp ? existingEmp.statusPeriods : undefined,
                                 workHistory: workHistoryVal,
                                 specialNeedsRest: existingEmp ? existingEmp.specialNeedsRest : undefined,
-                                excludeFromWaterLists: existingEmp ? existingEmp.excludeFromWaterLists : undefined
+                                excludeFromWaterLists: existingEmp ? existingEmp.excludeFromWaterLists : undefined,
+                                waterAdjust: existingEmp ? existingEmp.waterAdjust : undefined
                             };
                         });
                         
@@ -5663,7 +5699,7 @@ return (
                         ) : view === 'units' ? (
                             <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeIds, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeIds, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
+                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}
                         </div>
                     </main>

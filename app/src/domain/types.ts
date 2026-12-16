@@ -71,6 +71,8 @@ export interface Employee {
   workType?: string;
   workHistory?: WorkPoint[];                    // سجل نوع الدوام والوجبة المؤرَّخ (emp.workType/squad يبقيان)
   lastModified?: string;
+  // تعديل يدوي لقائمة ماء شهر بعينه (domain/water.ts: waterAdjustOf)
+  waterAdjust?: Record<string, { action: 'exclude' | 'include'; reason: string; at?: string; by?: string }>;
   // أولوية ترتيب صريحة تتجاوز الترتيب الهرمي الاعتيادي حسب العنوان الوظيفي —
   // الأصغر يظهر أولاً. اختيارية: تبقى القائمة العادية لمن لا يحمل قيمة هنا.
   globalPriorityRank?: number;                  // أولوية عامة تسبق كل الوحدات (sortByJobNumber/sortByJobTitleHierarchy/ensureTopTwo)

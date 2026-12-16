@@ -25,3 +25,19 @@ export const WATER_LEAVE_TALLY_TYPES: PeriodType[] = [
 ];
 
 export const isShiftOnDutyStatus = (status?: string | null): boolean => status === 'دوام 24 ساعة' || status === 'دوام صباحي (12 ساعة)' || status === 'دوام مسائي (12 ساعة)';
+
+// ===== تعديل قائمة ماء شهر معيّن يدوياً (أسامة 2026-12-16) =====
+// موافقة الماء تُنظَّم قبل نهاية الشهر السابق بنحو أسبوعين؛ من نُقل أو أُجيز بعدها يحتاج استبعاداً أو
+// إعادة يدوية لقائمة ذلك الشهر وحده. التعديل يتقدّم على الحساب التلقائي وعلى «مستثنى دائماً»،
+// ويُخزَّن في سجل الموظف فيُزامَن مع بقية حقوله: waterAdjust: { 'YYYY-MM': { action, reason, at, by } }
+export type WaterAdjustAction = 'exclude' | 'include';
+export interface WaterAdjust { action: WaterAdjustAction; reason: string; at?: string; by?: string }
+
+export const WATER_EXCLUDE_REASONS: string[] = ['نُقل من الشعبة', 'إجازة', 'أخرى'];
+export const WATER_INCLUDE_REASONS: string[] = ['نُقل إلى الشعبة', 'عاد من الإجازة', 'أخرى'];
+
+// تعديل الموظف لشهر معيّن، أو null إن لم يُعدَّل (أو كان المدخل غير صالح)
+export const waterAdjustOf = (emp: { waterAdjust?: Record<string, WaterAdjust> } | null | undefined, monthStr: string): WaterAdjust | null => {
+    const a = emp && emp.waterAdjust && typeof emp.waterAdjust === 'object' ? emp.waterAdjust[monthStr] : null;
+    return a && (a.action === 'exclude' || a.action === 'include') ? a : null;
+};

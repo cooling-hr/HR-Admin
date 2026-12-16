@@ -9,12 +9,13 @@ import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { Segmented } from '../../ui/Segmented';
+import { WaterAdjustPanel, WaterRowAdjust } from './WaterAdjustPanel';
 
 // الجدول المشترك لتبويبات الملاك (الكل، الصباحي، المناوبين، العقود، التقييم، الماء، السلامة):
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
     return (
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
@@ -151,6 +152,8 @@ export const StaffListScreen = ({ ctx }) => {
                         <div className="text-[10px] text-[color:var(--ink-2)] mt-2">أيام الدوام الفعلي (🔄) تُحسب تلقائياً — للصباحي من أيام العمل التقويمية، وللمناوَبين من دورة الوجبة المسجَّلة (تبويب "الموقف والمناوبة"). عدِّل الرقم يدوياً لتثبيته بدل الحساب التلقائي، أو اضغط ↺ للعودة إليه. وإن كان في المجموعة مرشحون لم تُوزَّع وجباتهم فأيامهم تقديرية من دورة الوجبات الأربع («تقديري»)، وتُضبط تلقائياً بعد توزيع الوجبات. المعدل الموسمي 4 قناني/يوم صيفاً (أيار–أيلول) وقنينتان شتاءً (تشرين الأول–نيسان). أي تعديل يدوي محفوظ على هذا الجهاز فقط حالياً.</div>
                     </div>
                 )}
+
+                {(view === 'maa' || view === 'maaMorning' || view === 'maaShift') && <WaterAdjustPanel ctx={{ view, waterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason }} />}
 
                 {/* ===== إحصاء القياسات — يظهر فقط في تجهيزات السلامة ===== */}
                 {view === 'safety' && (() => {
@@ -599,6 +602,9 @@ export const StaffListScreen = ({ ctx }) => {
                                 {view !== 'safety' && (
                                     <th className="px-4 py-3 text-right">الحالة</th>
                                 )}
+                                {view.startsWith('maa') && (
+                                    <th className="px-4 py-3 text-right no-print">تعديل القائمة</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody>
@@ -608,7 +614,7 @@ export const StaffListScreen = ({ ctx }) => {
                                 {current.filter(s => s.workType === 'صباحي').length > 0 && (
                                     <>
                                     <tr className="bg-[var(--surface-muted)]">
-                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
+                                        <td colSpan="7" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
                                             ━━━ صباحي ━━━
                                         </td>
                                     </tr>
@@ -630,6 +636,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     {s.status}
                                                 </span>
                                             </td>
+                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
                                         </tr>
                                         );
                                     })}
@@ -640,7 +647,7 @@ export const StaffListScreen = ({ ctx }) => {
                                 {current.filter(s => s.workType === 'مناوب').length > 0 && (
                                     <>
                                     <tr className="bg-[var(--surface-muted)]">
-                                        <td colSpan="6" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
+                                        <td colSpan="7" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
                                             ━━━ مناوبين ━━━
                                         </td>
                                     </tr>
@@ -669,6 +676,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     {s.status}
                                                 </span>
                                             </td>
+                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
                                         </tr>
                                         );
                                     })}
@@ -818,6 +826,9 @@ export const StaffListScreen = ({ ctx }) => {
                                             );
                                         })()}
                                     </td>
+                                    )}
+                                    {view.startsWith('maa') && (
+                                        <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} /></td>
                                     )}
                                 </tr>
                             );
