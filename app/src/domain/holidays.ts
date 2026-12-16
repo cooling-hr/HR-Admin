@@ -88,7 +88,9 @@ export function pendingHijriHolidays(holidays: any, todayStr: string, leadDays =
         if (!hp) continue;
         HIJRI_HOLIDAYS.forEach(h => {
             if (h.month !== hp.month || h.day !== hp.day) return;
+            // العطل الثابتة لا تُعدّ جواباً: الفطر قد يقع بجانب نوروز (2026-03-20) فيُخفي التنبيه
             const answered = list.some(d => {
+                if (fixedHolidayName(d)) return false;
                 const k = diffDays(date, d);
                 return k >= -3 && k <= 3;
             });
