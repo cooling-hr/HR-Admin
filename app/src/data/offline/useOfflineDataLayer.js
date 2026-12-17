@@ -6,6 +6,7 @@
 // حسّاس أثبتته التجربة الفعلية لا الأنواع — تقويته بأنواع حقيقية عمل منفصل لاحق مقصود.
 import React from 'react';
 import { localDateStr } from '../../core/dates';
+import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
 
 // قفل الأقسام ميزة سحابية: كائن فارغ ثابت هنا حتى لا يتغيّر مرجعه بين الرسمات.
@@ -36,6 +37,7 @@ export function useOfflineDataLayer(deps) {
     officialHolidays,
     overtimeHoursRecords,
     overtimeIds,
+    overtimeByMonth,
     safeStorage,
     setAnchorDate,
     setDailyStatusOverrides,
@@ -46,7 +48,7 @@ export function useOfflineDataLayer(deps) {
     setMealAuthorizations,
     setOfficialHolidays,
     setOvertimeHoursRecords,
-    setOvertimeIds,
+    setOvertimeByMonth,
     setShowLoginModal,
     setShowWelcome,
     setStaff,
@@ -502,6 +504,7 @@ const handleSaveUser = (e) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -583,6 +586,7 @@ const handleDeleteUser = (userId) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -615,6 +619,7 @@ const handleToggleUserActive = (userId) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -705,6 +710,7 @@ const pushDataToCloud = async (bundle = null) => {
             twoShiftAnchorSquad: twoShiftAnchorSquad,
             dataEntryOperator: dataEntryOperator,
             overtimeSelectedIds: overtimeIds,
+            overtimeByMonth: overtimeByMonth,
             lastCloudUpdate: nowIso,
             pendingDeletionRequest: pendingDeletionRequest
         };
@@ -889,6 +895,7 @@ const pushDataToServer = async (customBundle = null) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString()
     };
 
@@ -997,9 +1004,12 @@ const applyDataBundleToState = (bundle) => {
             safeStorage.removeItem('pendingDeletionRequest');
         }
     }
-    if (bundle.overtimeSelectedIds) {
-        setOvertimeIds(bundle.overtimeSelectedIds);
-        safeStorage.setItem('overtimeSelectedIds', JSON.stringify(bundle.overtimeSelectedIds));
+    if (bundle.overtimeByMonth && typeof bundle.overtimeByMonth === 'object' && !Array.isArray(bundle.overtimeByMonth)) {
+        setOvertimeByMonth(sanitizeOvertimeByMonth(bundle.overtimeByMonth));
+    } else if (Array.isArray(bundle.overtimeSelectedIds)) {
+        // حزمة أو نسخة احتياطية قديمة: قائمتها تصير كشف الشهر الحالي
+        const legacyIds = bundle.overtimeSelectedIds;
+        setOvertimeByMonth(prev => withOvertimeMonth(sanitizeOvertimeByMonth(prev), localDateStr().slice(0, 7), legacyIds));
     }
     setTimeout(() => { isSyncingRef.current = false; }, 500);
 };

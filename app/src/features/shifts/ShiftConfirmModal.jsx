@@ -6,7 +6,7 @@ import { recalibrateAnchors } from '../../domain/shiftCycle';
 // نافذة تأكيد إعادة ضبط وتثبيت الوجبة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const ShiftConfirmModal = ({ ctx }) => {
-    const { anchorDate, timeFormCodeEdits, dailyReportDate, dailyStatusOverrides, dataEntryOperator, hourlyLeaveRecords, hourlyLeaveTimings, mealAuthorizations, officialHolidays, overtimeHoursRecords, overtimeIds, pendingDeletionRequest, pendingShiftConfirm, pushDataToCloud, safeStorage, setAnchorDate, setPendingShiftConfirm, setThreeShiftAnchorSquad, setTwoShiftAnchorSquad, showCustomAlert, staff, systemUsers, threeShiftAnchorSquad, twoShiftAnchorSquad } = ctx;
+    const { anchorDate, timeFormCodeEdits, dailyReportDate, dailyStatusOverrides, dataEntryOperator, hourlyLeaveRecords, hourlyLeaveTimings, mealAuthorizations, officialHolidays, overtimeHoursRecords, overtimeIds, overtimeByMonth, pendingDeletionRequest, pendingShiftConfirm, pushDataToCloud, safeStorage, setAnchorDate, setPendingShiftConfirm, setThreeShiftAnchorSquad, setTwoShiftAnchorSquad, showCustomAlert, staff, systemUsers, threeShiftAnchorSquad, twoShiftAnchorSquad } = ctx;
     return (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-fadeIn no-print">
             <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
@@ -59,6 +59,7 @@ export const ShiftConfirmModal = ({ ctx }) => {
                                 twoShiftAnchorSquad: newTwoSquad,
                                 dataEntryOperator: dataEntryOperator,
                                 overtimeSelectedIds: overtimeIds,
+                                overtimeByMonth: overtimeByMonth,
                                 lastCloudUpdate: new Date().toISOString(),
                                 pendingDeletionRequest: pendingDeletionRequest
                             });

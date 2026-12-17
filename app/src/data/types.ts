@@ -15,6 +15,7 @@ export interface DataBundle {
   twoShiftAnchorSquad?: unknown;
   dataEntryOperator?: string;
   overtimeSelectedIds?: unknown;
+  overtimeByMonth?: unknown;
   lastCloudUpdate?: string;
   pendingDeletionRequest?: unknown;
   // حقول سحابية إضافية تظهر فقط في حزم السحابية (لقطات الأرشيف وقفل الكتابة)

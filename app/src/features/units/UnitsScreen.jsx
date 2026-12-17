@@ -12,6 +12,8 @@ import { isLongOrMaternityLeave } from '../../domain/periods';
 import { isHourlyLeaveStatus, isCourseLikeStatus, SEMINAR_STATUS } from '../../domain/dailyCounts';
 import { resolveCodeTable } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
+import { withOvertimeMonth } from '../../domain/overtimeMonths';
+import { previousMonthStr } from '../../domain/water';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
 import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRest';
 import { CAREGIVER_STATUS_OPTION, EARLY_LEAVE_KINDS, NURSERY_STATUS_OPTION } from '../../domain/hourlyLeave';
@@ -109,7 +111,7 @@ const ShiftPills = ({ shifts }) => (<>
 // شاشة الوحدات بشاشاتها الفرعية الثلاث (الموقف اليومي، تقرير الفترة، الوحدات). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeIds, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeIds, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
+    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
     // الرموز المضافة من دليل الرموز (والرسمية المفعَّلة) خيارات في مجموعة «رموز أخرى»، تُحسب مرة واحدة لكل الموظفين
     const extraStatusOptions = Object.values(resolveCodeTable(timeFormCodeEdits).extraByMeaning).map(c => ({ value: c.meaning, label: '🔤 ' + c.meaning + ' (' + c.letter + ')', className: 'bg-white text-slate-700 font-bold' }));
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
@@ -120,10 +122,14 @@ export const UnitsScreen = ({ ctx }) => {
     const isToday = dailyReportDate === todayStr;
     const dailyShifts = computeDailyShifts(dailyReportDate, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad);
     // إضافة موظف إلى سلة الإضافي أو إخراجه منها (زر «إضافة / مشمول» في الملاك ونتائج البحث)
+    // الكشف مستقل لكل شهر: الشهر المختار في المنتقي (والفارغ = الشهر الحالي)، والحفظ المحلي في StaffSystem
+    const overtimeMonthKey = overtimeListMonth || todayStr.slice(0, 7);
+    const overtimeIds = overtimeByMonth[overtimeMonthKey] || [];
+    const setOvertimeIds = (ids) => setOvertimeByMonth(prev => withOvertimeMonth(prev, overtimeMonthKey, ids));
+    const [overtimeMonthYear, overtimeMonthNum] = overtimeMonthKey.split('-').map(Number);
+    const overtimeMonthLabel = `${ARABIC_MONTH_NAMES[overtimeMonthNum - 1]} ${overtimeMonthYear}`;
     const toggleOvertime = (id) => {
-        const updated = overtimeIds.includes(id) ? overtimeIds.filter(x => x !== id) : [...overtimeIds, id];
-        setOvertimeIds(updated);
-        safeStorage.setItem('overtimeSelectedIds', JSON.stringify(updated));
+        setOvertimeIds(overtimeIds.includes(id) ? overtimeIds.filter(x => x !== id) : [...overtimeIds, id]);
     };
     // ألوان العمودين لا تتداخل (طلب أسامة 2026-12-06): الإضافي أخضر («✓ مشمول» وخلفية الصف)، والترشيح للمناوبة كهرماني كله («✓ مختار» وشارة «مرشح من» وشريط الوضع).
     // المناوب حالياً لا يُشمل بالإضافي (قرار أسامة 2026-11-17)؛ المرشح للمناوبة يُشمل لأنه صباحي اليوم.
@@ -137,10 +143,18 @@ export const UnitsScreen = ({ ctx }) => {
     const shiftInOvertime = staff.filter(s => isShiftForOvertime(s) && overtimeIds.includes(s.id)).map(s => s.id);
     React.useEffect(() => {
         if (!shiftInOvertime.length) return;
-        const updated = overtimeIds.filter(id => !shiftInOvertime.includes(id));
-        setOvertimeIds(updated);
-        safeStorage.setItem('overtimeSelectedIds', JSON.stringify(updated));
-    }, [shiftInOvertime.join(',')]);
+        setOvertimeIds(overtimeIds.filter(id => !shiftInOvertime.includes(id)));
+    }, [shiftInOvertime.join(','), overtimeMonthKey]);
+    // نسخ كشف الشهر السابق: يظهر الزر حين يكون كشف الشهر المختار فارغاً وللسابق كشف
+    const prevOvertimeMonthKey = previousMonthStr(overtimeMonthKey);
+    const prevOvertimeIds = overtimeByMonth[prevOvertimeMonthKey] || [];
+    const [prevOtY, prevOtM] = prevOvertimeMonthKey.split('-').map(Number);
+    const prevOvertimeLabel = `${ARABIC_MONTH_NAMES[prevOtM - 1]} ${prevOtY}`;
+    const copyPrevOvertime = () => {
+        const present = new Set(staff.map(s => s.id));
+        const eligible = prevOvertimeIds.filter(id => present.has(id) && !isShiftForOvertime(staff.find(s => s.id === id)));
+        setOvertimeIds(eligible);
+    };
     const renderOvertimeControl = (s) => {
         const inOvertime = overtimeIds.includes(s.id);
         if (isShiftForOvertime(s)) return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
@@ -249,9 +263,7 @@ export const UnitsScreen = ({ ctx }) => {
             'العنوان الوظيفي': s.jobTitle || ''
         })));
         setVisiblePreviewColumns(['الرقم الوظيفي', 'الاسم', 'العنوان الوظيفي']);
-        const [otY, otM] = (overtimeListMonth || '').split('-').map(Number);
-        const otMonth = otY && otM ? ` لشهر ${ARABIC_MONTH_NAMES[otM - 1]} ${otY}` : '';
-        setPreviewTitle(`كشف الساعات الإضافية${otMonth} ل${org.section}`);
+        setPreviewTitle(`كشف الساعات الإضافية لشهر ${overtimeMonthLabel} ل${org.section}`);
         setShowPreview(true);
     };
     // قائمة الزر الموحد: كشف الإضافي أو كشوف المرشحين (السلة الحالية والدورات المحفوظة)
@@ -1142,20 +1154,20 @@ export const UnitsScreen = ({ ctx }) => {
                             <h4 className="font-bold text-sm text-[color:var(--ink)]">سلة العمل الإضافي الموحدة {org.terms.forThe}</h4>
                             <p className="text-xs text-[color:var(--ink-2)] mt-0.5">
                                 {overtimeIds.length > 0
-                                    ? `قمت بتحديد (${overtimeIds.length}) موظف لإدراجهم في كشف الساعات الإضافية الموحد ${org.terms.forThe}.`
-                                    : 'لم تحدد أحداً بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.'}
+                                    ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
+                                    : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="شهر كشف العمل الإضافي — يظهر في عنوانه">
+                        <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه">
                             <span>📅 العمل الإضافي:</span>
                             <MonthPicker
                                 value={overtimeListMonth}
                                 onChange={setOvertimeListMonth}
                                 clearable
                                 ariaLabel="شهر كشف العمل الإضافي"
-                                title="شهر كشف العمل الإضافي — يظهر في عنوانه"
+                                title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه"
                                 className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                             />
                         </div>
@@ -1192,14 +1204,18 @@ export const UnitsScreen = ({ ctx }) => {
                                 )}
                             </div>
                         )}
+                        {overtimeIds.length === 0 && prevOvertimeIds.length > 0 && (
+                            <Button variant="secondary" size="sm" onClick={copyPrevOvertime} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
+                                📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeIds.length})
+                            </Button>
+                        )}
                         {overtimeIds.length > 0 && (<>
                         <Button
                             variant="danger"
                             size="sm"
                             onClick={() => {
-                                if (confirm('❓ هل أنت متأكد من إفراغ سلة العمل الإضافي وتصفير القائمة بالكامل؟')) {
+                                if (confirm(`❓ هل أنت متأكد من إفراغ كشف العمل الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
                                     setOvertimeIds([]);
-                                    safeStorage.setItem('overtimeSelectedIds', JSON.stringify([]));
                                 }
                             }}
                         >

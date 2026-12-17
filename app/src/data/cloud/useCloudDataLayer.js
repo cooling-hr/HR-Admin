@@ -6,6 +6,7 @@
 import React from 'react';
 import { mergeBundles } from '../../domain/threeWayMerge';
 import { localDateStr } from '../../core/dates';
+import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
 
 export function useCloudDataLayer(deps) {
@@ -20,6 +21,7 @@ export function useCloudDataLayer(deps) {
     officialHolidays,
     overtimeHoursRecords,
     overtimeIds,
+    overtimeByMonth,
     pinAttempts,
     pinInput,
     safeStorage,
@@ -32,7 +34,7 @@ export function useCloudDataLayer(deps) {
     setMealAuthorizations,
     setOfficialHolidays,
     setOvertimeHoursRecords,
-    setOvertimeIds,
+    setOvertimeByMonth,
     setPendingPinOfferUser,
     setPinAttempts,
     setPinError,
@@ -1011,6 +1013,7 @@ const handleSaveUser = async (e) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -1118,6 +1121,7 @@ const handleDeleteUser = (userId) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -1181,6 +1185,7 @@ const handleToggleUserActive = (userId) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString(),
         pendingDeletionRequest: pendingDeletionRequest
     });
@@ -1399,7 +1404,7 @@ const reloadForUpdate = () => {
 };
 // بصمة آخر حمولة نعلم أنها على الخادم — تمنع إعادة بثّ ما استقبلناه للتو
 const lastSyncedSignatureRef = React.useRef(null);
-const CLOUD_SIGNATURE_KEYS = ['staffData', 'systemUsersList', 'officialHolidaysList', 'hourlyLeaveRecords', 'hourlyLeaveTimings', 'timeFormCodeEdits', 'mealAuthorizations', 'overtimeHoursRecords', 'dailyStatusOverrides', 'shiftAnchorDate', 'threeShiftAnchorSquad', 'twoShiftAnchorSquad', 'overtimeSelectedIds', 'pendingDeletionRequest'];
+const CLOUD_SIGNATURE_KEYS = ['staffData', 'systemUsersList', 'officialHolidaysList', 'hourlyLeaveRecords', 'hourlyLeaveTimings', 'timeFormCodeEdits', 'mealAuthorizations', 'overtimeHoursRecords', 'dailyStatusOverrides', 'shiftAnchorDate', 'threeShiftAnchorSquad', 'twoShiftAnchorSquad', 'overtimeSelectedIds', 'overtimeByMonth', 'pendingDeletionRequest'];
 const cloudPayloadSignature = (obj) => {
     try {
         return JSON.stringify(CLOUD_SIGNATURE_KEYS.map(k => (obj && obj[k] !== undefined) ? obj[k] : null));
@@ -1517,6 +1522,7 @@ const buildCloudBundle = (overrides = {}) => ({
     twoShiftAnchorSquad: twoShiftAnchorSquad,
     dataEntryOperator: dataEntryOperator,
     overtimeSelectedIds: overtimeIds,
+    overtimeByMonth: overtimeByMonth,
     pendingDeletionRequest: pendingDeletionRequest,
     ...overrides
 });
@@ -1529,6 +1535,9 @@ const buildCloudBundle = (overrides = {}) => ({
 // الموظف إلى السحابة قط وعاد عند الفتح التالي. مؤثّرات التخطيط تسبق كل المؤثّرات العادية.
 const buildCloudBundleRef = React.useRef(null);
 React.useLayoutEffect(() => { buildCloudBundleRef.current = buildCloudBundle; });
+// أحدث كشوف الإضافي لكل شهر: الحفظ PUT يستبدل الحزمة كلها، فحزمة جزئية لا تحمل المفتاح كانت ستمحوه من الخادم
+const overtimeByMonthRef = React.useRef(overtimeByMonth);
+React.useLayoutEffect(() => { overtimeByMonthRef.current = overtimeByMonth; });
 
 // بث التعديلات مباشرة إلى السحابة الحية لتنعكس لدى الجميع في نفس اللحظة
 const pushDataToCloud = async (bundle = null, opts = {}) => {
@@ -1574,6 +1583,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         const nowIso = (bundle && bundle.lastCloudUpdate) ? bundle.lastCloudUpdate : new Date().toISOString();
         // let لا const: حين يسبقنا زميل تُستبدل الحمولة بنسخة مدموجة فيها تعديله وتعديلنا معاً
         let dataPayload = { ...(bundle || (buildCloudBundleRef.current || buildCloudBundle)()), lastCloudUpdate: nowIso };
+        if (dataPayload.overtimeByMonth === undefined) dataPayload.overtimeByMonth = overtimeByMonthRef.current;
         // عقدة القفل writeClaim ليست حقلاً من حزمة البيانات (لا تدخل بصمة التكرار
         // أدناه)، لكن هذه الكتابة الكاملة تستبدل الجذر بأكمله — فبلا إدراجها هنا
         // صراحة كانت ستُمحى من كل حفظة ناجحة. تُدرَج بنفس ختم هذه الحفظة تحديداً حتى
@@ -2012,6 +2022,7 @@ const pushDataToServer = async (customBundle = null) => {
         twoShiftAnchorSquad: twoShiftAnchorSquad,
         dataEntryOperator: dataEntryOperator,
         overtimeSelectedIds: overtimeIds,
+        overtimeByMonth: overtimeByMonth,
         lastCloudUpdate: new Date().toISOString()
     };
 
@@ -2129,9 +2140,12 @@ const applyDataBundleToState = (bundle) => {
             safeStorage.removeItem('pendingDeletionRequest');
         }
     }
-    if (bundle.overtimeSelectedIds) {
-        setOvertimeIds(bundle.overtimeSelectedIds);
-        safeStorage.setItem('overtimeSelectedIds', JSON.stringify(bundle.overtimeSelectedIds));
+    if (bundle.overtimeByMonth && typeof bundle.overtimeByMonth === 'object' && !Array.isArray(bundle.overtimeByMonth)) {
+        setOvertimeByMonth(sanitizeOvertimeByMonth(bundle.overtimeByMonth));
+    } else if (Array.isArray(bundle.overtimeSelectedIds)) {
+        // حزمة أو نسخة احتياطية قديمة: قائمتها تصير كشف الشهر الحالي
+        const legacyIds = bundle.overtimeSelectedIds;
+        setOvertimeByMonth(prev => withOvertimeMonth(sanitizeOvertimeByMonth(prev), localDateStr().slice(0, 7), legacyIds));
     }
     setTimeout(() => { isSyncingRef.current = false; }, 500);
 };

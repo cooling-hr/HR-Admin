@@ -95,7 +95,7 @@ export const merge3 = (base: Json, local: Json, server: Json): Json => {
 };
 
 // المفاتيح التي تُدمج من الحزمة؛ ما عداها (dataEntryOperator وlastCloudUpdate وwriteClaim) يبقى من هذا الجهاز
-export const CLOUD_MERGE_KEYS = ['staffData', 'systemUsersList', 'officialHolidaysList', 'hourlyLeaveRecords', 'hourlyLeaveTimings', 'timeFormCodeEdits', 'mealAuthorizations', 'overtimeHoursRecords', 'dailyStatusOverrides', 'shiftAnchorDate', 'threeShiftAnchorSquad', 'twoShiftAnchorSquad', 'overtimeSelectedIds', 'pendingDeletionRequest'];
+export const CLOUD_MERGE_KEYS = ['staffData', 'systemUsersList', 'officialHolidaysList', 'hourlyLeaveRecords', 'hourlyLeaveTimings', 'timeFormCodeEdits', 'mealAuthorizations', 'overtimeHoursRecords', 'dailyStatusOverrides', 'shiftAnchorDate', 'threeShiftAnchorSquad', 'twoShiftAnchorSquad', 'overtimeSelectedIds', 'overtimeByMonth', 'pendingDeletionRequest'];
 
 export const mergeBundles = (base: Json, local: Json, server: Json): Json => {
     const out: Record<string, Json> = { ...local };

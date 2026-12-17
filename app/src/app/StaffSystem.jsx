@@ -11,6 +11,7 @@ import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/
 import { evaluationMonthInfo, statusOn, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
 import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeArabicForSearch, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber, expandAbbrev } from '../core/arabic';
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
+import { sanitizeOvertimeByMonth } from '../domain/overtimeMonths';
 import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
 import { SearchCircularProgress } from '../ui/SearchCircularProgress';
 import { ICON_PATHS, Icon, SAFETY_VEST_IMG, SAFETY_BOOT_IMG } from '../ui/Icon';
@@ -218,10 +219,17 @@ const BUILD_LABEL = (() => {
             const [bulkSafetyDate, setBulkSafetyDate] = useState('');
             // آخر تحديث جماعي لتاريخ التجهيز، للتراجع عنه: { prev: {id: التاريخ السابق}, applied, count }
             const [safetyUndo, setSafetyUndo] = useState(null);
-            const [overtimeIds, setOvertimeIds] = useState(() => {
-                const saved = safeStorage.getItem('overtimeSelectedIds');
-                return saved ? JSON.parse(saved) : [];
+            // كشف الساعات الإضافية لكل شهر: { 'YYYY-MM': [معرّفات] } (طلب أسامة 2026-12-17)
+            const [overtimeByMonth, setOvertimeByMonth] = useState(() => {
+                const readJson = (key) => { try { const v = safeStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+                const saved = readJson('overtimeByMonth');
+                if (saved) return sanitizeOvertimeByMonth(saved);
+                // ترحيل القائمة الواحدة القديمة إلى كشف الشهر الحالي
+                const legacy = readJson('overtimeSelectedIds');
+                return Array.isArray(legacy) && legacy.length > 0 ? { [localDateStr().slice(0, 7)]: legacy } : {};
             });
+            // كشف الشهر التقويمي الحالي فقط: يملأ المفتاح القديم overtimeSelectedIds في الحزم لتبقى النسخ القديمة المفتوحة تعمل
+            const overtimeIds = React.useMemo(() => overtimeByMonth[localDateStr().slice(0, 7)] || [], [overtimeByMonth]);
             // شهر كشف الساعات الإضافية الموحد (YYYY-MM): يظهر في عنوانه، ولا يُحفظ (الشهر الحالي عند كل فتح)
             const [overtimeListMonth, setOvertimeListMonth] = useState(() => localDateStr().slice(0, 7));
             const [previewTitle, setPreviewTitle] = useState('');
@@ -375,6 +383,7 @@ const BUILD_LABEL = (() => {
                         twoShiftAnchorSquad: twoShiftAnchorSquad,
                         dataEntryOperator: dataEntryOperator,
                         overtimeSelectedIds: overtimeIds,
+                        overtimeByMonth: overtimeByMonth,
                         lastCloudUpdate: new Date().toISOString(),
                         pendingDeletionRequest: pendingDeletionRequest
                     });
@@ -428,6 +437,7 @@ const BUILD_LABEL = (() => {
                         twoShiftAnchorSquad: twoShiftAnchorSquad,
                         dataEntryOperator: dataEntryOperator,
                         overtimeSelectedIds: overtimeIds,
+                        overtimeByMonth: overtimeByMonth,
                         lastCloudUpdate: new Date().toISOString(),
                         pendingDeletionRequest: pendingDeletionRequest
                     });
@@ -593,9 +603,10 @@ const BUILD_LABEL = (() => {
             // وإلا بقيت على الجهاز حتى حفظ آخر وقد يمحوها جلب من جهاز آخر (Antigravity). الجلب نفسه لا يُعاد بثّه (isSyncingRef)
             const overtimeIdsFirstRun = React.useRef(true);
             React.useEffect(() => {
+                safeStorage.setItem('overtimeByMonth', JSON.stringify(overtimeByMonth));
                 if (overtimeIdsFirstRun.current) { overtimeIdsFirstRun.current = false; return; }
                 if (!isSyncingRef.current && isInitialCloudLoadCompleteRef.current) pushDataToCloud();
-            }, [overtimeIds]);
+            }, [overtimeByMonth]);
 
             // حفظ وبث الساعات الإضافية والإجازات الزمنية والعطل للسحابة فورياً
             React.useEffect(() => {
@@ -810,6 +821,7 @@ const BUILD_LABEL = (() => {
                 officialHolidays,
                 overtimeHoursRecords,
                 overtimeIds,
+                overtimeByMonth,
                 pinAttempts,
                 pinInput,
                 safeStorage,
@@ -822,7 +834,7 @@ const BUILD_LABEL = (() => {
                 setMealAuthorizations,
                 setOfficialHolidays,
                 setOvertimeHoursRecords,
-                setOvertimeIds,
+                setOvertimeByMonth,
                 setPendingPinOfferUser,
                 setPinAttempts,
                 setPinError,
@@ -1423,8 +1435,9 @@ const BUILD_LABEL = (() => {
                 const emp = staff.find(s => s.id === empId);
 
                 // الإضافي لا يُسجَّل إلا لمن هو في كشف الساعات الإضافية (طلب أسامة 2026-10-31)
-                if (status !== 'default' && status.includes('إضافي') && !overtimeIds.includes(empId)) {
-                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية.\n\nأدرجه أولاً من شاشة «ملاك الوحدات والعمل الإضافي» (زر ➕ إضافة)، ثم أعد المحاولة.');
+                if (status !== 'default' && status.includes('إضافي') && !(overtimeByMonth[dateStr.slice(0, 7)] || []).includes(empId)) {
+                    const [guardY, guardM] = dateStr.slice(0, 7).split('-').map(Number);
+                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية لشهر ' + ARABIC_MONTH_NAMES[guardM - 1] + ' ' + guardY + '.\n\nأدرجه أولاً من شاشة «ملاك الوحدات والعمل الإضافي» (زر ➕ إضافة)، ثم أعد المحاولة.');
                     return;
                 }
 
@@ -1783,6 +1796,7 @@ const BUILD_LABEL = (() => {
                             twoShiftAnchorSquad: twoShiftAnchorSquad,
                             dataEntryOperator: dataEntryOperator,
                             overtimeSelectedIds: overtimeIds,
+                            overtimeByMonth: overtimeByMonth,
                             lastCloudUpdate: new Date().toISOString(),
                             pendingDeletionRequest: pendingDeletionRequest,
                             ...fresh
@@ -1878,6 +1892,7 @@ const BUILD_LABEL = (() => {
                         twoShiftAnchorSquad: twoShiftAnchorSquad,
                         dataEntryOperator: dataEntryOperator,
                         overtimeSelectedIds: overtimeIds,
+                        overtimeByMonth: overtimeByMonth,
                         lastCloudUpdate: new Date().toISOString(),
                         pendingDeletionRequest: pendingDeletionRequest
                     });
@@ -1904,6 +1919,7 @@ const BUILD_LABEL = (() => {
                     twoShiftAnchorSquad: twoShiftAnchorSquad,
                     dataEntryOperator: dataEntryOperator,
                     overtimeSelectedIds: overtimeIds,
+                    overtimeByMonth: overtimeByMonth,
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: pendingDeletionRequest
                 });
@@ -1929,6 +1945,7 @@ const BUILD_LABEL = (() => {
                     twoShiftAnchorSquad: squad,
                     dataEntryOperator: dataEntryOperator,
                     overtimeSelectedIds: overtimeIds,
+                    overtimeByMonth: overtimeByMonth,
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: pendingDeletionRequest
                 });
@@ -3883,6 +3900,7 @@ const BUILD_LABEL = (() => {
                         twoShiftAnchorSquad: twoShiftAnchorSquad,
                         dataEntryOperator: dataEntryOperator,
                         overtimeSelectedIds: overtimeIds,
+                        overtimeByMonth: overtimeByMonth,
                         mergeTombstones: mergeTombstones,
                         // مرجع النسخة السحابية التي بُني عليها هذا الملف: يُقارَن قبل أي استبدال كامل
                         baseCloudUpdate: (typeof knownServerUpdateRef !== 'undefined' && knownServerUpdateRef && knownServerUpdateRef.current) ? knownServerUpdateRef.current : ''
@@ -4251,6 +4269,7 @@ const BUILD_LABEL = (() => {
                     twoShiftAnchorSquad: twoShiftAnchorSquad,
                     dataEntryOperator: dataEntryOperator,
                     overtimeSelectedIds: overtimeIds,
+                    overtimeByMonth: overtimeByMonth,
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: pendingDeletionRequest
                 });
@@ -4425,6 +4444,7 @@ const BUILD_LABEL = (() => {
                         twoShiftAnchorSquad: twoShiftAnchorSquad,
                         dataEntryOperator: dataEntryOperator,
                         overtimeSelectedIds: overtimeIds,
+                        overtimeByMonth: overtimeByMonth,
                         lastCloudUpdate: new Date().toISOString(),
                         pendingDeletionRequest: newRequest
                     });
@@ -4452,7 +4472,7 @@ const BUILD_LABEL = (() => {
                 safeStorage.setItem('dailyStatusOverrides', JSON.stringify({}));
                 safeStorage.removeItem('pendingDeletionRequest');
                 safeStorage.setItem('overtimeSelectedIds', JSON.stringify([]));
-                setOvertimeIds([]);
+                setOvertimeByMonth({});
                 pushDataToCloud({
                     staffData: [],
                     systemUsersList: systemUsers,
@@ -4468,6 +4488,7 @@ const BUILD_LABEL = (() => {
                     twoShiftAnchorSquad: twoShiftAnchorSquad,
                     dataEntryOperator: dataEntryOperator,
                     overtimeSelectedIds: [],
+                    overtimeByMonth: {},
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: null
                 });
@@ -4494,6 +4515,7 @@ const BUILD_LABEL = (() => {
                     twoShiftAnchorSquad: twoShiftAnchorSquad,
                     dataEntryOperator: dataEntryOperator,
                     overtimeSelectedIds: overtimeIds,
+                    overtimeByMonth: overtimeByMonth,
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: null
                 });
@@ -5697,7 +5719,7 @@ return (
 ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeIds, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeIds, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : (
                             <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}
