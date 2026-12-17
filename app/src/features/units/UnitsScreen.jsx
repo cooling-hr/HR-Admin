@@ -102,7 +102,7 @@ const computeDailyShifts = (dateStr, anchorDate, threeShiftAnchorSquad, twoShift
 // حبوب الوجبات الثلاث (عرض فقط بلا نقر)
 const ShiftPills = ({ shifts }) => (<>
     <span title="الوجبة العاملة 24 ساعة في تاريخ الموقف" className="bg-purple-600 text-white rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🕒 24س: {shifts.s24}</span>
-    <span title="الوجبة الصباحية (12 ساعة) العاملة في تاريخ الموقف" className="bg-amber-400 text-slate-950 rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">☀️ صباحي {shifts.day12}</span>
+    <span title="الوجبة الصباحية (12 ساعة) العاملة في تاريخ الموقف" className="bg-amber-400 text-black rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">☀️ صباحي {shifts.day12}</span>
     <span title="الوجبة المسائية (12 ساعة) العاملة في تاريخ الموقف" className="bg-indigo-700 text-white rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🌙 مسائي {shifts.night12}</span>
 </>);
 
@@ -177,7 +177,8 @@ export const UnitsScreen = ({ ctx }) => {
             const hist = s.workHistory || [];
             const renewal = hist.find(p => {
                 if (!(p.from && p.from > todayStr && p.workType === 'مناوب' && p.squad)) return false;
-                const before = hist.filter(x => x.from && x.from < p.from).sort((a, b) => (a.from < b.from ? -1 : 1)).pop();
+                // النقطة الأولى قد تكون {from:''} (سجل أُنشئ من حقلي الموظف): '' أقدم من كل تاريخ فتُحسب، لا تُسقط (Antigravity)
+                const before = hist.filter(x => typeof x.from === 'string' && x.from < p.from).sort((a, b) => (a.from < b.from ? -1 : 1)).pop();
                 return !!(before && before.workType === 'مناوب' && before.until && before.until < p.from);
             });
             return (
@@ -256,12 +257,18 @@ export const UnitsScreen = ({ ctx }) => {
     // قائمة الزر الموحد: كشف الإضافي أو كشوف المرشحين (السلة الحالية والدورات المحفوظة)
     const [printMenuOpen, setPrintMenuOpen] = React.useState(false);
     const printOptionsCount = (overtimeIds.length > 0 ? 1 : 0) + (nominateBasket.length > 0 ? 1 : 0) + nominationCycles.length;
+    const printMenuRef = React.useRef(null);
     React.useEffect(() => {
         if (!printMenuOpen) return;
         const onKey = (e) => { if (e.key === 'Escape') setPrintMenuOpen(false); };
+        // النقر خارج القائمة وزرها يغلقها (Antigravity)
+        const onDown = (e) => { if (printMenuRef.current && !printMenuRef.current.contains(e.target)) setPrintMenuOpen(false); };
         window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        document.addEventListener('mousedown', onDown);
+        return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
     }, [printMenuOpen]);
+    // اختفاء كل بنود القائمة (تصفير السلة) يغلقها، فلا تعود مفتوحة عند أول إضافة
+    React.useEffect(() => { if (printOptionsCount === 0 && printMenuOpen) setPrintMenuOpen(false); }, [printOptionsCount, printMenuOpen]);
     return (
         <div className="space-y-5 animate-fadeIn">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
@@ -1163,7 +1170,7 @@ export const UnitsScreen = ({ ctx }) => {
                             <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 ترشيح المناوبين</Button>
                         )}
                         {printOptionsCount > 0 && (
-                            <div className="relative">
+                            <div className="relative" ref={printMenuRef}>
                                 <Button variant="secondary" size="sm" onClick={() => setPrintMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}>
                                     🖨️ معاينة وطباعة الكشوف
                                 </Button>
