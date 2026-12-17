@@ -128,7 +128,11 @@ export const UnitsScreen = ({ ctx }) => {
     // ألوان العمودين لا تتداخل (طلب أسامة 2026-12-06): الإضافي أخضر («✓ مشمول» وخلفية الصف)، والترشيح للمناوبة كهرماني كله («✓ مختار» وشارة «مرشح من» وشريط الوضع).
     // المناوب حالياً لا يُشمل بالإضافي (قرار أسامة 2026-11-17)؛ المرشح للمناوبة يُشمل لأنه صباحي اليوم.
     // من صار مناوباً وهو في السلة (أُدرج قبل القرار، أو بدأت فترته) يُخرج منها تلقائياً.
-    const shiftInOvertime = staff.filter(s => s.workType === 'مناوب' && overtimeIds.includes(s.id)).map(s => s.id);
+    // والمناوب اليوم الذي تنتهي فترته قبل شهر الإضافي ولم يُجدَّد له يُشمل (طلب أسامة 2026-12-17):
+    // لا يُستبعد إلا من هو مناوب اليوم وفي أول يوم من شهر الإضافي معاً، فقاعدة المرشح (صباحي اليوم) باقية.
+    const overtimeMonthFirst = (overtimeListMonth || todayStr.slice(0, 7)) + '-01';
+    const isShiftForOvertime = (s) => s.workType === 'مناوب' && workOn(s, overtimeMonthFirst).workType === 'مناوب';
+    const shiftInOvertime = staff.filter(s => isShiftForOvertime(s) && overtimeIds.includes(s.id)).map(s => s.id);
     React.useEffect(() => {
         if (!shiftInOvertime.length) return;
         const updated = overtimeIds.filter(id => !shiftInOvertime.includes(id));
@@ -137,7 +141,7 @@ export const UnitsScreen = ({ ctx }) => {
     }, [shiftInOvertime.join(',')]);
     const renderOvertimeControl = (s) => {
         const inOvertime = overtimeIds.includes(s.id);
-        if (s.workType === 'مناوب') return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
+        if (isShiftForOvertime(s)) return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
         return (
             <button onClick={() => toggleOvertime(s.id)}
                 className={inOvertime
