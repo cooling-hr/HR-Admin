@@ -6,7 +6,8 @@ export function sanitizeOvertimeByMonth(value: unknown): OvertimeByMonth {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const out: OvertimeByMonth = {};
   for (const [month, ids] of Object.entries(value as Record<string, unknown>)) {
-    if (!Array.isArray(ids)) return {};
+    // شهر تالف يُتجاوز وحده، ولا تُمحى معه بقية الأشهر (مراجعة Codex)
+    if (!Array.isArray(ids)) continue;
     if (ids.length > 0) out[month] = ids.slice();
   }
   return out;
