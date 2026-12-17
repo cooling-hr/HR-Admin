@@ -130,8 +130,10 @@ export const UnitsScreen = ({ ctx }) => {
     // من صار مناوباً وهو في السلة (أُدرج قبل القرار، أو بدأت فترته) يُخرج منها تلقائياً.
     // والمناوب اليوم الذي تنتهي فترته قبل شهر الإضافي ولم يُجدَّد له يُشمل (طلب أسامة 2026-12-17):
     // لا يُستبعد إلا من هو مناوب اليوم وفي أول يوم من شهر الإضافي معاً، فقاعدة المرشح (صباحي اليوم) باقية.
+    // المرجع أول يوم من شهر الإضافي إن كان بعد اليوم، وإلا اليوم: فمن بدأت مناوبته منتصف الشهر الحالي لا يُشمل (مراجعة Codex)
     const overtimeMonthFirst = (overtimeListMonth || todayStr.slice(0, 7)) + '-01';
-    const isShiftForOvertime = (s) => s.workType === 'مناوب' && workOn(s, overtimeMonthFirst).workType === 'مناوب';
+    const overtimeRefDate = overtimeMonthFirst > todayStr ? overtimeMonthFirst : todayStr;
+    const isShiftForOvertime = (s) => s.workType === 'مناوب' && workOn(s, overtimeRefDate).workType === 'مناوب';
     const shiftInOvertime = staff.filter(s => isShiftForOvertime(s) && overtimeIds.includes(s.id)).map(s => s.id);
     React.useEffect(() => {
         if (!shiftInOvertime.length) return;
