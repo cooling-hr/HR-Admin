@@ -159,7 +159,8 @@ export const UnitsScreen = ({ ctx }) => {
     const copyPrevOvertime = () => setOvertimeIds(prevOvertimeEligible);
     const renderOvertimeControl = (s) => {
         const inOvertime = overtimeIds.includes(s.id);
-        if (isShiftForOvertime(s)) return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
+        // المناوب لا يُضاف؛ ومن هو في الكشف يبقى له زر الإخراج (كشف شهر مضى لا يُصفّى تلقائياً — مراجعة Codex)
+        if (isShiftForOvertime(s) && !inOvertime) return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
         return (
             <button onClick={() => toggleOvertime(s.id)}
                 className={inOvertime
