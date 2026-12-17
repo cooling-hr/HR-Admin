@@ -137,24 +137,26 @@ export const UnitsScreen = ({ ctx }) => {
     // والمناوب اليوم الذي تنتهي فترته قبل شهر الإضافي ولم يُجدَّد له يُشمل (طلب أسامة 2026-12-17):
     // لا يُستبعد إلا من هو مناوب اليوم وفي أول يوم من شهر الإضافي معاً، فقاعدة المرشح (صباحي اليوم) باقية.
     // المرجع أول يوم من شهر الإضافي إن كان بعد اليوم، وإلا اليوم: فمن بدأت مناوبته منتصف الشهر الحالي لا يُشمل (مراجعة Codex)
-    const overtimeMonthFirst = (overtimeListMonth || todayStr.slice(0, 7)) + '-01';
-    const overtimeRefDate = overtimeMonthFirst > todayStr ? overtimeMonthFirst : todayStr;
-    const isShiftForOvertime = (s) => s.workType === 'مناوب' && workOn(s, overtimeRefDate).workType === 'مناوب';
-    const shiftInOvertime = staff.filter(s => isShiftForOvertime(s) && overtimeIds.includes(s.id)).map(s => s.id);
+    const overtimeMonthFirst = overtimeMonthKey + '-01';
+    // كشف شهر مضى سجلّ: يُحكم فيه بحال الموظف أول ذلك الشهر، ولا يُخرج منه أحد تلقائياً،
+    // وإلا حذف فتحُه بصمت من صار مناوباً بعده (Antigravity على 4d8a9bf)
+    const overtimePastMonth = overtimeMonthKey < todayStr.slice(0, 7);
+    const overtimeRefDate = overtimePastMonth || overtimeMonthFirst > todayStr ? overtimeMonthFirst : todayStr;
+    const isShiftForOvertime = (s) => (overtimePastMonth || s.workType === 'مناوب') && workOn(s, overtimeRefDate).workType === 'مناوب';
+    const shiftInOvertime = overtimePastMonth ? [] : staff.filter(s => isShiftForOvertime(s) && overtimeIds.includes(s.id)).map(s => s.id);
     React.useEffect(() => {
         if (!shiftInOvertime.length) return;
-        setOvertimeIds(overtimeIds.filter(id => !shiftInOvertime.includes(id)));
+        const key = overtimeMonthKey;
+        setOvertimeByMonth(prev => withOvertimeMonth(prev, key, (prev[key] || []).filter(id => !shiftInOvertime.includes(id))));
     }, [shiftInOvertime.join(','), overtimeMonthKey]);
     // نسخ كشف الشهر السابق: يظهر الزر حين يكون كشف الشهر المختار فارغاً وللسابق كشف
     const prevOvertimeMonthKey = previousMonthStr(overtimeMonthKey);
     const prevOvertimeIds = overtimeByMonth[prevOvertimeMonthKey] || [];
     const [prevOtY, prevOtM] = prevOvertimeMonthKey.split('-').map(Number);
     const prevOvertimeLabel = `${ARABIC_MONTH_NAMES[prevOtM - 1]} ${prevOtY}`;
-    const copyPrevOvertime = () => {
-        const present = new Set(staff.map(s => s.id));
-        const eligible = prevOvertimeIds.filter(id => present.has(id) && !isShiftForOvertime(staff.find(s => s.id === id)));
-        setOvertimeIds(eligible);
-    };
+    // من يُنسخ فعلاً (موجود وغير مناوب في الشهر المختار): الزر يظهر به ويعدّه، فلا زر لا ينسخ شيئاً (Antigravity)
+    const prevOvertimeEligible = prevOvertimeIds.filter(id => { const s = staff.find(x => x.id === id); return !!s && !isShiftForOvertime(s); });
+    const copyPrevOvertime = () => setOvertimeIds(prevOvertimeEligible);
     const renderOvertimeControl = (s) => {
         const inOvertime = overtimeIds.includes(s.id);
         if (isShiftForOvertime(s)) return <span className="text-[11px] font-bold text-slate-400">لا يُشمل (مناوب)</span>;
@@ -1163,9 +1165,8 @@ export const UnitsScreen = ({ ctx }) => {
                         <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه">
                             <span>📅 العمل الإضافي:</span>
                             <MonthPicker
-                                value={overtimeListMonth}
+                                value={overtimeMonthKey}
                                 onChange={setOvertimeListMonth}
-                                clearable
                                 ariaLabel="شهر كشف العمل الإضافي"
                                 title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه"
                                 className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
@@ -1204,9 +1205,9 @@ export const UnitsScreen = ({ ctx }) => {
                                 )}
                             </div>
                         )}
-                        {overtimeIds.length === 0 && prevOvertimeIds.length > 0 && (
+                        {overtimeIds.length === 0 && prevOvertimeEligible.length > 0 && (
                             <Button variant="secondary" size="sm" onClick={copyPrevOvertime} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
-                                📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeIds.length})
+                                📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeEligible.length})
                             </Button>
                         )}
                         {overtimeIds.length > 0 && (<>
