@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
+import { MoreMenu } from '../../ui/MoreMenu';
 import { fixedHolidayName } from '../../domain/holidays';
 import { Segmented } from '../../ui/Segmented';
 import { MonthPicker } from '../../ui/MonthPicker';
@@ -254,7 +255,7 @@ export const UnitsScreen = ({ ctx }) => {
     // عدد المحفوظين في دورة فترة الترشيح المفتوحة: يطمئن المستخدم بعد كل حفظ أن الفترة باقية للوحدات الأخرى
     const periodCycle = nominatePeriod ? nominationCycles.find(c => c.start === nominatePeriod.start && c.until === nominatePeriod.until) : null;
     const periodSavedCount = periodCycle ? periodCycle.ids.length : 0;
-    // معاينة كشف الساعات الإضافية الموحد (بند في قائمة «معاينة وطباعة الكشوف»)
+    // معاينة كشف الساعات الإضافية الموحد
     const openOvertimePreview = () => {
         const selectedEmployees = staff.filter(s => overtimeIds.includes(s.id));
         const sortedSelected = sortByJobTitleHierarchy(selectedEmployees, 'كشف الإضافي');
@@ -269,21 +270,6 @@ export const UnitsScreen = ({ ctx }) => {
         setPreviewTitle(`كشف الساعات الإضافية لشهر ${overtimeMonthLabel} ل${org.section}`);
         setShowPreview(true);
     };
-    // قائمة الزر الموحد: كشف الإضافي أو كشوف المرشحين (السلة الحالية والدورات المحفوظة)
-    const [printMenuOpen, setPrintMenuOpen] = React.useState(false);
-    const printOptionsCount = (overtimeIds.length > 0 ? 1 : 0) + (nominateBasket.length > 0 ? 1 : 0) + nominationCycles.length;
-    const printMenuRef = React.useRef(null);
-    React.useEffect(() => {
-        if (!printMenuOpen) return;
-        const onKey = (e) => { if (e.key === 'Escape') setPrintMenuOpen(false); };
-        // النقر خارج القائمة وزرها يغلقها (Antigravity)
-        const onDown = (e) => { if (printMenuRef.current && !printMenuRef.current.contains(e.target)) setPrintMenuOpen(false); };
-        window.addEventListener('keydown', onKey);
-        document.addEventListener('mousedown', onDown);
-        return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
-    }, [printMenuOpen]);
-    // اختفاء كل بنود القائمة (تصفير السلة) يغلقها، فلا تعود مفتوحة عند أول إضافة
-    React.useEffect(() => { if (printOptionsCount === 0 && printMenuOpen) setPrintMenuOpen(false); }, [printOptionsCount, printMenuOpen]);
     return (
         <div className="space-y-5 animate-fadeIn">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
@@ -1102,60 +1088,12 @@ export const UnitsScreen = ({ ctx }) => {
                 </div>
             ) : (
                 <div className={`space-y-4 ${nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
-            {/* ترشيح المناوبين: دورات قائمة وسلة الترشيح */}
-            {(nominationCycles.length > 0 || nominatePeriod) && (
-                <div className="space-y-2 no-print">
-                    {nominationCycles.map(c => (
-                        <div key={c.start + '|' + c.until} className="p-3 bg-amber-50 border-2 border-amber-400 rounded-xl text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                            <span>🎯 ترشيح المناوبين: {c.ids.length} مرشحاً للفترة من {c.start} إلى {c.until || '—'}</span>
-                            <span className="flex flex-wrap gap-2">
-                                {/* العودة إلى الترشيح بتاريخي الدورة نفسها بلا إدخالهما ثانية (دورة لم تبدأ بعد وذات نهاية) */}
-                                {!nominatePeriod && c.until && c.start >= todayStr && (
-                                    <Button variant="secondary" size="sm" onClick={() => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }}>➕ ترشيح آخرين لهذه الفترة</Button>
-                                )}
-                                {/* دورة لا يعرضها تنبيه «توزيع وقرارات» (أبعد من أسبوع): زر لفتح نافذة التوزيع مبكراً */}
-                                {!pendingNomCycles.some(p => p.start === c.start && p.until === c.until) && (
-                                    <Button variant="secondary" size="sm" onClick={() => setShiftAssignmentKey(c.start + '|' + c.until)}>🧩 توزيع الوجبات الآن</Button>
-                                )}
-                                <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'edit', start: c.start, until: c.until })}>✏️ تعديل التاريخين</Button>
-                                <Button variant="ghost" size="sm" onClick={() => cancelNominationCycle(c.start, c.until)}>🗑️ إلغاء الجميع</Button>
-                            </span>
-                        </div>
-                    ))}
-                    {nominatePeriod && (
-                        // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
-                        <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
-                            <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                                <span className="flex flex-col gap-0.5">
-                                    <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
-                                    <span className="text-[11px] font-bold text-amber-800">تنقّل بين الوحدات واختر منها، ثم احفظ مرة واحدة أو بعد كل وحدة</span>
-                                    {/* «✓ مختار» اختيار في السلة فقط؛ لم يُعرف أن الحفظ من هنا فبقي مرشح بلا ترشيح (أسامة 2026-12-16) */}
-                                    {/* منطقة حية مركّبة طوال وضع الترشيح فيُنطق التحذير عند أول اختيار (Antigravity على 8e86086) */}
-                                    <span role="status" className="text-[11px] font-black text-[color:var(--danger)] empty:hidden">{nominateBasket.length > 0 ? `⚠️ المختارون (${nominateBasket.length}) لم يُحفظوا بعد: اضغط «✓ مراجعة وحفظ» ثم «🎯 ترشيح»` : ''}</span>
-                                    {periodSavedCount > 0 && (
-                                        <span className="text-[11px] font-bold text-emerald-700">✓ محفوظ في هذه الفترة: {periodSavedCount}{nominateBasket.length === 0 ? ' — الفترة باقية لبقية الوحدات' : ''}</span>
-                                    )}
-                                </span>
-                                <span className="flex gap-2">
-                                    <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
-                                        className={nominateBasket.length > 0 ? 'whitespace-nowrap ring-2 ring-[color:var(--danger)]' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
-                                    <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
-                                        if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
-                                        setNominateBasket([]); setNominatePeriod(null);
-                                    }}>{nominateBasket.length === 0 ? 'خروج من وضع الترشيح' : '✕ إلغاء الترشيح'}</Button>
-                                </span>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
-            {/* سلة العمل الإضافي (بطاقة محايدة): إعدادات الاختيار من الوحدات — شهر العمل الإضافي (شهري) وفترة ترشيح المناوبين (3 أو 6 أشهر) */}
-                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 mb-6 flex flex-wrap gap-4 items-center justify-between no-print animate-fadeIn">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-3xl flex-shrink-0">🛒</div>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-6 no-print">
+                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h4 className="font-bold text-sm text-[color:var(--ink)]">سلة العمل الإضافي الموحدة {org.terms.forThe}</h4>
-                            <p className="text-xs text-[color:var(--ink-2)] mt-0.5">
+                            <h4 className="font-bold text-sm text-[color:var(--ink)]">⏱️ كشف العمل الإضافي {org.terms.forThe}</h4>
+                            <p className="text-xs text-[color:var(--ink-2)]">
                                 {overtimeIds.length > 0
                                     ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
                                     : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`}
@@ -1164,7 +1102,7 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه">
-                            <span>📅 العمل الإضافي:</span>
+                            <span>📅 الشهر:</span>
                             <MonthPicker
                                 value={overtimeMonthKey}
                                 onChange={setOvertimeListMonth}
@@ -1173,59 +1111,115 @@ export const UnitsScreen = ({ ctx }) => {
                                 className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
                             />
                         </div>
-                        {nominatePeriod ? (
-                            <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}
-                                title="تغيير فترة ترشيح المناوبين">
-                                <span>🎯 المناوبون:</span>
-                                <span className="bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-1.5 py-0.5 font-mono font-black">{nominatePeriod.start} ← {nominatePeriod.until}</span>
-                                <span>✏️</span>
+                        {overtimeIds.length > 0 ? (
+                            <Button variant="primary" size="sm" onClick={() => openOvertimePreview()}>
+                                🖨️ معاينة كشف {overtimeMonthLabel} ({overtimeIds.length})
                             </Button>
-                        ) : (
-                            <Button variant="secondary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 ترشيح المناوبين</Button>
-                        )}
-                        {printOptionsCount > 0 && (
-                            <div className="relative" ref={printMenuRef}>
-                                <Button variant="secondary" size="sm" onClick={() => setPrintMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}>
-                                    🖨️ معاينة وطباعة الكشوف
-                                </Button>
-                                {printMenuOpen && (
-                                    <div role="menu" className="absolute top-full right-0 mt-1 z-50 min-w-[16rem] bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-right">
-                                        {overtimeIds.length > 0 && (
-                                            <button type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openOvertimePreview(); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">⏱️ كشف العمل الإضافي ({overtimeIds.length})</button>
-                                        )}
-                                        {nominateBasket.length > 0 && (
-                                            <button type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">🎯 المرشحون المختارون الآن ({nominateBasket.length})</button>
-                                        )}
-                                        {nominationCycles.map(c => (
-                                            <button key={c.start + '|' + c.until} type="button" role="menuitem" onClick={() => { setPrintMenuOpen(false); openNomineesPreview(c.ids, `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`); }}
-                                                className="w-full text-right px-3 py-2 text-xs font-bold text-[color:var(--ink)] hover:bg-[var(--surface-muted)] transition cursor-pointer">🎯 مرشحو الفترة {c.start} ← {c.until || '—'} ({c.ids.length})</button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                        {overtimeIds.length === 0 && prevOvertimeEligible.length > 0 && (
-                            <Button variant="secondary" size="sm" onClick={copyPrevOvertime} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
+                        ) : prevOvertimeEligible.length > 0 && (
+                            <Button variant="primary" size="sm" onClick={copyPrevOvertime} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
                                 📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeEligible.length})
                             </Button>
                         )}
-                        {overtimeIds.length > 0 && (<>
-                        <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() => {
-                                if (confirm(`❓ هل أنت متأكد من إفراغ كشف العمل الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
-                                    setOvertimeIds([]);
+                        {overtimeIds.length > 0 && (
+                            <MoreMenu items={[{
+                                key: 'clear',
+                                label: `🗑️ إفراغ كشف ${overtimeMonthLabel}`,
+                                danger: true,
+                                onClick: () => {
+                                    if (confirm(`❓ هل أنت متأكد من إفراغ كشف العمل الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
+                                        setOvertimeIds([]);
+                                    }
                                 }
-                            }}
-                        >
-                            🗑️ تصفير السلة
-                        </Button>
-                        </>)}
+                            }]} />
+                        )}
                     </div>
                 </div>
+                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 className="font-bold text-sm text-[color:var(--ink)]">🎯 ترشيح المناوبين</h4>
+                            <p className="text-xs text-[color:var(--ink-2)]">
+                                {nominationCycles.length > 0
+                                    ? `${nominationCycles.length} فترة محفوظة`
+                                    : nominatePeriod
+                                        ? 'اختر الأشخاص من الوحدات ثم اضغط «✓ مراجعة وحفظ» في الشريط السفلي.'
+                                        : 'رشّح مناوبين لفترة (3 أو 6 أشهر) ثم اختر الأشخاص من الوحدات.'}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {nominatePeriod ? (
+                            <>
+                                <span className="bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-2 py-1 text-xs font-mono font-black">{nominatePeriod.start} ← {nominatePeriod.until}</span>
+                                <Button variant="secondary" size="sm" title="تغيير فترة ترشيح المناوبين"
+                                    onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}>✏️ تغيير الفترة</Button>
+                            </>
+                        ) : (
+                            <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 بدء ترشيح جديد</Button>
+                        )}
+                    </div>
+                    {nominationCycles.map(c => (
+                        <div key={c.start + '|' + c.until} className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <span>{c.ids.length} مرشحاً · {c.start} ← {c.until || '—'}</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button variant="secondary" size="sm" onClick={() => openNomineesPreview(c.ids, `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`)}>🖨️ كشف المرشحين</Button>
+                                <MoreMenu items={[
+                                    !nominatePeriod && c.until && c.start >= todayStr && {
+                                        key: 'add',
+                                        label: '➕ ترشيح آخرين لهذه الفترة',
+                                        onClick: () => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }
+                                    },
+                                    !pendingNomCycles.some(p => p.start === c.start && p.until === c.until) && {
+                                        key: 'assign',
+                                        label: '🧩 توزيع الوجبات الآن',
+                                        onClick: () => setShiftAssignmentKey(c.start + '|' + c.until)
+                                    },
+                                    {
+                                        key: 'edit',
+                                        label: '✏️ تعديل التاريخين',
+                                        onClick: () => setNominateModal({ mode: 'edit', start: c.start, until: c.until })
+                                    },
+                                    {
+                                        key: 'cancel',
+                                        label: '🗑️ إلغاء ترشيح الفترة',
+                                        danger: true,
+                                        onClick: () => cancelNominationCycle(c.start, c.until)
+                                    }
+                                ]} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            {nominatePeriod && (
+                // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
+                <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
+                    <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex flex-col gap-0.5">
+                            <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
+                            <span className="text-[11px] font-bold text-amber-800">تنقّل بين الوحدات واختر منها، ثم احفظ مرة واحدة أو بعد كل وحدة</span>
+                            {/* «✓ مختار» اختيار في السلة فقط؛ لم يُعرف أن الحفظ من هنا فبقي مرشح بلا ترشيح (أسامة 2026-12-16) */}
+                            {/* منطقة حية مركّبة طوال وضع الترشيح فيُنطق التحذير عند أول اختيار (Antigravity على 8e86086) */}
+                            <span role="status" className="text-[11px] font-black text-[color:var(--danger)] empty:hidden">{nominateBasket.length > 0 ? `⚠️ المختارون (${nominateBasket.length}) لم يُحفظوا بعد: اضغط «✓ مراجعة وحفظ» ثم «🎯 ترشيح»` : ''}</span>
+                            {periodSavedCount > 0 && (
+                                <span className="text-[11px] font-bold text-emerald-700">✓ محفوظ في هذه الفترة: {periodSavedCount}{nominateBasket.length === 0 ? ' — الفترة باقية لبقية الوحدات' : ''}</span>
+                            )}
+                        </span>
+                        <span className="flex gap-2">
+                            <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'new' })} disabled={nominateBasket.length === 0}
+                                className={nominateBasket.length > 0 ? 'whitespace-nowrap ring-2 ring-[color:var(--danger)]' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
+                            {nominateBasket.length > 0 && (
+                                <Button variant="ghost" size="sm" className="whitespace-nowrap"
+                                    onClick={() => openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`)}>🖨️ معاينة</Button>
+                            )}
+                            <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
+                                if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
+                                setNominateBasket([]); setNominatePeriod(null);
+                            }}>{nominateBasket.length === 0 ? 'خروج من وضع الترشيح' : '✕ إلغاء الترشيح'}</Button>
+                        </span>
+                    </div>
+                </div>
+            )}
             {searchActive ? (
                 // نتائج البحث من كل الوحدات، بترتيب الوحدات ثم الهرمية كما في ملاك كل وحدة
                 (() => {

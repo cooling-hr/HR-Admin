@@ -53,7 +53,7 @@ export const ArabicGuessHint = ({ guess, onApply }) => (
     </>
 );
 // نافذة مفتوحة = أي طبقة fixed inset-0 (كل نوافذ المشروع تُرسم هكذا، ولا role="dialog" فيها)، بما فيها غطاء قائمة الحساب (z-40)،
-// أو قائمة role="menu" مفتوحة (قائمة الطباعة تُرسم عند فتحها فقط)
+// أو قائمة role="menu" مفتوحة (تُرسم قائمة الإجراءات عند فتحها فقط)
 const isModalOpen = () => !!document.querySelector('.fixed.inset-0, [role="menu"]');
 const isFinePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
 const mainSearchInput = () => document.querySelector('input[data-main-search]');
