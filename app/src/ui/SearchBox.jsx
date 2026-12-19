@@ -52,9 +52,9 @@ export const ArabicGuessHint = ({ guess, onApply }) => (
         <span className="sr-only" aria-live="polite">{guess ? 'لوحة المفاتيح على الإنجليزية، اضغط Enter للتحويل إلى العربية' : ''}</span>
     </>
 );
-// نافذة مفتوحة = أي طبقة fixed inset-0 (كل نوافذ المشروع تُرسم هكذا، ولا role="dialog" فيها)، بما فيها غطاء قائمة الحساب (z-40)،
-// أو قائمة role="menu" مفتوحة (تُرسم قائمة الإجراءات عند فتحها فقط)
-const isModalOpen = () => !!document.querySelector('.fixed.inset-0, [role="menu"]');
+// نافذة مفتوحة = أي طبقة fixed inset-0 (كل نوافذ المشروع تُرسم هكذا)، بما فيها غطاء قائمة الحساب (z-40)،
+// أو قائمة role="menu" مفتوحة (تُرسم قائمة الإجراءات عند فتحها فقط)، أو منتقٍ role="dialog" (الشهر والتاريخ)
+const isModalOpen = () => !!document.querySelector('.fixed.inset-0, [role="menu"], [role="dialog"]');
 const isFinePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
 const mainSearchInput = () => document.querySelector('input[data-main-search]');
 // يعيد المؤشر إلى صندوق البحث الرئيسي ويحدّد نصه كله فتستبدله الكتابة التالية (طلب أسامة 2026-12-12).
@@ -78,6 +78,46 @@ export const refocusAfterModalClose = () => {
     armedAfterModal = false;
     refocusMainSearch();
 };
+// المؤشر يبقى في صندوق البحث في كل التبويبات (أسامة 2026-12-19: «يختفي بمجرد النقر على أي عنصر خارج الصندوق»).
+// بعد كل نقرة بالفأرة في أي مكان يعود إلى صندوق البحث الظاهر والنص محدّد، فالكتابة التالية بحث جديد؛ وكذلك بعد
+// اختيار من قائمة منسدلة بالفأرة. لا يعود إن انتقل التركيز إلى حقل كتابة أو قائمة، أو فُتحت نافذة أو قائمة أو منتقٍ
+// (يعود بالنقرة التي تغلقها)، أو كان المستخدم يحدّد نصاً لينسخه. لا يعمل باللمس ولا بلوحة المفاتيح (نقرة Enter على
+// زر تحمل detail = 0)، فمن يتنقل بـTab لا يُسحب تركيزه. مستمع واحد للوثيقة يُسجَّل عند تحميل الوحدة.
+const NON_TEXT_INPUTS = ['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image'];
+const isTextEntry = (el) => {
+    if (!el || el === document.body) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return tag === 'INPUT' && !NON_TEXT_INPUTS.includes(String(el.type || '').toLowerCase());
+};
+const stickySearchInput = () => Array.from(document.querySelectorAll('input[data-sticky-search]'))
+    .find(el => !el.disabled && el.getClientRects().length > 0) || null;
+const keepSearchFocused = (fromEl) => {
+    if (!isFinePointer() || isModalOpen()) return;
+    const el = stickySearchInput();
+    if (!el) return;
+    const active = document.activeElement;
+    if (active === el || (active !== fromEl && isTextEntry(active))) return;
+    const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    if (sel && !sel.isCollapsed && String(sel).trim()) return;
+    el.focus({ preventScroll: true });
+    if (el.value) el.select();
+};
+if (typeof document !== 'undefined') {
+    let lastPointerType = '';
+    document.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
+    document.addEventListener('click', (e) => {
+        if (e.detail === 0 || lastPointerType !== 'mouse') return;
+        setTimeout(() => keepSearchFocused(null), 60);
+    });
+    document.addEventListener('change', (e) => {
+        const t = e.target;
+        if (!t || t.tagName !== 'SELECT' || lastPointerType !== 'mouse') return;
+        setTimeout(() => keepSearchFocused(t), 60);
+    });
+    document.addEventListener('keydown', () => { lastPointerType = ''; }, true);
+}
 // اختصار «/»: مستمع واحد على الوثيقة، يسجّله الصندوق الذي يحمل primary فقط
 const useSlashShortcut = (enabled) => {
     useEffect(() => {
@@ -100,7 +140,8 @@ const useSlashShortcut = (enabled) => {
         return () => document.removeEventListener('keydown', onKey);
     }, [enabled]);
 };
-export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
+// block: بعرض حاويته كلها (صندوق «البحث والاستعلام» في لوحة التحكم)، وإلا موضع الشريط العلوي الثابت.
+export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block = false, placeholder = 'بحث بالاسم أو الرقم الوظيفي...' }) => {
     const inputRef = useRef(null);
     const { guess, apply, handleKey } = useArabicGuess(value, onChange, inputRef);
     const [focused, setFocused] = useState(false);
@@ -134,18 +175,19 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false }) => {
     // المكان ثابت: أقصى اليسار في السطر الثاني بعرض واحد في كل التبويبات (ms-auto في RTL)؛ على الهاتف عرض كامل.
     // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
     return (
-        <div className={`relative w-full sm:w-auto sm:flex-1 sm:min-w-[13rem] sm:max-w-xs xl:w-80 xl:flex-none xl:max-w-none ms-auto flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
+        <div className={`relative ${block ? 'w-full' : 'w-full sm:w-auto sm:flex-1 sm:min-w-[13rem] sm:max-w-xs xl:w-80 xl:flex-none xl:max-w-none ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
             <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-indigo-700' : 'text-slate-400'}`}>🔍</span>
             <input
                 ref={inputRef}
                 data-main-search=""
+                data-sticky-search=""
                 aria-keyshortcuts={primary ? '/' : undefined}
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
-                placeholder="بحث بالاسم أو الرقم الوظيفي..."
+                placeholder={placeholder}
                 aria-label={ariaLabel}
                 onKeyDown={(e) => {
                     if (handleKey(e)) return;
