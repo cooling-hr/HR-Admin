@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { DateField } from '../../ui/DatePicker';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { OPEN_ENDED_PERIOD_TYPES, quickPeriodEnd, statusButtonLabel } from '../../domain/periods';
 
@@ -38,10 +39,9 @@ export const QuickPeriodModal = ({ ctx }) => {
 
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">📅 من تاريخ:</label>
-                        <input
-                            type="date"
+                        <DateField
                             value={quickPeriod.from}
-                            onChange={(e) => setQuickPeriod({ ...quickPeriod, from: e.target.value })}
+                            onChange={(v) => setQuickPeriod({ ...quickPeriod, from: v })}
                             className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600"
                         />
                     </div>
@@ -91,11 +91,10 @@ export const QuickPeriodModal = ({ ctx }) => {
                             ) : (
                                 <div className="space-y-1">
                                     <label className="block text-xs font-black text-[color:var(--ink)]">📅 إلى تاريخ:</label>
-                                    <input
-                                        type="date"
+                                    <DateField
                                         value={quickPeriod.to}
                                         min={quickPeriod.from}
-                                        onChange={(e) => setQuickPeriod({ ...quickPeriod, to: e.target.value })}
+                                        onChange={(v) => setQuickPeriod({ ...quickPeriod, to: v })}
                                         className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600"
                                     />
                                 </div>

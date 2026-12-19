@@ -1,12 +1,13 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { DateField } from '../../ui/DatePicker';
 import { CONTRACT_TITLES, isContractEmployee } from '../../domain/employees';
 import { localDateStr } from '../../core/dates';
 
 // نافذة إضافة/تعديل بيانات الموظف. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const EditEmployeeModal = ({ ctx }) => {
-    const { buildDatePicker, canEdit, cancelEdit, capturePhoto, editingEmployee, editWork, editWorkFrom, org, saveEmployeeEdit, setEditWorkFrom, showCamera, staff, startCamera, stopCamera, updateEditField, updateEditWork, videoRef } = ctx;
+    const { canEdit, cancelEdit, capturePhoto, editingEmployee, editWork, editWorkFrom, org, saveEmployeeEdit, setEditWorkFrom, showCamera, staff, startCamera, stopCamera, updateEditField, updateEditWork, videoRef } = ctx;
     return (
                 <div className="preview-overlay">
                     <div className="preview-container" style={{maxWidth: '800px'}}>
@@ -139,11 +140,9 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         </div>
                                         <div>
                                             <label className="block text-sm font-bold text-gray-700 mb-2">نهاية المناوبة (اختياري)</label>
-                                            <input id="edit-workUntil"
-                                                ref={el => { if (el) buildDatePicker('edit-workUntil'); }}
-                                                type="text"
+                                            <DateField id="edit-workUntil" clearable
                                                 value={editWork.until}
-                                                onChange={(e) => updateEditWork({ until: e.target.value })}
+                                                onChange={(v) => updateEditWork({ until: v })}
                                                 className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
                                         </div>
                                     </>
@@ -152,11 +151,9 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 {!editWork.isNew && editWork.changed && (
                                     <div className="md:col-span-2 bg-amber-50 border-2 border-orange-200 rounded-lg p-3">
                                         <label className="block text-sm font-bold text-gray-700 mb-2">اعتباراً من (يسري التغيير من هذا اليوم، وما قبله يبقى كما كان)</label>
-                                        <input id="edit-workFrom"
-                                            ref={el => { if (el) buildDatePicker('edit-workFrom'); }}
-                                            type="text"
+                                        <DateField id="edit-workFrom" clearable
                                             value={editWorkFrom}
-                                            onChange={(e) => setEditWorkFrom(e.target.value)}
+                                            onChange={(v) => setEditWorkFrom(v)}
                                             className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none bg-white" />
                                     </div>
                                 )}
@@ -186,23 +183,19 @@ export const EditEmployeeModal = ({ ctx }) => {
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">التولد</label>
-                                    <input id="edit-birthDate"
-                                        ref={el => { if (el) buildDatePicker('edit-birthDate'); }}
-                                        type="text"
+                                    <DateField id="edit-birthDate" clearable
                                         placeholder="السنة-الشهر-اليوم (مثال: 1985-05-12)"
                                         value={editingEmployee.birthDate || ''}
-                                        onChange={(e) => updateEditField('birthDate', e.target.value)}
+                                        onChange={(v) => updateEditField('birthDate', v)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
                                 </div>
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">تاريخ التعيين</label>
-                                    <input id="edit-hireDate"
-                                        ref={el => { if (el) buildDatePicker('edit-hireDate'); }}
-                                        type="text"
+                                    <DateField id="edit-hireDate" clearable
                                         placeholder="السنة-الشهر-اليوم (مثال: 2010-09-15)"
                                         value={editingEmployee.hireDate || ''}
-                                        onChange={(e) => updateEditField('hireDate', e.target.value)}
+                                        onChange={(v) => updateEditField('hireDate', v)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
                                 </div>
 

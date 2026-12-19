@@ -5,6 +5,7 @@ import { MoreMenu } from '../../ui/MoreMenu';
 import { fixedHolidayName } from '../../domain/holidays';
 import { Segmented } from '../../ui/Segmented';
 import { MonthPicker } from '../../ui/MonthPicker';
+import { DateField } from '../../ui/DatePicker';
 import { TimeFormView } from './TimeFormView';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
@@ -487,8 +488,8 @@ export const UnitsScreen = ({ ctx }) => {
                                         ◀️ السابق
                                     </Button>
                                     <span className="text-[color:var(--ink)] font-black text-sm md:text-base whitespace-nowrap px-1">{getArabicDayName(dailyReportDate)}</span>
-                                    <input type="date" value={dailyReportDate} onChange={(e) => setDailyReportDate(e.target.value)}
-                                        className="h-8 sm:h-9 md:h-10 bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-lg px-1.5 sm:px-2 text-xs font-black font-mono cursor-pointer outline-none" />
+                                    <DateField value={dailyReportDate} onChange={setDailyReportDate}
+                                        className="w-[9.5rem] h-8 sm:h-9 md:h-10 bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-lg px-1.5 sm:px-2 text-xs font-black font-mono cursor-pointer outline-none" />
                                     <Button variant="secondary" size="sm" onClick={() => changeReportDateByDays(1)} title="اليوم التالي"
                                         className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                         التالي ▶️
@@ -822,10 +823,9 @@ export const UnitsScreen = ({ ctx }) => {
                                     <label className="block text-xs font-black text-slate-700">📅 من تاريخ:</label>
                                     <div className="relative bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 flex items-center gap-2">
                                         <span className="text-slate-400 text-base">🗓️</span>
-                                        <input 
-                                            type="date"
+                                        <DateField clearable
                                             value={periodStartDate}
-                                            onChange={(e) => setPeriodStartDate(e.target.value)}
+                                            onChange={setPeriodStartDate}
                                             className="w-full outline-none font-black text-slate-800 text-sm bg-transparent cursor-pointer font-mono"
                                         />
                                     </div>
@@ -836,10 +836,9 @@ export const UnitsScreen = ({ ctx }) => {
                                     <label className="block text-xs font-black text-slate-700">📅 إلى تاريخ:</label>
                                     <div className="relative bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 flex items-center gap-2">
                                         <span className="text-slate-400 text-base">🏁</span>
-                                        <input 
-                                            type="date"
+                                        <DateField clearable
                                             value={periodEndDate}
-                                            onChange={(e) => setPeriodEndDate(e.target.value)}
+                                            onChange={setPeriodEndDate}
                                             className="w-full outline-none font-black text-slate-800 text-sm bg-transparent cursor-pointer font-mono"
                                         />
                                     </div>

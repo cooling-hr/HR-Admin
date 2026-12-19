@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { DateField } from '../../ui/DatePicker';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { HolidayAlerts } from './HolidayAlerts';
 import { fixedHolidayName } from '../../domain/holidays';
@@ -69,19 +70,17 @@ export const HolidaysModal = ({ ctx }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div className="space-y-1">
                                 <label className="text-xs font-bold text-[color:var(--ink-2)]">من تاريخ (تاريخ البداية):</label>
-                                <input
-                                    type="date"
+                                <DateField clearable
                                     value={holidayRangeStart}
-                                    onChange={e => setHolidayRangeStart(e.target.value)}
+                                    onChange={setHolidayRangeStart}
                                     className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl font-bold text-sm text-slate-800 focus:border-amber-500 focus:outline-none"
                                 />
                             </div>
                             <div className="space-y-1">
                                 <label className="text-xs font-bold text-[color:var(--ink-2)]">إلى تاريخ (تاريخ النهاية):</label>
-                                <input
-                                    type="date"
+                                <DateField clearable
                                     value={holidayRangeEnd}
-                                    onChange={e => setHolidayRangeEnd(e.target.value)}
+                                    onChange={setHolidayRangeEnd}
                                     className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl font-bold text-sm text-slate-800 focus:border-amber-500 focus:outline-none"
                                 />
                             </div>

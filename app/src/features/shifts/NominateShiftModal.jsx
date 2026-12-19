@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../../ui/Button';
+import { DateField } from '../../ui/DatePicker';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { localDateStr, addMonthsClamped } from '../../core/dates';
 import { isTripleShiftSite } from '../../domain/dutyMeals';
@@ -82,7 +83,7 @@ export const NominateShiftModal = ({ ctx }) => {
                     {!isNew && <>
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">📅 بداية المناوبة:</label>
-                        <input type="date" value={start} onChange={(e) => setStart(e.target.value)}
+                        <DateField value={start} onChange={setStart}
                             className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
                     </div>
                     <div className="space-y-1">
@@ -93,7 +94,7 @@ export const NominateShiftModal = ({ ctx }) => {
                             {choiceBtn('manual', 'تاريخ نهاية يدوي')}
                         </div>
                         {duration === 'manual' && (
-                            <input type="date" value={manualEnd} min={start} onChange={(e) => setManualEnd(e.target.value)}
+                            <DateField value={manualEnd} min={start} onChange={setManualEnd}
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
                         )}
                     </div>

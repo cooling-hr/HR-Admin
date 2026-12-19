@@ -6,6 +6,7 @@ import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, 
 import { getSafetyStatus } from '../../domain/safety';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
+import { DateField } from '../../ui/DatePicker';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/PageHeader';
 import { Segmented } from '../../ui/Segmented';
@@ -16,7 +17,7 @@ import { WaterAdjustPanel, WaterRowAdjust } from './WaterAdjustPanel';
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, buildDatePicker, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff, staffRaw, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
     return (
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
@@ -417,13 +418,11 @@ export const StaffListScreen = ({ ctx }) => {
                         <div className="flex items-center gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 bg-[var(--surface)] border border-[color:var(--border-strong)] focus-within:border-[color:var(--action)] rounded-lg px-2 py-1.5">
                                 <label htmlFor="bulk-safety-date" className="text-sm text-[color:var(--ink-2)]">التاريخ:</label>
-                                <input 
-                                    id="bulk-safety-date"
-                                    type="text" 
+                                <DateField 
+                                    id="bulk-safety-date" clearable
                                     placeholder="YYYY-MM-DD"
                                     value={bulkSafetyDate}
-                                    onChange={(e) => setBulkSafetyDate(e.target.value)}
-                                    ref={el => { if (el) buildDatePicker('bulk-safety-date'); }}
+                                    onChange={setBulkSafetyDate}
                                     className="w-32 outline-none font-bold text-[color:var(--ink)] text-sm bg-transparent"
                                 />
                                 <Button variant="ghost" size="sm" onClick={() => setBulkSafetyDate(localDateStr())}>

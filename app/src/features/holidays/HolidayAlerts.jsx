@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../../ui/Button';
+import { DateField } from '../../ui/DatePicker';
 import { weekdayName, addDays } from '../../domain/holidays';
 
 // تاريخ رقمي معزول الاتجاه داخل نص عربي (Antigravity 2026-12-16)
@@ -28,10 +29,9 @@ const HijriCard = ({ item, confirmHijriHolidayStart }) => {
                 </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-                <input
-                    type="date"
+                <DateField
                     value={start}
-                    onChange={e => setStart(e.target.value)}
+                    onChange={setStart}
                     aria-label={`تاريخ بداية ${item.name}`}
                     className="px-3 py-1.5 border-2 border-[color:var(--border-strong)] bg-[var(--surface)] rounded-xl font-bold text-sm text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--action)]"
                 />
