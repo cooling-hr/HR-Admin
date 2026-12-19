@@ -235,6 +235,7 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                 <input
                     ref={inputRef}
                     id={id}
+                    data-picker-input=""
                     type="text"
                     dir="ltr"
                     inputMode="numeric"

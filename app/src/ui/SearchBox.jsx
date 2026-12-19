@@ -93,12 +93,15 @@ const isTextEntry = (el) => {
 };
 const stickySearchInput = () => Array.from(document.querySelectorAll('input[data-sticky-search]'))
     .find(el => !el.disabled && el.getClientRects().length > 0) || null;
-const keepSearchFocused = (fromEl) => {
+// fromEl: القائمة المنسدلة التي اختير منها. fromPicker: النقرة اختارت من منتقي تاريخ، فحقله (data-picker-input) الذي
+// أعاد إليه المنتقي التركيز لا يمنع العودة إلى البحث، كما يعود بعد اختيار شهر من MonthPicker.
+const keepSearchFocused = (fromEl, fromPicker = false) => {
     if (!isFinePointer() || isModalOpen()) return;
     const el = stickySearchInput();
     if (!el) return;
     const active = document.activeElement;
-    if (active === el || (active !== fromEl && isTextEntry(active))) return;
+    const pickerField = fromPicker && !!active && active.hasAttribute('data-picker-input');
+    if (active === el || (active !== fromEl && !pickerField && isTextEntry(active))) return;
     const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
     if (sel && !sel.isCollapsed && String(sel).trim()) return;
     el.focus({ preventScroll: true });
@@ -107,14 +110,17 @@ const keepSearchFocused = (fromEl) => {
 if (typeof document !== 'undefined') {
     let lastPointerType = '';
     document.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
+    // نوع المؤشر يُفحص ثانية عند التنفيذ: Tab أو لمسة خلال المهلة تلغي العودة (Codex على 53b1b39)
     document.addEventListener('click', (e) => {
         if (e.detail === 0 || lastPointerType !== 'mouse') return;
-        setTimeout(() => keepSearchFocused(null), 60);
+        // المسار يُحسب لحظة الإرسال فيبقى فيه المنتقي ولو أُزيل من الصفحة باختيار اليوم
+        const fromPicker = e.composedPath().some(n => n && n.getAttribute && n.getAttribute('role') === 'dialog');
+        setTimeout(() => { if (lastPointerType === 'mouse') keepSearchFocused(null, fromPicker); }, 60);
     });
     document.addEventListener('change', (e) => {
         const t = e.target;
         if (!t || t.tagName !== 'SELECT' || lastPointerType !== 'mouse') return;
-        setTimeout(() => keepSearchFocused(t), 60);
+        setTimeout(() => { if (lastPointerType === 'mouse') keepSearchFocused(t); }, 60);
     });
     document.addEventListener('keydown', () => { lastPointerType = ''; }, true);
 }
