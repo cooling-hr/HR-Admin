@@ -3,4 +3,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./src/**/*.{js,jsx}', './hr-*.html'],
+  // نمط dark: للكود الجديد (2026-12-19): لون الليل يُكتب بجانب صنفه، فلا يُنسى كما تُنسى القائمة اليدوية
+  // في القالب. وداخل @media screen كالقائمة نفسها، فالطباعة تبقى بيضاء دائماً. والمفتاح نفسه:
+  // data-theme="dark" على <html>. لا يغيّر شيئاً قائماً (لا صنف dark: في الكود قبله).
+  darkMode: ['variant', '@media screen { &:where([data-theme="dark"], [data-theme="dark"] *) }'],
 };

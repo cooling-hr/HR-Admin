@@ -22,6 +22,8 @@ import { CAREGIVER_STATUS_OPTION, EARLY_LEAVE_KINDS, NURSERY_STATUS_OPTION } fro
 import { unitJustification, unitNames } from '../../domain/org';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 import { refocusMainSearch } from '../../ui/SearchBox';
+// ليست مكرّرة مع الآلية العامة في SearchBox: تسلّح العودة إلى البحث بعد نافذة يفتحها تغيير الموقف (التوقيت)،
+// فيعود المؤشر حين تُغلق ولو بلوحة المفاتيح؛ والعامة تعود بعد نقرة فأرة فقط. لا تُحذف (2026-12-19).
 
 // علَم على مستوى الوحدة: آخر تفاعل مع قائمة الموقف كان بالمؤشر (لا بالأسهم، فهي تطلق onChange مع كل ضغطة)
 let selectPointerUsed = false;
