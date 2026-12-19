@@ -91,8 +91,13 @@ const isTextEntry = (el) => {
     if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
     return tag === 'INPUT' && !NON_TEXT_INPUTS.includes(String(el.type || '').toLowerCase());
 };
+// ظاهر على الشاشة فعلاً: صندوق لوحة التحكم ليس في الشريط الملتصق، فبعد التمرير إلى أسفل لا يُنقل إليه مؤشر لا يُرى (Antigravity)
 const stickySearchInput = () => Array.from(document.querySelectorAll('input[data-sticky-search]'))
-    .find(el => !el.disabled && el.getClientRects().length > 0) || null;
+    .find(el => {
+        if (el.disabled || el.getClientRects().length === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < window.innerHeight;
+    }) || null;
 // fromEl: القائمة المنسدلة التي اختير منها. fromPicker: النقرة اختارت من منتقي تاريخ، فحقله (data-picker-input) الذي
 // أعاد إليه المنتقي التركيز لا يمنع العودة إلى البحث، كما يعود بعد اختيار شهر من MonthPicker.
 const keepSearchFocused = (fromEl, fromPicker = false) => {

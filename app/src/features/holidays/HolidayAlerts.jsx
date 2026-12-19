@@ -32,7 +32,7 @@ const HijriCard = ({ item, confirmHijriHolidayStart }) => {
                 <DateField
                     value={start}
                     onChange={setStart}
-                    aria-label={`تاريخ بداية ${item.name}`}
+                    ariaLabel={`تاريخ بداية ${item.name}`}
                     className="px-3 py-1.5 border-2 border-[color:var(--border-strong)] bg-[var(--surface)] rounded-xl font-bold text-sm text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--action)]"
                 />
                 <Button variant="primary" size="sm" disabled={!start} onClick={() => confirmHijriHolidayStart(start, item.days)}>

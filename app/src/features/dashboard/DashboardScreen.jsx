@@ -57,6 +57,8 @@ export const DashboardScreen = ({ ctx }) => {
                             <div className="animate-fadeIn font-black">
                                 <div className="text-6xl tracking-tight flex items-center gap-3 flex-wrap">
                                     <span>{unifiedResults !== null ? unifiedResults.length : staff.length}</span>
+                                    {/* البحث يجري أثناء الكتابة بلا زر، فيُعلَن العدد لقارئ الشاشة (Antigravity على 53b1b39) */}
+                                    <span className="sr-only" aria-live="polite">{unifiedResults !== null ? `${unifiedResults.length} موظفاً مطابقاً` : ''}</span>
                                     {unifiedResults !== null && staff.length > 0 && (
                                         <span className="text-sm bg-white/20 text-white px-3 py-1 rounded-full border border-white/30 backdrop-blur-sm font-extrabold animate-pulse">
                                             📈 {Math.round((unifiedResults.length / staff.length) * 100)}% من الملاك
@@ -291,7 +293,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     </button>
 
                                     {showUnitDropdown && (
-                                        <div className="absolute z-50 mt-1 w-64 left-0 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl p-2.5 text-xs animate-fadeInUp max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin">
+                                        <div role="dialog" aria-label="اختيار الوحدات" className="absolute z-50 mt-1 w-64 left-0 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl p-2.5 text-xs animate-fadeInUp max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin">
                                             <div className="flex justify-between items-center pb-2 border-b border-slate-100 mb-1">
                                                 <span className="text-[11px] font-bold text-slate-600">اختر الوحدات المطلوبة:</span>
                                                 {unifiedFilters.selectedUnits && unifiedFilters.selectedUnits.length > 0 && (

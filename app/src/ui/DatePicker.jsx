@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ARABIC_MONTH_NAMES as MONTHS, localDateStr } from '../core/dates';
 import { PickerFooter, PickerPopover, arrowCls, cellFocusCls, cellStateCls, usePickerShell } from './pickerShell';
 
@@ -66,6 +66,20 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
             ? (pop?.querySelector('[data-selected="1"]') || pop?.querySelector('[data-day]:not([disabled])') || pop?.querySelector('[data-month]') || pop?.querySelector('[data-year]'))
             : null),
     });
+
+    // تبديل الشبكة (أيام/أشهر/سنوات) يزيل الزر المركَّز، فينقل التركيز إلى الشبكة الجديدة وإلا ذهب إلى body
+    // فتعطّل Escape وTab (Codex على b87ddbd). لا يعمل عند الفتح نفسه: هناك التركيز الأولي للغلاف (ويبقى في الحقل عند النقر عليه).
+    const shownModeRef = useRef(null);
+    useEffect(() => {
+        if (!open) { shownModeRef.current = null; return; }
+        const prev = shownModeRef.current;
+        shownModeRef.current = mode;
+        if (prev === null || prev === mode) return;
+        setTimeout(() => {
+            const pop = popRef.current;
+            (pop?.querySelector('[data-selected="1"]:not([disabled])') || pop?.querySelector('[data-day]:not([disabled]), [data-month]:not([disabled]), [data-year]:not([disabled])'))?.focus();
+        }, 0);
+    }, [open, mode]);
 
     const pickDay = (s) => {
         setText(null);
@@ -229,6 +243,8 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
     );
 
     const full = /\bw-full\b/.test(className);
+    // نص يُكتب ولم يصر تاريخاً مقبولاً: حدّ أحمر وaria-invalid، فلا يمرّ الرجوع إلى القيمة السابقة عند blur بصمت (Codex)
+    const invalid = text !== null && text !== '' && !(parseDay(text) && inRange(text));
     return (
         <>
             <span ref={anchorRef} className={`relative ${full ? 'block w-full' : 'inline-block'}`}>
@@ -252,8 +268,9 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                     aria-haspopup="dialog"
                     aria-controls={open ? popId : undefined}
                     aria-expanded={open ? 'true' : 'false'}
-                    title={title}
-                    style={{ paddingLeft: '2rem' }}
+                    title={invalid ? 'تاريخ غير صالح بصيغة السنة-الشهر-اليوم، أو خارج المدى المسموح؛ يعود إلى القيمة السابقة عند الخروج' : title}
+                    aria-invalid={invalid ? 'true' : undefined}
+                    style={invalid ? { paddingLeft: '2rem', borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' } : { paddingLeft: '2rem' }}
                     className={className}
                 />
                 <button
