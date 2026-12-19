@@ -4,6 +4,7 @@ import { ISO_DAY } from '../core/dates.js';
 import { normalizeTimeFormCodeEdits, resolveCodeTable } from './timeForm.js';
 import { describeWorkHistory, workOn } from './workHistory.js';
 import { describeRestHistory, restHistoryKey } from './specialNeedsRest.js';
+import { describeWaterAdjusts, mergeWaterAdjusts } from './water.js';
 import { localDateStr } from '../core/dates.js';
 import type { WorkPoint } from './workHistory.js';
 import type { TimeFormCodeEdits } from './timeForm.js';
@@ -51,7 +52,9 @@ export const FIELD_NAMES_AR: Record<string, string> = {
     nurseryEarlyLeaveTo: 'إذن الخروج المبكر لأطفال الحضانة (حتى)',
     // حقلان منظَّمان (مصفوفة نقاط) يُعالَجان في analyzeMerge معالجة خاصة لا كنصّ
     workHistory: 'سجل طبيعة العمل',
-    specialNeedsRest: 'يوم استراحة ذوي الاحتياجات الخاصة الثابت'
+    specialNeedsRest: 'يوم استراحة ذوي الاحتياجات الخاصة الثابت',
+    // خريطة أشهر لا نصّ: تُدمج شهراً شهراً (domain/water.ts: mergeWaterAdjusts)
+    waterAdjust: 'تعديل قوائم الماء اليدوي'
 };
 
 // نصّ JSON ثابت لسجل طبيعة العمل: النقاط مرتّبة بـfrom والمفاتيح مرتّبة؛ فارغ إن لا سجل
@@ -389,6 +392,23 @@ export const analyzeMerge = (
                         newVal: describeRestHistory(inc.specialNeedsRest),
                         newValTyped: JSON.parse(incKey),
                         wasEmpty: extKey === '',
+                        cosmeticOnly: false
+                    });
+                    return;
+                }
+                // تعديل قوائم الماء اليدوي خريطة أشهر: أشهر الملف تُضاف إلى أشهرك ولا يُحذف منها شيء،
+                // والإضافة الخالصة مؤشَّرة مسبقاً، أما شهر عُدِّل لديك بإجراء أو سبب آخر فتعارض بلا تأشير
+                if (field === 'waterAdjust') {
+                    const { merged, changed, added, conflicts } = mergeWaterAdjusts(existing.waterAdjust, inc.waterAdjust);
+                    if (added === 0 && conflicts === 0) return;
+                    employeeChanges.push({
+                        field: field,
+                        fieldNameAr: FIELD_NAMES_AR[field],
+                        oldVal: describeWaterAdjusts(existing.waterAdjust) || 'فارغ',
+                        // الإضافة الخالصة تُعرض «يُضاف:» فتذكر أشهر الملف الجديدة وحدها؛ والتعارض يُعرض استبدالاً للخريطة كلها
+                        newVal: describeWaterAdjusts(conflicts === 0 ? changed : merged),
+                        newValTyped: merged,
+                        wasEmpty: conflicts === 0,
                         cosmeticOnly: false
                     });
                     return;

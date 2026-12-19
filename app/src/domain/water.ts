@@ -1,4 +1,5 @@
 import type { PeriodType } from './types.js';
+import { ARABIC_MONTH_NAMES } from '../core/dates.js';
 
 // 4 قناني/يوم من أيار حتى أيلول، وقنينتان من تشرين الأول حتى نيسان
 export const getWaterSeasonalRate = (monthStr: string): number => {
@@ -40,4 +41,54 @@ export const WATER_INCLUDE_REASONS: string[] = ['نُقل إلى الشعبة', 
 export const waterAdjustOf = (emp: { waterAdjust?: Record<string, WaterAdjust> } | null | undefined, monthStr: string): WaterAdjust | null => {
     const a = emp && emp.waterAdjust && typeof emp.waterAdjust === 'object' ? emp.waterAdjust[monthStr] : null;
     return a && (a.action === 'exclude' || a.action === 'include') ? a : null;
+};
+
+// ===== نقل التعديل اليدوي في دمج ملف JSON (2026-12-19) =====
+// كان الدمج (domain/merge.ts) لا يعرف هذا الحقل، فاستيراد ملف الأوفلاين في السحابية يُسقط تعديلات الماء بصمت.
+const WATER_MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// التعديلات الصالحة وحدها (شهر صحيح وaction معروف)، بمفاتيح مرتّبة؛ {} إن لا شيء
+export const validWaterAdjusts = (v: unknown): Record<string, WaterAdjust> => {
+    const out: Record<string, WaterAdjust> = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    const src = v as Record<string, unknown>;
+    Object.keys(src).sort().forEach(m => {
+        const a = src[m] as Partial<WaterAdjust> | null;
+        if (!WATER_MONTH_KEY.test(m) || !a || typeof a !== 'object') return;
+        if (a.action !== 'exclude' && a.action !== 'include') return;
+        out[m] = {
+            action: a.action,
+            reason: typeof a.reason === 'string' ? a.reason : '',
+            ...(typeof a.at === 'string' ? { at: a.at } : {}),
+            ...(typeof a.by === 'string' ? { by: a.by } : {}),
+        };
+    });
+    return out;
+};
+
+// أشهر الملف تُضاف إلى أشهرك؛ وشهر عُدِّل في الجهتين بإجراء أو سبب مختلف يأخذ تعديل الملف ويُعدّ تعارضاً
+// (يُعرض في نافذة الدمج بلا تأشير، فلا يُبدَّل تعديلك إلا باختيارك). الوقت والمستخدم لا يجعلان التعديل مختلفاً.
+export const mergeWaterAdjusts = (local: unknown, incoming: unknown): { merged: Record<string, WaterAdjust>; changed: Record<string, WaterAdjust>; added: number; conflicts: number } => {
+    const loc = validWaterAdjusts(local);
+    const inc = validWaterAdjusts(incoming);
+    const merged: Record<string, WaterAdjust> = { ...loc };
+    const changed: Record<string, WaterAdjust> = {};
+    let added = 0;
+    let conflicts = 0;
+    Object.keys(inc).forEach(m => {
+        const l = loc[m];
+        if (!l) { merged[m] = inc[m]; changed[m] = inc[m]; added++; }
+        else if (l.action !== inc[m].action || l.reason !== inc[m].reason) { merged[m] = inc[m]; changed[m] = inc[m]; conflicts++; }
+    });
+    return { merged: validWaterAdjusts(merged), changed, added, conflicts };
+};
+
+// «كانون الثاني 2027: استبعاد (نُقل من الشعبة)، …» — للعرض في نافذة الدمج
+export const describeWaterAdjusts = (v: unknown): string => {
+    const m = validWaterAdjusts(v);
+    return Object.keys(m).map(k => {
+        const [y, mo] = k.split('-');
+        const a = m[k];
+        return `${ARABIC_MONTH_NAMES[Number(mo) - 1]} ${y}: ${a.action === 'exclude' ? 'استبعاد' : 'إعادة'}${a.reason ? ` (${a.reason})` : ''}`;
+    }).join('، ');
 };

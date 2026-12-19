@@ -130,7 +130,7 @@ export interface MergeFieldChange {
   newVal: string;
   // القيمة بنوعها الحقيقي للحقول غير النصية (انظر TYPED_MERGE_FIELDS). newVal نصّ للعرض
   // وحده هنا؛ التطبيق يسند هذه، وإلا صار الاستثناء المنطقي نصّ "false" وهو قيمة صادقة.
-  newValTyped?: number | boolean | WorkPoint[] | EmployeeDocument[] | RestPoint[];
+  newValTyped?: number | boolean | WorkPoint[] | EmployeeDocument[] | RestPoint[] | Record<string, { action: 'exclude' | 'include'; reason: string; at?: string; by?: string }>;
   wasEmpty: boolean;
   cosmeticOnly: boolean;
 }
