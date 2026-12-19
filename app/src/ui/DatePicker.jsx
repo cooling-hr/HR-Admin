@@ -61,9 +61,9 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
         anchorRef,
         onClose: close,
         width: POP_W,
-        relayoutKey: mode,
+        relayoutKey: `${mode}-${view.y}-${view.mo}`,
         initialFocus: (pop) => (focusGridRef.current
-            ? (pop?.querySelector('[data-selected="1"]') || pop?.querySelector('[data-day]:not([disabled])') || pop?.querySelector('[data-month]') || pop?.querySelector('[data-year]'))
+            ? (pop?.querySelector('[data-selected="1"]:not([disabled])') || pop?.querySelector('[data-day]:not([disabled]), [data-month]:not([disabled]), [data-year]:not([disabled])'))
             : null),
     });
 
@@ -91,13 +91,16 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
         const v = e.target.value;
         setText(v);
         if (v === '') { if (clearable) onChange(''); return; }
-        if (parseDay(v) && inRange(v)) onChange(v);
+        if (parseDay(v) && inRange(v)) {
+            onChange(v);
+            if (open) { const p = parseDay(v); setView({ y: p.y, mo: p.mo }); setMode('days'); }
+        }
     };
     const onInputKey = (e) => {
         if (disabled) return;
         if (e.key === 'Enter' && !open) { e.preventDefault(); openPop(true); }
         else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); openPop(true); }
-        else if (e.key === 'ArrowDown' && open) { e.preventDefault(); popRef.current?.querySelector('[data-selected="1"], [data-day]:not([disabled])')?.focus(); }
+        else if (e.key === 'ArrowDown' && open) { e.preventDefault(); { const pop = popRef.current; (pop?.querySelector('[data-selected="1"]:not([disabled])') || pop?.querySelector('[data-day]:not([disabled]), [data-month]:not([disabled]), [data-year]:not([disabled])'))?.focus(); } }
     };
 
     const stepMonth = (n) => setView(v => {
@@ -148,7 +151,7 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                     aria-label={`${d} ${MONTHS[view.mo]} ${view.y}${isNow ? ' (اليوم)' : ''}`}
                     aria-current={isNow ? 'date' : undefined}
                     onClick={() => pickDay(s)}
-                    className={cellCls(isSel, isNow, 'min-h-[34px] font-mono')}
+                    className={cellCls(isSel, isNow, 'min-h-[38px] font-mono')}
                 >
                     {d}
                 </button>
@@ -178,6 +181,8 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                         data-month={mo}
                         data-selected={isSel ? '1' : undefined}
                         disabled={!monthInRange(view.y, mo)}
+                        aria-pressed={isSel ? 'true' : 'false'}
+                        aria-current={isNow ? 'date' : undefined}
                         aria-label={`${name} ${view.y}`}
                         onClick={() => { setView(v => ({ ...v, mo })); setMode('days'); }}
                         className={cellCls(isSel, isNow, 'min-h-[40px] py-2 px-1 whitespace-nowrap')}
@@ -201,6 +206,8 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                         data-year={y}
                         data-selected={isSel ? '1' : undefined}
                         disabled={!yearInRange(y)}
+                        aria-pressed={isSel ? 'true' : 'false'}
+                        aria-current={isNow ? 'date' : undefined}
                         aria-label={String(y)}
                         onClick={() => { setView(v => ({ ...v, y })); setMode('months'); }}
                         className={cellCls(isSel, isNow, 'min-h-[40px] py-2 px-1 font-mono')}
@@ -254,7 +261,6 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                     data-picker-input=""
                     type="text"
                     dir="ltr"
-                    inputMode="numeric"
                     autoComplete="off"
                     value={text ?? (value || '')}
                     placeholder={placeholder}
