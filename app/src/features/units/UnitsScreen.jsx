@@ -4,12 +4,13 @@ import { Button } from '../../ui/Button';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { fixedHolidayName } from '../../domain/holidays';
 import { Segmented } from '../../ui/Segmented';
-import { MonthPicker } from '../../ui/MonthPicker';
 import { DateField } from '../../ui/DatePicker';
 import { TimeFormView } from './TimeFormView';
 import { PeriodToolbar } from './PeriodToolbar';
+import { UnitsToolbar } from './UnitsToolbar';
 import { FreezePane } from '../../ui/FreezePane';
 import { StickyBar } from '../../ui/StickyBar';
+import { HEAD_CELL } from '../../ui/toolbarStyles';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { getMissingFields } from '../../domain/employees';
@@ -118,7 +119,7 @@ const ShiftPills = ({ shifts }) => (<>
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
+    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, openTab, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
     // الرموز المضافة من دليل الرموز (والرسمية المفعَّلة) خيارات في مجموعة «رموز أخرى»، تُحسب مرة واحدة لكل الموظفين
     const extraStatusOptions = Object.values(resolveCodeTable(timeFormCodeEdits).extraByMeaning).map(c => ({ value: c.meaning, label: '🔤 ' + c.meaning + ' (' + c.letter + ')', className: 'bg-white text-slate-700 font-bold' }));
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
@@ -235,7 +236,7 @@ export const UnitsScreen = ({ ctx }) => {
     };
     // معاينة وطباعة كشف المرشحين للمناوبة (من السلة أو من دورة محفوظة): مجمَّعون حسب الوحدة كقائمة المناوبين،
     // بفاصل لكل وحدة ومبررات تشغيلها في خلية مدموجة على صفوفها
-    const openNomineesPreview = (ids, title) => {
+    const buildNomineesDoc = (ids, title) => {
         const rows = [];
         let counter = 1;
         groupShiftByUnit(staff.filter(s => ids.includes(s.id))).forEach(([unit, group]) => {
@@ -253,32 +254,82 @@ export const UnitsScreen = ({ ctx }) => {
                 'مبررات التشغيل': idx === 0 ? (unitJustification(org, unit) || '') : ''
             }));
         });
-        setPreviewData(rows);
-        setVisiblePreviewColumns(['الرقم الوظيفي', 'الاسم', 'العنوان الوظيفي', 'الوحدة', 'مبررات التشغيل']);
-        setPreviewTitle(title);
-        setShowPreview(true);
+        return { rows, columns: ['الرقم الوظيفي', 'الاسم', 'العنوان الوظيفي', 'الوحدة', 'مبررات التشغيل'], title };
     };
+    const openNomineesPreview = (ids, title) => openReport(() => buildNomineesDoc(ids, title), '❌ خطأ في تحضير كشف المرشحين: ');
+    const downloadNominees = (ids, title) => downloadReport(() => buildNomineesDoc(ids, title), '❌ خطأ في تصدير كشف المرشحين: ');
     // مناوبون حاليون بلا تاريخ نهاية: يُوضع لهم تاريخ موحّد دفعة واحدة، ومن لم يُجدَّد له يعود صباحياً
     const openEndedShiftStaff = staff.filter(s => hasOpenEndedShift(s, todayStr));
     const openEndedShiftCount = openEndedShiftStaff.length;
     // عدد المحفوظين في دورة فترة الترشيح المفتوحة: يطمئن المستخدم بعد كل حفظ أن الفترة باقية للوحدات الأخرى
     const periodCycle = nominatePeriod ? nominationCycles.find(c => c.start === nominatePeriod.start && c.until === nominatePeriod.until) : null;
     const periodSavedCount = periodCycle ? periodCycle.ids.length : 0;
-    // معاينة كشف الساعات الإضافية الموحد
-    const openOvertimePreview = () => {
+    // كشف الساعات الإضافية الموحد
+    const buildOvertimeDoc = () => {
         const selectedEmployees = staff.filter(s => overtimeIds.includes(s.id));
         const sortedSelected = sortByJobTitleHierarchy(selectedEmployees, 'كشف الإضافي');
-        setPreviewData(sortedSelected.map((s, i) => ({
+        return {
+            rows: sortedSelected.map((s, i) => ({
+                type: 'data',
+                'ت': i + 1,
+                'الرقم الوظيفي': s.jobNumber || '',
+                'الاسم': getThreeName(s.name),
+                'العنوان الوظيفي': s.jobTitle || ''
+            })),
+            columns: ['الرقم الوظيفي', 'الاسم', 'العنوان الوظيفي'],
+            title: `كشف الساعات الإضافية لشهر ${overtimeMonthLabel} ل${org.section}`
+        };
+    };
+    const openOvertimePreview = () => openReport(buildOvertimeDoc, '❌ خطأ في تحضير كشف الإضافي: ');
+    const downloadOvertime = () => downloadReport(buildOvertimeDoc, '❌ خطأ في تصدير كشف الإضافي: ');
+    // ملاك الوحدة المختارة: عنوانه فارغ عمداً، به تُعرف أعمدة التخصيص
+    const unitStaff = selectedUnit ? staff.filter(s => s.unit === selectedUnit.name) : [];
+    const sortedStaff = selectedUnit ? sortByJobTitleHierarchy(unitStaff, selectedUnit.name) : [];
+    const buildRosterDoc = () => ({
+        rows: sortedStaff.map((s, i) => ({
             type: 'data',
             'ت': i + 1,
+            'الاسم الكامل': s.name,
             'الرقم الوظيفي': s.jobNumber || '',
-            'الاسم': getThreeName(s.name),
-            'العنوان الوظيفي': s.jobTitle || ''
-        })));
-        setVisiblePreviewColumns(['الرقم الوظيفي', 'الاسم', 'العنوان الوظيفي']);
-        setPreviewTitle(`كشف الساعات الإضافية لشهر ${overtimeMonthLabel} ل${org.section}`);
-        setShowPreview(true);
-    };
+            'العنوان الوظيفي': s.jobTitle || '',
+            'القسم': s.department || '',
+            'الشعبة': s.section || '',
+            'الموقع': s.location || '',
+            'الوحدة': s.unit || '',
+            'طبيعة العمل': s.workType || '',
+            'هاتف العمل': s.workPhone || '',
+            'التولد': s.birthDate || '',
+            'رقم العمل': s.workNumber || '',
+            'تاريخ التعيين': s.hireDate || '',
+            'التحصيل الدراسي': s.education || '',
+            'سنة التخرج': s.graduationYear || '',
+            'الاختصاص': s.specialization || '',
+            'الجنس': s.gender || '',
+            'التوطين': s.bank || '',
+            'النقال': s.mobile || '',
+            'الحالة': s.status || '',
+            'أيام الإجازة': s.vacationDays || '',
+            'قياس البدلة': s.uniformSize || '',
+            'قياس حذاء السلامة': s.shoeSafetySize || '',
+            'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
+            'البريد الإلكتروني': s.email || ''
+        })),
+        columns: ['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال'],
+        title: ''
+    });
+    const openRosterPreview = () => openReport(buildRosterDoc, '❌ خطأ في تحضير المعاينة: ');
+    const downloadRoster = () => exportUnits(buildRosterDoc());
+    // عند تغيير الوحدة والصفحة ممرَّرة يعود رأس البطاقة إلى أعلى الشاشة، لا وسط قائمة الوحدة السابقة
+    const unitCardRef = React.useRef(null);
+    const shownUnitName = selectedUnit ? selectedUnit.name : '';
+    const prevUnitName = React.useRef(shownUnitName);
+    React.useLayoutEffect(() => {
+        if (prevUnitName.current === shownUnitName) return;
+        prevUnitName.current = shownUnitName;
+        const card = unitCardRef.current;
+        const navHeight = parseFloat(document.documentElement.style.getPropertyValue('--nav-h')) || 62;
+        if (card && card.getBoundingClientRect().top < navHeight) card.scrollIntoView({ block: 'start' });
+    }, [shownUnitName]);
     return (
         <div className="space-y-5">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
@@ -950,115 +1001,6 @@ export const UnitsScreen = ({ ctx }) => {
                 </div>
             ) : (
                 <div className={`space-y-4 ${nominateTab && nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
-            {overtimeTab && (
-                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3 mb-6 no-print">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 className="font-bold text-sm text-[color:var(--ink)]">⏱️ كشف العمل الإضافي {org.terms.forThe}</h4>
-                            <p className="text-xs text-[color:var(--ink-2)]">
-                                {overtimeIds.length > 0
-                                    ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
-                                    : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-1.5 bg-[var(--surface-muted)] text-[color:var(--ink)] px-3 py-1.5 rounded-lg text-xs font-bold" title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه">
-                            <span>📅 الشهر:</span>
-                            <MonthPicker
-                                value={overtimeMonthKey}
-                                onChange={setOvertimeListMonth}
-                                ariaLabel="شهر كشف العمل الإضافي"
-                                title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه"
-                                className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded px-1.5 py-0.5 font-black outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]"
-                            />
-                        </div>
-                        {overtimeIds.length > 0 ? (
-                            <Button variant="primary" size="sm" onClick={() => openOvertimePreview()}>
-                                🖨️ معاينة كشف {overtimeMonthLabel} ({overtimeIds.length})
-                            </Button>
-                        ) : prevOvertimeEligible.length > 0 && (
-                            <Button variant="primary" size="sm" onClick={copyPrevOvertime} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
-                                📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeEligible.length})
-                            </Button>
-                        )}
-                        {overtimeIds.length > 0 && (
-                            <MoreMenu ariaLabel="إجراءات كشف العمل الإضافي" items={[{
-                                key: 'clear',
-                                label: `🗑️ إفراغ كشف ${overtimeMonthLabel}`,
-                                danger: true,
-                                onClick: () => {
-                                    if (confirm(`❓ هل أنت متأكد من إفراغ كشف العمل الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
-                                        setOvertimeIds([]);
-                                    }
-                                }
-                            }]} />
-                        )}
-                    </div>
-                </div>
-            )}
-            {nominateTab && (
-                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3 mb-6 no-print">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 className="font-bold text-sm text-[color:var(--ink)]">🎯 ترشيح المناوبين</h4>
-                            <p className="text-xs text-[color:var(--ink-2)]">
-                                {nominatePeriod
-                                    ? 'اختر الأشخاص من الوحدات ثم اضغط «✓ مراجعة وحفظ» في الشريط السفلي.'
-                                    : nominationCycles.length > 0
-                                        ? `${nominationCycles.length} فترة محفوظة`
-                                        : 'رشّح مناوبين لفترة (3 أو 6 أشهر) ثم اختر الأشخاص من الوحدات.'}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {nominatePeriod ? (
-                            <>
-                                <span className="bg-amber-50 border border-amber-300 text-amber-900 rounded px-2 py-1 text-xs font-black">
-                                    الفترة المفتوحة: <span className="font-mono">{nominatePeriod.start} ← {nominatePeriod.until}</span>
-                                </span>
-                                <Button variant="secondary" size="sm" title="تغيير فترة ترشيح المناوبين"
-                                    onClick={() => setNominateModal({ mode: 'period', start: nominatePeriod.start, until: nominatePeriod.until })}>✏️ تغيير الفترة</Button>
-                            </>
-                        ) : (
-                            <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 بدء ترشيح جديد</Button>
-                        )}
-                        <Button variant="secondary" size="sm" onClick={() => setShowSquadSchedule(true)}
-                            title="الوجبات المستلمة لكل يوم من الشهر وفق دورة المناوبة، وكشف بأسماء أفراد كل وجبة">🔄 جدول توزيع الوجبات</Button>
-                    </div>
-                    {nominationCycles.map(c => (
-                        <div key={c.start + '|' + c.until} className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                            <span>{c.ids.length} مرشحاً · {c.start} ← {c.until || '—'}</span>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Button variant="secondary" size="sm" onClick={() => openNomineesPreview(c.ids, `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`)}>🖨️ كشف المرشحين</Button>
-                                <MoreMenu variant="secondary" ariaLabel={`إجراءات فترة ${c.start} ← ${c.until || '—'}`} items={[
-                                    !nominatePeriod && c.until && c.start >= todayStr && {
-                                        key: 'add',
-                                        label: '➕ ترشيح آخرين لهذه الفترة',
-                                        onClick: () => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }
-                                    },
-                                    !pendingNomCycles.some(p => p.start === c.start && p.until === c.until) && {
-                                        key: 'assign',
-                                        label: '🧩 توزيع الوجبات الآن',
-                                        onClick: () => setShiftAssignmentKey(c.start + '|' + c.until)
-                                    },
-                                    {
-                                        key: 'edit',
-                                        label: '✏️ تعديل التاريخين',
-                                        onClick: () => setNominateModal({ mode: 'edit', start: c.start, until: c.until })
-                                    },
-                                    {
-                                        key: 'cancel',
-                                        label: '🗑️ إلغاء ترشيح الفترة',
-                                        danger: true,
-                                        onClick: () => cancelNominationCycle(c.start, c.until)
-                                    }
-                                ]} />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
             {nominateTab && nominatePeriod && (
                 // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
                 <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
@@ -1078,7 +1020,7 @@ export const UnitsScreen = ({ ctx }) => {
                                 className={nominateBasket.length > 0 ? 'whitespace-nowrap ring-2 ring-[color:var(--danger)]' : 'whitespace-nowrap'}>✓ مراجعة وحفظ</Button>
                             {nominateBasket.length > 0 && (
                                 <Button variant="secondary" size="sm" className="whitespace-nowrap"
-                                    onClick={() => openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`)}>🖨️ معاينة المختارين</Button>
+                                    onClick={() => openNomineesPreview(nominateBasket, `كشف المرشحين للمناوبة من ${nominatePeriod ? nominatePeriod.start : '—'} إلى ${nominatePeriod ? nominatePeriod.until : '—'} ل${org.section}`)}>🖨️ طباعة المختارين</Button>
                             )}
                             <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => {
                                 if (nominateBasket.length > 0 && !confirm('إلغاء الترشيح؟ ستُمسح اختياراتك غير المحفوظة (' + nominateBasket.length + ')، وما حُفظ سابقاً يبقى.')) return;
@@ -1088,259 +1030,256 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             )}
-            {searchActive ? (
+            {(() => {
+                // بطاقة واحدة بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
+                const UNIT_ORDER = unitNames(org);
+                const allUnits = [...UNIT_ORDER, ...[...new Set(staff.map(s => s.unit).filter(u => u && !UNIT_ORDER.includes(u)))]];
                 // نتائج البحث من كل الوحدات، بترتيب الوحدات ثم الهرمية كما في ملاك كل وحدة
-                (() => {
-                    const UNIT_ORDER = unitNames(org);
-                    const units = [...UNIT_ORDER, ...[...new Set(staff.map(s => s.unit).filter(u => u && !UNIT_ORDER.includes(u)))]];
-                    const results = units.flatMap(u => sortByJobTitleHierarchy(staff.filter(s => s.unit === u && matchesStaffSearch(s, periodSearchQuery)), u));
-                    return (
-                        <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                            <div className="px-6 pt-6">
-                                <PageHeader accent="teal" icon="building-2" title="نتائج البحث في كل الوحدات"
-                                    description={`${results.length} موظف يطابق «${periodSearchQuery.trim()}» — امسح البحث للعودة إلى الوحدات`} />
-                            </div>
-                            <div className="p-6">
-                                {results.length > 0 ? (
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full">
-                                            <thead className="bg-gray-100">
-                                                <tr>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">ت</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الرقم الوظيفي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الاسم</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">العنوان الوظيفي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الوحدة</th>
-                                                    {overtimeTab && <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>}
-                                                    {nominateTab && <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>}
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {results.map((s, i) => (
-                                                    <tr key={s.id} data-search-hit="" className={`border-b hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
-                                                        <td className="px-4 py-3 text-gray-600">{i + 1}</td>
-                                                        <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
-                                                        <td className="px-4 py-3">
-                                                            <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
-                                                                {s.name}
-                                                            </button>
-                                                        </td>
-                                                        <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
-                                                        <td className="px-4 py-3 text-gray-700 font-bold">{s.unit || '—'}</td>
-                                                        {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
-                                                        {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                ) : (
-                                    <div className="p-12 text-center text-gray-500">
-                                        <div className="text-6xl mb-4">🔍</div>
-                                        <p className="text-xl font-bold">لا يوجد موظف بهذا الاسم أو الرقم</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })()
-            ) : !selectedUnit ? (
-                // عرض الملصقات
-                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div className="px-6 pt-6">
-                    <PageHeader accent="teal" icon="building-2" title="الوحدات الإدارية" description={overtimeTab ? 'اختر وحدة لإضافة منتسبيها إلى الكشف' : nominateTab ? 'اختر وحدة لاختيار المرشحين منها' : 'اختر وحدة لعرض موظفيها'} />
-                    </div>
+                const results = searchActive ? allUnits.flatMap(u => sortByJobTitleHierarchy(staff.filter(s => s.unit === u && matchesStaffSearch(s, periodSearchQuery)), u)) : [];
+                const overtimeInUnit = sortedStaff.filter(s => overtimeIds.includes(s.id)).length;
+                const basketInUnit = sortedStaff.filter(s => nominateBasket.includes(s.id)).length;
+                const header = searchActive ? {
+                    icon: 'building-2',
+                    title: 'نتائج البحث في كل الوحدات',
+                    description: `${results.length} موظف يطابق «${periodSearchQuery.trim()}» — امسح البحث للعودة إلى الوحدات`
+                } : selectedUnit ? {
+                    icon: <span className="text-2xl flex-shrink-0">{selectedUnit.icon}</span>,
+                    title: `منتسبو ${selectedUnit.name}`,
+                    meta: (
+                        <>
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[color:var(--ink-2)]">{sortedStaff.length} موظف</span>
+                            {overtimeTab && overtimeInUnit > 0 && (
+                                <span className="bg-emerald-500 text-white font-bold px-2.5 py-0.5 rounded text-xs shadow-sm inline-flex items-center gap-1">
+                                    <span>🛒 مشمولو الإضافي بالوحدة:</span>
+                                    <span>{overtimeInUnit}</span>
+                                </span>
+                            )}
+                            {/* تعداد المناوبين اليوم والمرشحين لفترة قادمة (طلب أسامة 2026-11-17)؛ المجدَّد له مسبقاً يُعدّ في الاثنين */}
+                            {!overtimeTab && sortedStaff.filter(s => s.workType === 'مناوب').length > 0 && (
+                                <span className="bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
+                                    <span>🔄 مناوبون حالياً:</span>
+                                    <span>{sortedStaff.filter(s => s.workType === 'مناوب').length}</span>
+                                </span>
+                            )}
+                            {!overtimeTab && sortedStaff.filter(s => pendingNomPoint(s)).length > 0 && (
+                                <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
+                                    <span>🎯 مرشحون:</span>
+                                    <span>{sortedStaff.filter(s => pendingNomPoint(s)).length}</span>
+                                </span>
+                            )}
+                            {nominateTab && basketInUnit > 0 && (
+                                <span className="bg-[var(--danger-tint)] text-[color:var(--danger)] font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
+                                    <span>⏳ مختارون لم يُحفظوا:</span>
+                                    <span>{basketInUnit}</span>
+                                </span>
+                            )}
+                        </>
+                    )
+                } : overtimeTab ? {
+                    icon: <span className="text-xl">⏱️</span>,
+                    title: `كشف العمل الإضافي ${org.terms.forThe}`,
+                    description: overtimeIds.length > 0
+                        ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
+                        : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`
+                } : nominateTab ? {
+                    icon: <span className="text-xl">🎯</span>,
+                    title: 'ترشيح المناوبين',
+                    description: nominatePeriod
+                        ? 'اختر الأشخاص من الوحدات ثم اضغط «✓ مراجعة وحفظ» في الشريط السفلي.'
+                        : nominationCycles.length > 0
+                            ? `${nominationCycles.length} فترة محفوظة`
+                            : 'رشّح مناوبين لفترة (3 أو 6 أشهر) ثم اختر الأشخاص من الوحدات.'
+                } : {
+                    icon: 'building-2',
+                    title: 'الوحدات الإدارية',
+                    description: 'اختر وحدة لعرض موظفيها'
+                };
 
-                    <div className="p-8">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {org.units.map(u => ({ name: u.name, icon: u.cardIcon, accent: u.cardAccent })).map(unit => {
-                                const unitStaff = staff.filter(s => s.unit === unit.name);
-                                const activeCount = unitStaff.filter(s => s.status === 'نشط').length;
-                                
-                                return (
-                                    <button
-                                        key={unit.name}
-                                        onClick={() => setSelectedUnit(unit)}
-                                        className={`bg-[var(--surface)] border border-[color:var(--border)] border-t-4 ${unit.accent} hover:border-x-[color:var(--border-strong)] hover:border-b-[color:var(--border-strong)] rounded-xl p-6 transition-colors cursor-pointer text-right`}
-                                    >
-                                        <div className="flex items-start justify-between mb-4">
-                                            <div className="w-14 h-14 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-4xl">{unit.icon}</div>
-                                            <div className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] rounded-full px-3 py-1 text-sm font-bold">
-                                                {unitStaff.length} موظف
+                return (
+                    <div ref={unitCardRef} className="bg-white rounded-2xl shadow-lg border border-slate-100 pb-2" style={{ scrollMarginTop: 'var(--nav-h, 62px)' }}>
+                        <div className="px-4 pt-3">
+                            <PageHeader compact accent="teal" {...header} />
+                        </div>
+
+                        <StickyBar>
+                            <UnitsToolbar ctx={{ org, unitsSubView, selectedUnit, setSelectedUnit, searchActive, setPeriodSearchQuery, unitCount: sortedStaff.length, openRosterPreview, downloadRoster, overtimeMonthKey, setOvertimeListMonth, overtimeMonthLabel, overtimeIds, setOvertimeIds, openOvertimePreview, downloadOvertime, prevOvertimeEligible, prevOvertimeLabel, copyPrevOvertime, nominatePeriod, setNominateModal, setShowSquadSchedule }} />
+                        </StickyBar>
+
+                        {nominateTab && nominationCycles.length > 0 && (
+                            <div className="px-4 py-3 space-y-2 no-print">
+                                {nominationCycles.map(c => {
+                                    const title = `كشف المرشحين للمناوبة من ${c.start} إلى ${c.until || '—'} ل${org.section}`;
+                                    return (
+                                        <div key={c.start + '|' + c.until} className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                                            <span>{c.ids.length} مرشحاً · {c.start} ← {c.until || '—'}</span>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Button variant="secondary" size="sm" onClick={() => openNomineesPreview(c.ids, title)}>🖨️ طباعة الكشف</Button>
+                                                <Button variant="secondary" size="sm" onClick={() => downloadNominees(c.ids, title)}>📥 Excel</Button>
+                                                <MoreMenu variant="secondary" ariaLabel={`إجراءات فترة ${c.start} ← ${c.until || '—'}`} items={[
+                                                    !nominatePeriod && c.until && c.start >= todayStr && {
+                                                        key: 'add',
+                                                        label: '➕ ترشيح آخرين لهذه الفترة',
+                                                        onClick: () => { setNominateBasket([]); setNominatePeriod({ start: c.start, until: c.until }); }
+                                                    },
+                                                    !pendingNomCycles.some(p => p.start === c.start && p.until === c.until) && {
+                                                        key: 'assign',
+                                                        label: '🧩 توزيع الوجبات الآن',
+                                                        onClick: () => setShiftAssignmentKey(c.start + '|' + c.until)
+                                                    },
+                                                    {
+                                                        key: 'edit',
+                                                        label: '✏️ تعديل التاريخين',
+                                                        onClick: () => setNominateModal({ mode: 'edit', start: c.start, until: c.until })
+                                                    },
+                                                    {
+                                                        key: 'cancel',
+                                                        label: '🗑️ إلغاء ترشيح الفترة',
+                                                        danger: true,
+                                                        onClick: () => cancelNominationCycle(c.start, c.until)
+                                                    }
+                                                ]} />
                                             </div>
                                         </div>
-                                        <h3 className="text-xl font-bold mb-2 text-[color:var(--ink)]">{unit.name}</h3>
-                                        <div className="text-sm text-[color:var(--ink-2)]">
-                                            <div>نشط: {activeCount}</div>
-                                            <div className="mt-1">صباحي: {unitStaff.filter(s => s.workType === 'صباحي').length} • مناوب: {unitStaff.filter(s => s.workType === 'مناوب').length}{!overtimeTab && unitStaff.filter(s => pendingNomPoint(s)).length > 0 && ` • مرشحون: ${unitStaff.filter(s => pendingNomPoint(s)).length}`}</div>
-                                            {overtimeTab && unitStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
-                                                <div className="mt-2 font-bold text-xs bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-2.5 py-1 inline-block">
-                                                    🛒 مشمولو الإضافي: {unitStaff.filter(s => overtimeIds.includes(s.id)).length}
-                                                </div>
-                                            )}
-                                            {nominateTab && unitStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
-                                                <div className="mt-2 font-bold text-xs bg-[var(--danger-tint)] text-[color:var(--danger)] rounded px-2.5 py-1 inline-block">
-                                                    ⏳ مختارون لم يُحفظوا: {unitStaff.filter(s => nominateBasket.includes(s.id)).length}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="mt-4 text-sm font-bold text-[color:var(--action-ink)]">
-                                            ← اضغط للعرض
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                // عرض موظفي الوحدة المختارة
-                (() => {
-                    const unitStaff = staff.filter(s => s.unit === selectedUnit.name);
-                    const sortedStaff = sortByJobTitleHierarchy(unitStaff, selectedUnit.name);
-                    
-                    return (
-                        <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                            <div className="px-6 pt-6">
-                            <PageHeader
-                                accent="teal"
-                                icon={<span className="text-4xl flex-shrink-0">{selectedUnit.icon}</span>}
-                                title={`منتسبو ${selectedUnit.name}`}
-                                meta={
-                                    <>
-                                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[color:var(--ink-2)]">{sortedStaff.length} موظف</span>
-                                        {overtimeTab && sortedStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
-                                            <span className="bg-emerald-500 text-white font-bold px-2.5 py-0.5 rounded text-xs shadow-sm inline-flex items-center gap-1">
-                                                <span>🛒 مشمولو الإضافي بالوحدة:</span>
-                                                <span>{sortedStaff.filter(s => overtimeIds.includes(s.id)).length}</span>
-                                            </span>
-                                        )}
-                                        {/* تعداد المناوبين اليوم والمرشحين لفترة قادمة (طلب أسامة 2026-11-17)؛ المجدَّد له مسبقاً يُعدّ في الاثنين */}
-                                        {!overtimeTab && sortedStaff.filter(s => s.workType === 'مناوب').length > 0 && (
-                                            <span className="bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
-                                                <span>🔄 مناوبون حالياً:</span>
-                                                <span>{sortedStaff.filter(s => s.workType === 'مناوب').length}</span>
-                                            </span>
-                                        )}
-                                        {!overtimeTab && sortedStaff.filter(s => pendingNomPoint(s)).length > 0 && (
-                                            <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
-                                                <span>🎯 مرشحون:</span>
-                                                <span>{sortedStaff.filter(s => pendingNomPoint(s)).length}</span>
-                                            </span>
-                                        )}
-                                        {nominateTab && sortedStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
-                                            <span className="bg-[var(--danger-tint)] text-[color:var(--danger)] font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
-                                                <span>⏳ مختارون لم يُحفظوا:</span>
-                                                <span>{sortedStaff.filter(s => nominateBasket.includes(s.id)).length}</span>
-                                            </span>
-                                        )}
-                                    </>
-                                }
-                                actions={
-                                    <>
-                                        <Button variant="secondary" onClick={() => setSelectedUnit(null)}>
-                                            → عودة
-                                        </Button>
-                                        {unitsSubView === 'roster' && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => {
-                                                    const exportData = sortedStaff.map((s, i) => ({
-                                                        type: 'data',
-                                                        'ت': i + 1,
-                                                        'الاسم الكامل': s.name,
-                                                        'الرقم الوظيفي': s.jobNumber || '',
-                                                        'العنوان الوظيفي': s.jobTitle || '',
-                                                        'القسم': s.department || '',
-                                                        'الشعبة': s.section || '',
-                                                        'الموقع': s.location || '',
-                                                        'الوحدة': s.unit || '',
-                                                        'طبيعة العمل': s.workType || '',
-                                                        'هاتف العمل': s.workPhone || '',
-                                                        'التولد': s.birthDate || '',
-                                                        'رقم العمل': s.workNumber || '',
-                                                        'تاريخ التعيين': s.hireDate || '',
-                                                        'التحصيل الدراسي': s.education || '',
-                                                        'سنة التخرج': s.graduationYear || '',
-                                                        'الاختصاص': s.specialization || '',
-                                                        'الجنس': s.gender || '',
-                                                        'التوطين': s.bank || '',
-                                                        'النقال': s.mobile || '',
-                                                        'الحالة': s.status || '',
-                                                        'أيام الإجازة': s.vacationDays || '',
-                                                        'قياس البدلة': s.uniformSize || '',
-                                                        'قياس حذاء السلامة': s.shoeSafetySize || '',
-                                                        'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
-                                                        'البريد الإلكتروني': s.email || ''
-                                                    }));
-                                                    setPreviewData(exportData);
-                                                    setVisiblePreviewColumns(['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال']);
-                                                    setShowPreview(true);
-                                                }}
-                                            >
-                                                👁️ معاينة وتصدير
-                                            </Button>
-                                        )}
-                                    </>
-                                }
-                            />
+                                    );
+                                })}
                             </div>
+                        )}
 
-                            <div className="p-6">
-                                {sortedStaff.length > 0 ? (
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full">
-                                            <thead className="bg-gray-100">
-                                                <tr>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">ت</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الرقم الوظيفي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الاسم</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">العنوان الوظيفي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700">الملاحظات</th>
-                                                    {overtimeTab && <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>}
-                                                    {nominateTab && <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>}
+                        {searchActive ? (
+                            results.length > 0 ? (
+                                <FreezePane key="search" label="نتائج البحث">
+                                    <table className="w-full">
+                                        <thead data-freeze-head="">
+                                            <tr>
+                                                <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>ت</th>
+                                                <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الرقم الوظيفي</th>
+                                                <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الاسم</th>
+                                                <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>العنوان الوظيفي</th>
+                                                <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الوحدة</th>
+                                                {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>العمل الإضافي</th>}
+                                                {nominateTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-amber-800 whitespace-nowrap w-32 no-print`}>ترشيح للمناوبة</th>}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {results.map((s, i) => (
+                                                <tr key={s.id} data-search-hit="" className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+                                                    <td className="px-4 py-3 text-gray-600">{i + 1}</td>
+                                                    <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
+                                                    <td className="px-4 py-3">
+                                                        <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
+                                                            {s.name}
+                                                        </button>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
+                                                    <td className="px-4 py-3 text-gray-700 font-bold">{s.unit || '—'}</td>
+                                                    {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
+                                                    {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
                                                 </tr>
-                                            </thead>
-                                            <tbody>
-                                                {sortedStaff.map((s, i) => {
-                                                    const missingFields = getMissingFields(s);
-                                                    return (
-        <tr key={s.id} className={`border-b hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
-                                                        <td className="px-4 py-3 text-gray-600">{i + 1}</td>
-                                                        <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
-                                                        <td className="px-4 py-3 font-bold text-gray-800">
-                                                            <div className="flex flex-col gap-0.5">
-                                                                <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
-                                                                    {s.name}
-                                                                </button>
-                                                                {missingFields.length > 0 && (
-                                                                    <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1 py-0 rounded-md">
-                                                                        ⚠️ نواقص: {missingFields.join('، ')}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
-                                                        <td className="px-4 py-3 text-gray-400"></td>
-                                                        {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
-                                                        {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
-                                                    </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                ) : (
-                                    <div className="p-12 text-center text-gray-500">
-                                        <div className="text-6xl mb-4">📭</div>
-                                        <p className="text-xl font-bold">لا يوجد موظفون في هذه الوحدة</p>
-                                    </div>
-                                )}
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </FreezePane>
+                            ) : (
+                                <div className="p-12 text-center text-gray-500">
+                                    <div className="text-6xl mb-4">🔍</div>
+                                    <p className="text-xl font-bold">لا يوجد موظف بهذا الاسم أو الرقم</p>
+                                </div>
+                            )
+                        ) : !selectedUnit ? (
+                            // عرض الملصقات
+                            <div className="p-4 md:p-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {org.units.map(u => ({ name: u.name, icon: u.cardIcon, accent: u.cardAccent })).map(unit => {
+                                        const unitStaff = staff.filter(s => s.unit === unit.name);
+                                        const activeCount = unitStaff.filter(s => s.status === 'نشط').length;
+                                
+                                        return (
+                                            <button
+                                                key={unit.name}
+                                                onClick={() => setSelectedUnit(unit)}
+                                                className={`bg-[var(--surface)] border border-[color:var(--border)] border-t-4 ${unit.accent} hover:border-x-[color:var(--border-strong)] hover:border-b-[color:var(--border-strong)] rounded-xl p-6 transition-colors cursor-pointer text-right`}
+                                            >
+                                                <div className="flex items-start justify-between mb-4">
+                                                    <div className="w-14 h-14 rounded-lg bg-[var(--surface-muted)] flex items-center justify-center text-4xl">{unit.icon}</div>
+                                                    <div className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] rounded-full px-3 py-1 text-sm font-bold">
+                                                        {unitStaff.length} موظف
+                                                    </div>
+                                                </div>
+                                                <h3 className="text-xl font-bold mb-2 text-[color:var(--ink)]">{unit.name}</h3>
+                                                <div className="text-sm text-[color:var(--ink-2)]">
+                                                    <div>نشط: {activeCount}</div>
+                                                    <div className="mt-1">صباحي: {unitStaff.filter(s => s.workType === 'صباحي').length} • مناوب: {unitStaff.filter(s => s.workType === 'مناوب').length}{!overtimeTab && unitStaff.filter(s => pendingNomPoint(s)).length > 0 && ` • مرشحون: ${unitStaff.filter(s => pendingNomPoint(s)).length}`}</div>
+                                                    {overtimeTab && unitStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
+                                                        <div className="mt-2 font-bold text-xs bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-2.5 py-1 inline-block">
+                                                            🛒 مشمولو الإضافي: {unitStaff.filter(s => overtimeIds.includes(s.id)).length}
+                                                        </div>
+                                                    )}
+                                                    {nominateTab && unitStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
+                                                        <div className="mt-2 font-bold text-xs bg-[var(--danger-tint)] text-[color:var(--danger)] rounded px-2.5 py-1 inline-block">
+                                                            ⏳ مختارون لم يُحفظوا: {unitStaff.filter(s => nominateBasket.includes(s.id)).length}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="mt-4 text-sm font-bold text-[color:var(--action-ink)]">
+                                                    ← اضغط للعرض
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    );
-                })()
-            )}
+                        ) : sortedStaff.length > 0 ? (
+                            <FreezePane key="unit" label={`منتسبو ${selectedUnit.name}`}>
+                                <table className="w-full">
+                                    <thead data-freeze-head="">
+                                        <tr>
+                                            <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>ت</th>
+                                            <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الرقم الوظيفي</th>
+                                            <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الاسم</th>
+                                            <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>العنوان الوظيفي</th>
+                                            <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الملاحظات</th>
+                                            {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>العمل الإضافي</th>}
+                                            {nominateTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-amber-800 whitespace-nowrap w-32 no-print`}>ترشيح للمناوبة</th>}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {sortedStaff.map((s, i) => {
+                                            const missingFields = getMissingFields(s);
+                                            return (
+<tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+                                                <td className="px-4 py-3 text-gray-600">{i + 1}</td>
+                                                <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
+                                                <td className="px-4 py-3 font-bold text-gray-800">
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <button type="button" onClick={() => openEditModal(s)} className="font-bold text-[color:var(--action-ink)] hover:underline cursor-pointer text-right rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
+                                                            {s.name}
+                                                        </button>
+                                                        {missingFields.length > 0 && (
+                                                            <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1 py-0 rounded-md">
+                                                                ⚠️ نواقص: {missingFields.join('، ')}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
+                                                <td className="px-4 py-3 text-gray-400"></td>
+                                                {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
+                                                {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
+                                            </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </FreezePane>
+                        ) : (
+                            <div className="p-12 text-center text-gray-500">
+                                <div className="text-6xl mb-4">📭</div>
+                                <p className="text-xl font-bold">لا يوجد موظفون في هذه الوحدة</p>
+                            </div>
+                        )}
+                    </div>
+                );
+            })()}
         </div>
             )}
         </div>

@@ -12,7 +12,7 @@ import { locationNames, unitNames } from '../../domain/org';
 // شاشة الاستعلام والإحصاءات. الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
-    const { org, clearUnifiedSearch, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
+    const { org, clearUnifiedSearch, openEditModal, performUnifiedSearch, openReport, downloadReport, setSelectedEmployeeCard, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
     // البحث أثناء الكتابة وتغيير الفلاتر، بعد توقف قصير كصندوق الشريط العلوي؛ وإن فرغ الاثنان عادت إحصائيات الشعبة
     const anyUnifiedFilter = Object.values(unifiedFilters).some(v => Array.isArray(v) ? v.length > 0 : v);
     useEffect(() => {
@@ -467,6 +467,14 @@ export const DashboardScreen = ({ ctx }) => {
                         'عنوان السكن': s.address || ''
                     }));
 
+                    const buildResultsDoc = () => ({
+                        rows: exportRows,
+                        columns: isEduSearch
+                            ? ['الرقم الوظيفي', 'العنوان الوظيفي', 'سنة التخرج', 'الاختصاص']
+                            : ['الرقم الوظيفي', 'العنوان الوظيفي'],
+                        title: ''
+                    });
+
                     return (
                         <div>
                             <div className="flex flex-wrap justify-between items-center gap-2 mb-4 p-3 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
@@ -476,16 +484,16 @@ export const DashboardScreen = ({ ctx }) => {
                                     <span className="text-sm font-bold text-[color:var(--action-ink)] bg-[var(--action-tint)] px-2 py-0.5 rounded-full">{pct(res.length, total)}% من الإجمالي</span>
                                     <span className="text-xs text-gray-400">({total} موظف)</span>
                                 </div>
-                                <Button variant="primary" onClick={() => {
-                                    setPreviewData(exportRows);
-                                    setVisiblePreviewColumns(isEduSearch 
-                                        ? ['الرقم الوظيفي', 'العنوان الوظيفي', 'سنة التخرج', 'الاختصاص'] 
-                                        : ['الرقم الوظيفي', 'العنوان الوظيفي']
-                                    );
-                                    setShowPreview(true);
-                                }}>
-                                    📋 معاينة وتصدير
-                                </Button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Button variant="secondary" disabled={res.length === 0} title="ملف Excel للنتائج مباشرة"
+                                        onClick={() => downloadReport(buildResultsDoc, '❌ خطأ في التصدير: ')}>
+                                        📥 تصدير Excel
+                                    </Button>
+                                    <Button variant="primary" disabled={res.length === 0} title="تظهر الورقة أولاً، وفيها تخصيص الأعمدة"
+                                        onClick={() => openReport(buildResultsDoc, '❌ خطأ في تحضير المعاينة: ')}>
+                                        🖨️ طباعة
+                                    </Button>
+                                </div>
                             </div>
 
                             <div className="overflow-x-auto rounded-xl border border-[color:var(--border)]">

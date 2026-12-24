@@ -11,6 +11,9 @@ export const getWaterSeasonalRate = (monthStr: string): number => {
 // فدورة تقع فيه لا تُحذف منها بعد إرسالها (قرار أسامة 2026-10-18)
 export const WATER_NEXT_MONTH_TYPES: PeriodType[] = ['في دورة', 'إيفاد', 'إيفاد خارج العراق'];
 
+// شرح الاستبعاد التلقائي، تعرضه ترويسة قائمة الماء والمستبعَدين
+export const WATER_EXCLUSION_NOTE = 'يُستبعد من كان في دورة أو إيفاد في الشهر السابق مهما قصر، ومن بلغت أيام إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر، ومن استُثني دائماً.';
+
 export const previousMonthStr = (monthStr: string): string => {
     const [y, m] = monthStr.split('-').map(Number);
     return m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');

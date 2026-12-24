@@ -1,17 +1,22 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
-import { WaterMonthBar } from './WaterMonthBar';
+import { StickyBar } from '../../ui/StickyBar';
+import { MonthStepper } from '../../ui/MonthStepper';
 
 // استمارة تجهيز المياه للمجموعات الثلاث ومنها المذكرة. الحساب والحالة في StaffSystem؛ هنا رسم فقط.
 export const WaterMemoScreen = ({ ctx }) => {
     const { waterMonth, setWaterMonth, getWaterGroupSummary, setWaterGroupDays, resetWaterGroupDaysToAuto, setWaterMemoGroup } = ctx;
     return (
-        <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm overflow-hidden">
-            <div className="px-6 pt-6">
-                <PageHeader accent="sky" icon="droplet" title="استمارة التجهيز والمذكرة" />
+        <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm">
+            <div className="px-4 pt-3">
+                <PageHeader compact accent="sky" icon="droplet" title="استمارة التجهيز والمذكرة" />
             </div>
-            <WaterMonthBar waterMonth={waterMonth} setWaterMonth={setWaterMonth} />
+            <StickyBar className="mb-3">
+                <div className="px-3 py-2 flex items-center gap-1.5">
+                    <MonthStepper value={waterMonth} onChange={setWaterMonth} ariaLabel="شهر قائمة الماء" />
+                </div>
+            </StickyBar>
             <div className="mx-6 mb-3 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl no-print">
                 <div className="text-xs font-black text-[color:var(--ink)] mb-2">📋 استمارة تجهيز مياه معدنية — {waterMonth}</div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">

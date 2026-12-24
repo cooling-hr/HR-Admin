@@ -1,7 +1,8 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
-import { Button } from '../../ui/Button';
-import { MonthPicker } from '../../ui/MonthPicker';
+import { MonthStepper } from '../../ui/MonthStepper';
+import { OutputButtons } from '../../ui/OutputButtons';
+import { StickyBar } from '../../ui/StickyBar';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 import { ARABIC_MONTH_NAMES, getArabicDayName, localDateStr } from '../../core/dates';
 import { getTripleName } from '../../core/arabic';
@@ -147,23 +148,28 @@ export const DutyMealsScreen = ({ ctx }) => {
     return (
         <div className="space-y-5">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
-            <div className="bg-white rounded-xl shadow-lg p-4 md:p-6">
-                <PageHeader accent="teal" icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
-                    description={`لشهر ${monthLabel} — يُولَّد من دورة المناوبة والموقف اليومي، ويُطرح من العدد المجاز والغائب`}
-                    actions={<>
-                        <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--ink)]">
-                            <span>📅 الشهر</span>
-                            <MonthPicker value={month} onChange={setMonth} ariaLabel="شهر جدول الإطعام"
-                                className="border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] rounded-lg px-3 py-1.5 text-sm font-bold outline-none focus-visible:border-[color:var(--action)] focus-visible:ring-2 focus-visible:ring-[color:var(--action)]" />
+            {/* بطاقة واحدة للشاشة كلها، ليبقى الشريط ظاهراً مع تمرير الأيام */}
+            <div className="bg-white rounded-xl shadow-lg border border-slate-100 pb-4">
+                <div className="px-4 pt-3">
+                    <PageHeader compact accent="teal" icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
+                        description={`لشهر ${monthLabel} — يُولَّد من دورة المناوبة والموقف اليومي، ويُطرح من العدد المجاز والغائب`} />
+                </div>
+                <StickyBar>
+                    <div className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0 overflow-x-auto p-0.5">
+                                <div className="flex items-center gap-1.5">
+                                    <MonthStepper value={month} onChange={setMonth} ariaLabel="شهر جدول الإطعام" />
+                                </div>
+                            </div>
+                            <OutputButtons onExcel={exportExcel} onPrint={printDutyMeals}
+                                excelDisabled={exporting} excelIcon={exporting ? '⏳' : '📥'}
+                                excelLabel={exporting ? 'جارٍ التصدير...' : 'تصدير Excel'} printTitle="طباعة جدول الشهر" />
                         </div>
-                        <Button variant="secondary" onClick={exportExcel} disabled={exporting}>
-                            {exporting ? '⏳ جارٍ التصدير...' : '📥 تصدير Excel'}
-                        </Button>
-                        <Button variant="primary" onClick={() => printDutyMeals()}>
-                            🖨️ طباعة
-                        </Button>
-                    </>} />
+                    </div>
+                </StickyBar>
 
+                <div className="px-4 pt-4">
                 {/* إعداد المخولين: مرة واحدة ويبقى ثابتاً لكل الأشهر */}
                 <div className="border border-[color:var(--border)] rounded-xl overflow-hidden">
                     <button type="button" aria-expanded={showSetup} onClick={() => setShowSetup(v => !v)}
@@ -213,11 +219,11 @@ export const DutyMealsScreen = ({ ctx }) => {
                         ⚠️ {warningDays} يوماً فيها وجبة بلا مخول محدَّد أو بلا حاضر — مؤشَّرة بالأحمر أدناه.
                     </div>
                 )}
-            </div>
+                </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 px-2 md:px-4 mt-4">
                 {days.map(day => (
-                    <div key={day.dateStr} className="bg-white rounded-xl shadow overflow-x-auto">
+                    <div key={day.dateStr} className="bg-white rounded-xl shadow border border-slate-200 overflow-x-auto">
                         <table className="w-full text-xs md:text-sm font-bold text-slate-800 border-collapse min-w-[48rem]">
                             <thead>
                                 <tr><th colSpan={10} className={`${cell} font-black text-sm md:text-base`}>{day.title}</th></tr>
@@ -254,6 +260,7 @@ export const DutyMealsScreen = ({ ctx }) => {
                         </table>
                     </div>
                 ))}
+            </div>
             </div>
 
             {/* قالب الطباعة: يظهر أثناء الطباعة فقط (body.printing-meals)، بلا حرف الوجبة ولا التنبيهات */}

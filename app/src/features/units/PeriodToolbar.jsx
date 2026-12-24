@@ -1,21 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Segmented } from '../../ui/Segmented';
-import { MonthPicker, monthLabelAr } from '../../ui/MonthPicker';
+import { MonthStepper } from '../../ui/MonthStepper';
+import { OutputButtons } from '../../ui/OutputButtons';
+import { FIELD, FIELD_ACTIVE, FIELD_IDLE, TOUCH } from '../../ui/toolbarStyles';
 import { DateField } from '../../ui/DatePicker';
 import { daysInMonth, localDateStr } from '../../core/dates';
 import { unitNames } from '../../domain/org';
-
-const FIELD = 'border rounded-xl px-2 py-1.5 h-10 sm:h-auto text-xs font-bold text-[color:var(--ink)] outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-[color:var(--action)]';
-const FIELD_IDLE = 'border-[color:var(--border-strong)] bg-[var(--surface)]';
-// القائمة المفعَّلة تتلوّن، فلا يُنسى أن المعروض مُصفّى
-const FIELD_ACTIVE = 'border-[color:var(--action)] bg-[var(--action-tint)]';
-const TOUCH = 'h-10 sm:h-auto whitespace-nowrap flex-shrink-0';
-
-const addMonths = (ym, n) => {
-    const [y, m] = ym.split('-').map(Number);
-    return localDateStr(new Date(y, m - 1 + n, 1)).slice(0, 7);
-};
 
 // شريط «ضبط الوقت» الثابت: ما يُعرض ومخرجه (الصف الأول)، والفترة ثم التصفية (الصف الثاني).
 // الحالة كلها من ctx عدا «فُتحت الفترة الحرة».
@@ -81,39 +72,22 @@ export const PeriodToolbar = ({ ctx }) => {
                         onChange={onView}
                     />
                 </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0 ms-auto">
+                <OutputButtons onExcel={isForm ? exportTimeFormExcel : downloadPeriodReport} onPrint={isForm ? printTimeForm : openPeriodReport}
+                    disabled={shownCount === 0}
+                    printTitle={isForm ? 'طباعة الاستمارة المعروضة' : 'تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب'}>
                     {isForm && (
                         <Button variant="ghost" size="sm" onClick={() => setShowCodesGuide(true)} className={TOUCH} title="دليل الرموز">
                             <span aria-hidden="true">📖</span>
                             <span className="sr-only sm:not-sr-only">دليل الرموز</span>
                         </Button>
                     )}
-                    <Button variant="secondary" size="sm" onClick={isForm ? exportTimeFormExcel : downloadPeriodReport} disabled={shownCount === 0} className={TOUCH}
-                        title="ملف Excel للمعروض مباشرة">
-                        <span aria-hidden="true">📥</span>
-                        <span className="sr-only sm:not-sr-only">تصدير Excel</span>
-                    </Button>
-                    <Button variant="primary" size="sm" onClick={isForm ? printTimeForm : openPeriodReport} disabled={shownCount === 0} className={TOUCH}
-                        title={isForm ? 'طباعة الاستمارة المعروضة' : 'تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب'}>
-                        <span aria-hidden="true">🖨️</span>
-                        <span className="sr-only sm:not-sr-only">طباعة</span>
-                    </Button>
-                </div>
+                </OutputButtons>
             </div>
 
             <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible">
                 {!free ? (
                     <>
-                        <Button variant="secondary" size="sm" onClick={() => selectTimeFormMonth(addMonths(startYm, -1))} className={TOUCH}
-                            aria-label={`الشهر السابق: ${monthLabelAr(addMonths(startYm, -1))}`} title="الشهر السابق">
-                            <span aria-hidden="true">›</span>
-                        </Button>
-                        <MonthPicker value={startYm} onChange={selectTimeFormMonth} ariaLabel="الشهر"
-                            className={`${FIELD} ${FIELD_IDLE} flex-shrink-0 justify-center`} />
-                        <Button variant="secondary" size="sm" onClick={() => selectTimeFormMonth(addMonths(startYm, 1))} className={TOUCH}
-                            aria-label={`الشهر التالي: ${monthLabelAr(addMonths(startYm, 1))}`} title="الشهر التالي">
-                            <span aria-hidden="true">‹</span>
-                        </Button>
+                        <MonthStepper value={startYm} onChange={selectTimeFormMonth} ariaLabel="الشهر" />
                         <Button variant="ghost" size="sm" onClick={() => setFreeOpen(true)} className={TOUCH} title="اختيار فترة بين تاريخين">
                             📆 من – إلى
                         </Button>
