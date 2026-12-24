@@ -4,6 +4,7 @@ import { UNKNOWN_CODE, resolveCodeTable, timeFormTitle } from '../../domain/time
 import { dailyStatusCategory } from '../../domain/dailyCounts';
 import { localDateStr, getArabicDayName, getArabicMonthLabel } from '../../core/dates';
 import { getTripleName } from '../../core/arabic';
+import { EmptySearch } from '../../ui/EmptySearch';
 
 // لون خانة الرمز حسب فئة الموقف اليومي نفسها (dailyStatusCategory)، بأصناف كاملة لا تُركَّب
 const CODE_CLASS_BY_CATEGORY = {
@@ -20,9 +21,11 @@ const ROW_END = 'border-b-2 border-b-slate-500';
 // رأس الأيام يثبت مع التمرير (--freeze-top من FreezePane)، وركن الاسم فوق خانات الرأس وخانات الأسماء
 const HEAD = 'sticky top-[var(--freeze-top)] z-[12]';
 
+const EDIT_DAY_HINT = 'اضغط لتعديل موقف هذا اليوم';
+
 // استمارة ضبط الوقت على الشاشة: صفّان لكل موظف (الرموز ثم الساعات الإضافية)، استمارة الملاك أو العقود
 export const TimeFormView = ({ ctx }) => {
-    const { org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive } = ctx;
+    const { org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive, periodSearchQuery, setPeriodSearchQuery, openDailyFor } = ctx;
     const todayStr = localDateStr();
     const isContracts = timeFormKind === 'contracts';
     const rows = isContracts ? timeFormData.contractRows : timeFormData.staffRows;
@@ -31,6 +34,15 @@ export const TimeFormView = ({ ctx }) => {
     const { ym, daysInMonth } = timeFormData;
     const days = Array.from({ length: 31 }, (_, i) => i + 1);
     const formLabel = `${timeFormTitle(timeFormKind, org)}، ${getArabicMonthLabel(ym)}`;
+    const dayDate = (day) => `${ym}-${String(day).padStart(2, '0')}`;
+    // معالج واحد للجدول كله: الخانة المنقضية تحمل data-day، وtbody الموظف يحمل data-emp
+    const openDayCell = (e) => {
+        const cell = e.target.closest('[data-day]');
+        if (!cell) return;
+        const empId = cell.closest('[data-emp]').dataset.emp;
+        const row = rows.find(r => String(r.employee.id) === empId);
+        if (row) openDailyFor(cell.dataset.day, row.employee);
+    };
 
     return (
         <div className="py-3 space-y-3">
@@ -44,14 +56,18 @@ export const TimeFormView = ({ ctx }) => {
                 <div className="mx-3 bg-red-100 text-red-800 border border-red-200 rounded-xl px-4 py-2 text-xs font-bold max-h-24 overflow-y-auto no-print">
                     ⚠️ {unknownTotal} خانة بلا رمز ({UNKNOWN_CODE})، صحّح موقفها قبل الطباعة:{' '}
                     {unknown.map((u, i) => (
-                        <span key={i} className="inline-block ml-3">{getTripleName(u.name)} (الأيام {u.days.join('، ')})</span>
+                        <span key={i} className="inline-block ml-3">{getTripleName(u.name)} (الأيام {u.days.map(day => (
+                            <button key={day} type="button" onClick={() => openDailyFor(dayDate(day), u.employee)}
+                                title={EDIT_DAY_HINT} aria-label={`تعديل موقف ${getTripleName(u.name)} يوم ${day}`}
+                                className="mx-0.5 px-1.5 rounded border border-red-300 font-black underline cursor-pointer">{day}</button>
+                        ))})</span>
                     ))}
                 </div>
             )}
 
             {/* الجدول من اليسار إلى اليمين (طلب أسامة 2026-11-17): التسلسل والرقم والاسم عند اليسار والأيام 1..31 نحو اليمين */}
             <FreezePane dir="ltr" label={formLabel}>
-                <table aria-label={formLabel} className="w-full border-separate border-spacing-0 text-xs">
+                <table aria-label={formLabel} onClick={openDayCell} className="w-full border-separate border-spacing-0 text-xs">
                     <thead data-freeze-head="">
                         <tr className="bg-slate-100 text-slate-800 font-black">
                             <th scope="col" className={`${CELL} ${HEAD} bg-slate-100 px-1 py-1`}>ت</th>
@@ -74,7 +90,7 @@ export const TimeFormView = ({ ctx }) => {
                     </thead>
                     {/* صفّا كل موظف في tbody واحد، فيتلوّن اسمه عند المرور على أيٍّ منهما */}
                         {rows.map((row, idx) => (
-                            <tbody key={row.employee.id || idx} className="group">
+                            <tbody key={row.employee.id || idx} data-emp={row.employee.id} className="group">
                                 <tr data-search-hit={searchActive ? '' : undefined}>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{idx + 1}</td>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{row.employee.jobNumber}</td>
@@ -84,10 +100,11 @@ export const TimeFormView = ({ ctx }) => {
                                         if (!cell.inMonth) return <td key={cell.day} className={`${CELL} bg-slate-200`}></td>;
                                         if (cell.outOfPeriod) return <td key={cell.day} title="خارج الفترة المختارة" className={`${CELL} bg-slate-100 text-slate-400`}>–</td>;
                                         if (cell.isFuture) return <td key={cell.day} title="يوم قادم" className={`${CELL} text-slate-400 font-black`}>·</td>;
-                                        if (cell.code === '') return <td key={cell.day} title={cell.status} className={CELL}></td>;
+                                        const title = `${cell.status} — ${EDIT_DAY_HINT}`;
+                                        if (cell.code === '') return <td key={cell.day} data-day={dayDate(cell.day)} title={title} className={`${CELL} cursor-pointer`}></td>;
                                         const cls = cell.code === UNKNOWN_CODE ? UNKNOWN_CLASS : CODE_CLASS_BY_CATEGORY[dailyStatusCategory(cell.status)];
                                         return (
-                                            <td key={cell.day} title={cell.status} className={`${CELL} px-0 py-0.5`}>
+                                            <td key={cell.day} data-day={dayDate(cell.day)} title={title} className={`${CELL} px-0 py-0.5 cursor-pointer`}>
                                                 <span className={`inline-flex items-center justify-center w-6 h-5 rounded font-black text-[10px] ${cls}`}>{cell.code}</span>
                                             </td>
                                         );
@@ -99,16 +116,19 @@ export const TimeFormView = ({ ctx }) => {
                                         if (!cell.inMonth) return <td key={cell.day} className={`${CELL} ${ROW_END} bg-slate-200`}></td>;
                                         // اليوم خارج الفترة رمادي في الصفّين، لا سماوي كيوم محسوب
                                         if (cell.outOfPeriod) return <td key={cell.day} className={`${CELL} ${ROW_END} bg-slate-100`}></td>;
-                                        return <td key={cell.day} className={`${CELL} ${ROW_END} font-mono text-[10px]`} style={{ backgroundColor: '#ccffff', color: '#0f172a' }}>{cell.hours ?? ''}</td>;
+                                        const day = cell.isFuture ? undefined : dayDate(cell.day);
+                                        return <td key={cell.day} data-day={day} title={day && EDIT_DAY_HINT} className={`${CELL} ${ROW_END} font-mono text-[10px] ${day ? 'cursor-pointer' : ''}`} style={{ backgroundColor: '#ccffff', color: '#0f172a' }}>{cell.hours ?? ''}</td>;
                                     })}
                                 </tr>
                             </tbody>
                         ))}
                 </table>
             </FreezePane>
-            {rows.length === 0 && (
+            {rows.length === 0 && (searchActive ? (
+                <EmptySearch query={periodSearchQuery} screen="استمارة ضبط الوقت" onClear={() => setPeriodSearchQuery('')} />
+            ) : (
                 <div className="p-8 text-center text-slate-400 font-bold text-sm">لا يوجد منتسبون ضمن الفلاتر المحددة</div>
-            )}
+            ))}
 
             <div className="px-3 flex flex-wrap gap-x-3 gap-y-1.5 items-center no-print">
                 <span className="text-[11px] font-black text-slate-500">مفتاح الرموز:</span>

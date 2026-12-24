@@ -7,37 +7,53 @@ import { localDateStr } from '../../core/dates';
 // نافذة إضافة/تعديل بيانات الموظف. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const EditEmployeeModal = ({ ctx }) => {
-    const { canEdit, cancelEdit, capturePhoto, editingEmployee, editWork, editWorkFrom, org, saveEmployeeEdit, setEditWorkFrom, showCamera, staff, startCamera, stopCamera, updateEditField, updateEditWork, videoRef } = ctx;
+    const { canEdit, cancelEdit, capturePhoto, editingEmployee, editErrors, editWork, editWorkFrom, org, saveEmployeeEdit, setEditWorkFrom, showCamera, staff, startCamera, stopCamera, updateEditField, updateEditWork, videoRef } = ctx;
+    const before = staff.find(s => s.id === editingEmployee.id);
+    const unitRequired = !before || !!(before.unit || '').trim();
+    const star = <span className="text-[color:var(--danger)]" aria-hidden="true"> *</span>;
+    const fieldProps = (field) => ({
+        id: 'edit-' + field,
+        'aria-invalid': !!editErrors[field],
+        'aria-describedby': editErrors[field] ? 'edit-' + field + '-error' : undefined,
+    });
+    const fieldError = (field) => editErrors[field] && (
+        <p id={'edit-' + field + '-error'} role="alert" className="mt-1 text-xs font-bold whitespace-pre-line text-[color:var(--danger)]">{editErrors[field]}</p>
+    );
     return (
                 <div className="preview-overlay">
-                    <div className="preview-container" style={{maxWidth: '800px'}}>
+                    <div className="preview-container" style={{ maxWidth: '800px', background: 'var(--surface)' }}>
                         <div className="preview-header">
                             <div>
                                 <h2 className="text-base md:text-lg font-black">
-                                    {!staff.some(s => s.id === editingEmployee.id) ? '➕ إضافة موظف جديد' : '✏️ تعديل بيانات الموظف'}
+                                    {!before ? '➕ إضافة موظف جديد' : '✏️ تعديل بيانات الموظف'}
                                 </h2>
                                 <p className="text-xs mt-1 text-[color:var(--ink-2)]">
-                                    {!staff.some(s => s.id === editingEmployee.id) ? 'أدخل البيانات ثم اضغط حفظ' : 'قم بتعديل البيانات ثم اضغط حفظ'}
+                                    {!before ? 'أدخل البيانات ثم اضغط حفظ' : 'قم بتعديل البيانات ثم اضغط حفظ'}
+                                </p>
+                                <p className="text-xs mt-1 font-bold text-[color:var(--ink-2)]">
+                                    القسم: {editingEmployee.department} · {org.terms.the}: {editingEmployee.section}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="preview-body" style={{maxHeight: '60vh', overflowY: 'auto'}}>
+                        <div className="preview-body">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل</label>
-                                    <input type="text" value={editingEmployee.name || ''}
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل{star}</label>
+                                    <input type="text" {...fieldProps('name')} value={editingEmployee.name || ''}
                                         onChange={(e) => updateEditField('name', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
                                         placeholder="أدخل الاسم الكامل للموظف" />
+                                    {fieldError('name')}
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                                    <div className="text-sm text-gray-600 mb-1">الرقم الوظيفي</div>
-                                    <input type="text" value={editingEmployee.jobNumber || ''}
+                                <div>
+                                    <label htmlFor="edit-jobNumber" className="block text-sm font-bold text-gray-700 mb-2">الرقم الوظيفي{star}</label>
+                                    <input type="text" {...fieldProps('jobNumber')} value={editingEmployee.jobNumber || ''}
                                         onChange={(e) => updateEditField('jobNumber', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none bg-white"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
                                         placeholder="أدخل الرقم الوظيفي" />
+                                    {fieldError('jobNumber')}
                                 </div>
 
                                 <div>
@@ -71,16 +87,6 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     )}
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                                    <div className="text-sm text-gray-600 mb-1">القسم (غير قابل للتعديل)</div>
-                                    <div className="text-lg font-bold text-gray-800">{editingEmployee.department}</div>
-                                </div>
-
-                                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-                                    <div className="text-sm text-gray-600 mb-1">{org.terms.the} (غير قابل للتعديل)</div>
-                                    <div className="text-lg font-bold text-gray-800">{editingEmployee.section}</div>
-                                </div>
-
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الموقع</label>
                                     <select value={editingEmployee.location || ''}
@@ -92,13 +98,14 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">الوحدة</label>
-                                    <select value={editingEmployee.unit || ''}
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">الوحدة{unitRequired && star}</label>
+                                    <select {...fieldProps('unit')} value={editingEmployee.unit || ''}
                                         onChange={(e) => updateEditField('unit', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
                                         <option value="">-- اختر الوحدة --</option>
                                         {org.units.map(u => <option key={u.name} value={u.name}>{u.name}</option>)}
                                     </select>
+                                    {fieldError('unit')}
                                 </div>
 
                                 <div>
@@ -224,6 +231,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">النقال</label>
                                     <input 
                                         type="tel" 
+                                        {...fieldProps('mobile')}
                                         value={editingEmployee.mobile}
                                         onChange={(e) => {
                                             // المسافات تُحذف ليُقبل رقم ملصوق بمجموعات كالمثال، ثم الأرقام وحدها
@@ -241,6 +249,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <div className="text-xs text-gray-500 mt-1">
                                         مثال: <span dir="ltr" className="inline-block whitespace-nowrap">0780 123 4567</span> (11 رقم يبدأ بـ 07)
                                     </div>
+                                    {fieldError('mobile')}
                                 </div>
 
                                 <div>
@@ -513,7 +522,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                             </div>
                         </div>
 
-                        <div className="preview-footer flex flex-wrap items-center justify-between gap-3">
+                        <div className="preview-footer flex flex-wrap items-center justify-between gap-3" style={{ background: 'var(--surface-muted)', borderTopColor: 'var(--border)' }}>
                             {canEdit('staffMaster') ? (
                                 <Button variant="primary" onClick={saveEmployeeEdit}>
                                     <span>✅</span>

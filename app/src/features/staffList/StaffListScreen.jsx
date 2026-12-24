@@ -1,24 +1,33 @@
 import React from 'react';
-import { getThreeName } from '../../core/arabic';
+import { getThreeName, matchesStaffSearch } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import { getMissingFields } from '../../domain/employees';
 import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, statusButtonLabel, statusStyle, getActivePeriod, periodsOf } from '../../domain/periods';
 import { getSafetyStatus } from '../../domain/safety';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { Button } from '../../ui/Button';
+import { EmptySearch } from '../../ui/EmptySearch';
+import { tabHref } from '../shell/navSections';
 import { PageHeader } from '../../ui/PageHeader';
 import { StickyBar } from '../../ui/StickyBar';
 import { FreezePane } from '../../ui/FreezePane';
 import { HEAD_CELL } from '../../ui/toolbarStyles';
 import { StaffToolbar } from './StaffToolbar';
 import { WaterRowAdjust } from './WaterAdjustPanel';
-import { WATER_EXCLUSION_NOTE } from '../../domain/water';
+import { WATER_EXCLUSION_NOTE, waterAdjustOf } from '../../domain/water';
 
 // الجدول المشترك لتبويبات الملاك (الكل، الصباحي، المناوبين، العقود، التقييم، الماء، السلامة):
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, undoSafetyDate, updateTombstones, view, waterMonth } = ctx;
+    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds } = ctx;
+    const emptySearch = !!search && current.length === 0;
+    const screenName = view.startsWith('maa') ? 'قائمة الماء'
+        : ({ evaluation: 'التقييم', safety: 'تجهيزات السلامة', morning: 'الملاك الصباحي', shift: 'المناوبين', contract: 'العقود' }[view] || 'الملاك');
+    // من يطابق البحث لكنه مستبعَد من ماء الشهر: يُذكر وسببه، فلا يظنه المستخدم مفقوداً
+    const excludedMatches = emptySearch && view.startsWith('maa')
+        ? staffWater.filter(s => excludedWaterIds.has(s.id) && matchesStaffSearch(s, search))
+        : [];
     return (
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
@@ -47,6 +56,23 @@ export const StaffListScreen = ({ ctx }) => {
                 </StickyBar>
 
                 {/* لكل جدول key: FreezePane يقيس الجدول الذي وجده عند التركيب، والشاشة لا تُعاد مع تبديل التبويب */}
+                {emptySearch ? (
+                    <EmptySearch query={search} screen={screenName} onClear={() => setSearch('')}>
+                        {excludedMatches.length > 0 && (
+                            <div className="text-xs font-bold text-[color:var(--ink-2)] space-y-1">
+                                {excludedMatches.map(s => {
+                                    const adj = waterAdjustOf(s, waterMonth);
+                                    return (
+                                        <p key={s.id}>
+                                            <span className="text-[color:var(--ink)]">{getThreeName(s.name)}</span> مستبعَد من ماء هذا الشهر ({adj && adj.action === 'exclude' ? `يدوي: ${adj.reason}` : `تلقائي: ${autoWaterExclusionReason(s, waterMonth) || '—'}`})
+                                        </p>
+                                    );
+                                })}
+                                <a href={tabHref('water-excluded')} className="underline font-black text-[color:var(--action-ink)]">افتح «المستبعَدون»</a>
+                            </div>
+                        )}
+                    </EmptySearch>
+                ) : (
                 <FreezePane key={view === 'safety' ? 'safety' : 'list'} label={view === 'safety' ? 'جدول تجهيزات السلامة' : 'جدول المنتسبين'}>
                     {view === 'safety' ? (
                         // جدول خاص لتجهيزات السلامة - 8 أعمدة مطور بالكامل للـ V5 - 8 أعمدة مطور بالكامل للـ V5
@@ -383,6 +409,7 @@ export const StaffListScreen = ({ ctx }) => {
                     </table>
                     )}
                 </FreezePane>
+                )}
             </div>
         </div>
     );

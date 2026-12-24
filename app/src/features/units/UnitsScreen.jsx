@@ -1,5 +1,6 @@
 import React from 'react';
 import { PageHeader } from '../../ui/PageHeader';
+import { EmptySearch } from '../../ui/EmptySearch';
 import { Button } from '../../ui/Button';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { fixedHolidayName } from '../../domain/holidays';
@@ -119,7 +120,7 @@ const ShiftPills = ({ shifts }) => (<>
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, openTab, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
+    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
     // الرموز المضافة من دليل الرموز (والرسمية المفعَّلة) خيارات في مجموعة «رموز أخرى»، تُحسب مرة واحدة لكل الموظفين
     const extraStatusOptions = Object.values(resolveCodeTable(timeFormCodeEdits).extraByMeaning).map(c => ({ value: c.meaning, label: '🔤 ' + c.meaning + ' (' + c.letter + ')', className: 'bg-white text-slate-700 font-bold' }));
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
@@ -343,85 +344,56 @@ export const UnitsScreen = ({ ctx }) => {
                 الأقسام، فتبقى ظاهرة مع التمرير — انظر تبويبات القسم داخل <nav>. */}
 
             {unitsSubView === 'dailyStatus' ? (
-                <div className="space-y-5">
+                <div className="space-y-3">
                     {lockedSections['dailyReport'] && (
                         <div className="mb-3 p-3 bg-amber-50 border-2 border-amber-400 rounded-xl text-xs font-black text-amber-900 flex items-center gap-2 no-print">
                             <span className="text-lg">🔒</span>
                             <span>{lockedSections['dailyReport']} يعدّل الموقف اليومي الآن — أنت في وضع الاطلاع. تعود صلاحيتك تلقائياً خلال 15 ثانية من خروجه. الطباعة والتصدير متاحان كالمعتاد.</span>
                         </div>
                     )}
-                    {/* شريط الموقف اليومي البصري */}
+                    {/* ترويسة مضغوطة: ما يُضبَط نادراً (منظم الموقف ومطابقة الوجبات) في لوحة مطوية، ليظهر أول موظف أعلى الشاشة */}
                     <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
-                    <div className="px-6 pt-6">
-                    <PageHeader
-                        accent="teal"
-                        icon="clipboard-list"
-                        title={`الموقف اليومي لمنتسبي ${org.terms.the}`}
-                        description="موقف موحد حسب الوحدات يعرض جميع المناوبين (في الدوام أو الاستراحة) والصباحيين غير الحاضرين فقط"
-                    />
-                    </div>
+                        <div className="px-4 py-2">
+                            <PageHeader
+                                compact
+                                accent="teal"
+                                icon="clipboard-list"
+                                title={`الموقف اليومي لمنتسبي ${org.terms.the}`}
+                                description={`📊 إحصاء ${org.terms.the} ${org.terms.whole} ليوم ${getArabicDayName(dailyReportDate)} ${dailyReportDate}`}
+                                actions={<>
+                                    <Button variant="secondary" size="sm" onClick={() => setShowShiftEditor(v => !v)} aria-expanded={!!showShiftEditor}
+                                        aria-controls="dailySettingsPanel" className="whitespace-nowrap">
+                                        ⚙️ إعدادات الموقف
+                                    </Button>
+                                    <Button variant="secondary" size="sm" onClick={() => setShowHolidaysModal(true)} className="whitespace-nowrap"
+                                        title="إدارة وإعلان العطل الرسمية والأعياد المتعددة الأيام">
+                                        <span>🎉</span>
+                                        <span>{officialHolidays.includes(dailyReportDate) ? (fixedHolidayName(dailyReportDate) || 'محدد كـ عطلة') : 'العطل'}</span>
+                                    </Button>
+                                </>}
+                            />
+                        </div>
 
-                        <div className="p-6 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                            {/* زر إدارة العطل الرسمية والأعياد المستقل - 4 أعمدة */}
-                            <div className="md:col-span-4 space-y-1.5">
-                                <label className="block text-xs font-black text-amber-900">🎉 العطل والأعياد:</label>
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => setShowHolidaysModal(true)}
-                                    className="w-full whitespace-nowrap"
-                                    title="إدارة وإعلان العطل الرسمية والأعياد المتعددة الأيام"
-                                >
-                                    <span>🎉</span>
-                                    <span>{officialHolidays.includes(dailyReportDate) ? (fixedHolidayName(dailyReportDate) || 'محدد كـ عطلة') : 'إدارة العطل'}</span>
-                                </Button>
-                            </div>
-
-                            {/* اسم منظم الموقف / مدخل البيانات - 4 أعمدة */}
-                            <div className="md:col-span-4 space-y-1.5">
-                                <label className="block text-xs font-black text-slate-800">👤 اسم منظم الموقف / مدخل البيانات:</label>
-                                <div className="bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 shadow-sm flex items-center gap-2 focus-within:border-blue-500">
-                                    <span className="text-slate-400 text-sm">✍️</span>
-                                    <input 
-                                        type="text" 
-                                        value={dataEntryOperator} 
-                                        onChange={(e) => setDataEntryOperator(e.target.value)} 
-                                        placeholder="اسم منظم الموقف..." 
-                                        className="w-full outline-none font-bold text-slate-800 text-xs bg-transparent"
-                                    />
+                        {showShiftEditor && (
+                            <div id="dailySettingsPanel" className="p-4 bg-slate-50/50 border-b border-slate-100 space-y-3">
+                                <div className="space-y-1.5 max-w-sm">
+                                    <label className="block text-xs font-black text-slate-800">👤 اسم منظم الموقف / مدخل البيانات:</label>
+                                    <div className="bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 shadow-sm flex items-center gap-2 focus-within:border-blue-500">
+                                        <span className="text-slate-400 text-sm">✍️</span>
+                                        <input
+                                            type="text"
+                                            value={dataEntryOperator}
+                                            onChange={(e) => setDataEntryOperator(e.target.value)}
+                                            placeholder="اسم منظم الموقف..."
+                                            className="w-full outline-none font-bold text-slate-800 text-xs bg-transparent"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-
-                            {/* زر محرك تقارير موقف الفترة - 4 أعمدة يسار في RTL */}
-                            <div className="md:col-span-4 space-y-1.5">
-                                <label className="block text-xs font-black text-blue-900">📊 موقف فترة زمنية (من - إلى):</label>
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => openTab('time')}
-                                    className="w-full whitespace-nowrap"
-                                    title="فتح محرك تقارير موقف الفترة الزمانية"
-                                >
-                                    <span>📊</span>
-                                    <span>محرك تقارير موقف الفترة</span>
-                                </Button>
-                            </div>
-                            
-                            {/* مطابقة الوجبات: مطويّة افتراضياً في سطر واحد بالحبوب الثلاث، وزر التعديل يفتح الصفّين A–D */}
-                            <div className="md:col-span-12 bg-white border border-slate-200 p-4 rounded-xl shadow-sm space-y-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm space-y-3">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-xs font-black text-slate-800">⚙️ الوجبات العاملة لتاريخ الموقف:</span>
                                         <ShiftPills shifts={dailyShifts} />
                                     </div>
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => setShowShiftEditor(v => !v)}
-                                        className="whitespace-nowrap"
-                                    >
-                                        {showShiftEditor ? 'إخفاء' : '⚙️ تعديل الوجبات'}
-                                    </Button>
-                                </div>
-                                {showShiftEditor && (<>
                                 <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5 border-b pb-2">
                                     <span>⚙️</span>
                                     <span>مطابقة وجبات الدوام لتاريخ الموقف المحدد:</span>
@@ -489,14 +461,13 @@ export const UnitsScreen = ({ ctx }) => {
                                         </div>
                                     </div>
                                 </div>
-                                </>)}
+                                </div>
                             </div>
-                            </div>
-                        </div>
+                        )}
+                    </div>
 
 
                     {/* شريط الأرقام المدمج: إحصاء الشعبة كلها (لا الوحدة المختارة) من المصنِّف نفسه الذي تعتمده شارات «كافة الوحدات» */}
-                    <div className="text-xs font-black text-slate-600 no-print">📊 إحصاء {org.terms.the} {org.terms.whole} ليوم {getArabicDayName(dailyReportDate)} {dailyReportDate}</div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 no-print">
                         <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-100 shadow-sm px-3 py-2">
                             <span className="text-[11px] font-bold text-slate-600">🏢 الدوام الفعلي {org.terms.forThe}</span>
@@ -637,9 +608,27 @@ export const UnitsScreen = ({ ctx }) => {
                         const DAILY_UNITS = unitNames(org);
                         const shown = staff.filter(s => DAILY_UNITS.includes(s.unit) && matchesStaffSearch(s, periodSearchQuery)
                             && !isLongOrMaternityLeave(getEmployeeDailyStatus(s, dailyReportDate))).length;
+                        // من يطابق البحث ولا تعرضه القائمة: يُذكر سبب غيابه، فلا يظنه المستخدم مفقوداً
+                        const hidden = shown === 0 ? staff.filter(s => matchesStaffSearch(s, periodSearchQuery)).slice(0, 3) : [];
+                        if (shown === 0) return (
+                            <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl">
+                                <EmptySearch query={periodSearchQuery} screen="الموقف اليومي" onClear={() => setPeriodSearchQuery('')}>
+                                    {hidden.map(s => (
+                                        <div key={s.id} className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-[color:var(--ink-2)]">
+                                            {DAILY_UNITS.includes(s.unit) ? (
+                                                <span><span className="text-[color:var(--ink)]">{getTripleName(s.name)}</span> في «{getEmployeeDailyStatus(s, dailyReportDate)}»، ويُعدّ ضمن المجازين ولا تعرضه القائمة</span>
+                                            ) : (<>
+                                                <span><span className="text-[color:var(--ink)]">{getTripleName(s.name)}</span> بلا وحدة في سجله، والموقف اليومي مرتّب حسب الوحدات</span>
+                                                <Button variant="secondary" size="sm" onClick={() => openEditModal(s)}>✏️ تحديد وحدته</Button>
+                                            </>)}
+                                        </div>
+                                    ))}
+                                </EmptySearch>
+                            </div>
+                        );
                         return (
                             <div className="no-print bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 text-xs md:text-sm font-bold">
-                                <span>🔍 {shown > 0 ? `يُعرض ${shown} موظف يطابق «${periodSearchQuery.trim()}» من كل الوحدات` : `لا يوجد في الموقف اليومي من يطابق «${periodSearchQuery.trim()}»`}</span>
+                                <span>🔍 يُعرض {shown} موظف يطابق «{periodSearchQuery.trim()}» من كل الوحدات</span>
                                 <Button variant="secondary" size="sm" onClick={() => setPeriodSearchQuery('')}>
                                     ✕ مسح البحث
                                 </Button>
@@ -709,9 +698,9 @@ export const UnitsScreen = ({ ctx }) => {
                                             <thead>
                                                 <tr className="bg-slate-100/70 text-slate-700 border-b border-slate-200">
                                                     <th className="px-4 py-4 font-black text-slate-600 w-14 text-center text-sm md:text-base">ت</th>
-                                                    <th className="px-5 py-4 font-black text-slate-900 w-2/5 text-right text-sm md:text-base">الاسم الثلاثي</th>
-                                                    <th className="px-4 py-4 font-black text-slate-700 w-1/4 text-center text-sm md:text-base">طبيعة الدوام</th>
-                                                    <th className="px-4 py-4 font-black text-slate-800 w-1/3 text-center text-sm md:text-base">الموقف اليومي</th>
+                                                    <th className="px-5 py-4 font-black text-slate-900 w-1/3 text-right text-sm md:text-base">الاسم الثلاثي</th>
+                                                    <th className="px-4 py-4 font-black text-slate-700 w-1/6 text-center text-sm md:text-base">طبيعة الدوام</th>
+                                                    <th className="px-4 py-4 font-black text-slate-800 w-2/5 text-center text-sm md:text-base">الموقف اليومي</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -774,7 +763,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     return (
                                                         <tr key={emp.id} data-search-hit={searchActive ? '' : undefined} className={`border-b border-slate-100 transition items-center ${isOverride ? `${rowTone.split(' ')[0]}` : 'hover:bg-slate-50/70'}`}>
                                                             <td className={`px-4 py-3.5 text-center text-slate-500 font-extrabold w-14 text-sm md:text-base border-r-4 ${isOverride ? rowTone.split(' ')[1] : 'border-r-transparent'}`}>{idx + 1}</td>
-                                                            <td className="px-5 py-3.5 font-bold text-slate-900 w-2/5">
+                                                            <td className="px-5 py-3.5 font-bold text-slate-900 w-1/3">
                                                                 <div className="flex flex-col gap-0.5">
                                                                     <button type="button" onClick={() => openEditModal(emp)} className={`font-black ${nameTone} self-start hover:underline cursor-pointer text-right rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] text-base md:text-lg`}>
                                                                         {getTripleName(emp.name)}
@@ -786,14 +775,14 @@ export const UnitsScreen = ({ ctx }) => {
                                                                     )}
                                                                 </div>
                                                             </td>
-                                                            <td className="px-4 py-3.5 text-center font-bold text-slate-600 w-1/4">
+                                                            <td className="px-4 py-3.5 text-center font-bold text-slate-600 w-1/6">
                                                                 <span className={`inline-block px-4 py-1.5 rounded-xl text-xs md:text-sm font-black ${
                                                                     dayWork === 'مناوب' ? 'bg-purple-50 text-purple-700 border border-purple-200 shadow-sm' : 'bg-blue-50 text-blue-700 border border-blue-200 shadow-sm'
                                                                 }`}>
                                                                     {dayWork}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-4 py-3.5 text-center w-1/3">
+                                                            <td className="px-4 py-3.5 text-center w-2/5">
                                                                 <select 
                                                                     value={selectValue}
                                                                     aria-label={`الموقف اليومي — ${getTripleName(emp.name)}`}
@@ -842,6 +831,14 @@ export const UnitsScreen = ({ ctx }) => {
                                                                             </button>
                                                                         );
                                                                     })}
+                                                                    {canEdit('staffMaster') && (
+                                                                        <button type="button" onClick={() => openMultiDayPeriod(emp, dailyReportDate)}
+                                                                            aria-label={`تسجيل فترة أكثر من يوم — ${getTripleName(emp.name)}`}
+                                                                            title="تسجيل إجازة أو دورة أو غيرها لأكثر من يوم ابتداءً من تاريخ الموقف"
+                                                                            className="px-2 py-1 rounded-lg border text-[11px] md:text-xs font-black whitespace-nowrap transition cursor-pointer active:scale-95 bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                                                                            📅 أكثر من يوم
+                                                                        </button>
+                                                                    )}
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -874,7 +871,7 @@ export const UnitsScreen = ({ ctx }) => {
                     </StickyBar>
 
                     {periodView === 'timeForm' ? (
-                        <TimeFormView ctx={{ org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive }} />
+                        <TimeFormView ctx={{ org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive, periodSearchQuery, setPeriodSearchQuery, openDailyFor }} />
                     ) : (
                         <FreezePane label="موقف الحضور والدوام للفترة">
                             <table className="w-full text-right border-collapse text-xs md:text-sm">
@@ -899,7 +896,9 @@ export const UnitsScreen = ({ ctx }) => {
                                     {periodReportData.employees.length === 0 ? (
                                         <tr>
                                             <td colSpan="13" className="px-4 py-8 text-center text-slate-500 font-bold">
-                                                🚫 لا توجد نتائج مطابقة لخيارات الفلترة المحددة.
+                                                {searchActive
+                                                    ? <EmptySearch query={periodSearchQuery} screen="موقف الحضور للفترة" onClear={() => setPeriodSearchQuery('')} />
+                                                    : '🚫 لا توجد نتائج مطابقة لخيارات الفلترة المحددة.'}
                                             </td>
                                         </tr>
                                     ) : (
@@ -1180,10 +1179,7 @@ export const UnitsScreen = ({ ctx }) => {
                                     </table>
                                 </FreezePane>
                             ) : (
-                                <div className="p-12 text-center text-gray-500">
-                                    <div className="text-6xl mb-4">🔍</div>
-                                    <p className="text-xl font-bold">لا يوجد موظف بهذا الاسم أو الرقم</p>
-                                </div>
+                                <EmptySearch query={periodSearchQuery} screen={{ overtime: 'العمل الإضافي', nominate: 'ترشيح المناوبين' }[unitsSubView] || 'ملاك الوحدات'} onClear={() => setPeriodSearchQuery('')} />
                             )
                         ) : !selectedUnit ? (
                             // عرض الملصقات

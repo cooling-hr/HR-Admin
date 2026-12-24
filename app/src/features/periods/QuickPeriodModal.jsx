@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DatePicker';
 import { ModalHeader } from '../../ui/ModalHeader';
-import { OPEN_ENDED_PERIOD_TYPES, quickPeriodEnd, statusButtonLabel } from '../../domain/periods';
+import { OPEN_ENDED_PERIOD_TYPES, quickPeriodEnd, statusButtonLabel, STATUS_BUTTON_GROUPS } from '../../domain/periods';
 
 // معالج الفترة السريعة من قائمة الحالة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -14,6 +14,21 @@ export const QuickPeriodModal = ({ ctx }) => {
                 <ModalHeader icon="📅" title={<>{quickPeriod.editingId ? 'تعديل فترة' : 'تسجيل فترة'}: {statusButtonLabel(quickPeriod.category)}</>} onClose={() => setQuickPeriod(null)} />
                 <div className="p-5 space-y-4 text-right overflow-y-auto min-h-0 flex-1">
                     <p className="text-sm font-black text-[color:var(--ink)]">{quickPeriod.empName}</p>
+
+                    {quickPeriod.pickType && (
+                        <div className="space-y-1">
+                            <label htmlFor="quickPeriodType" className="block text-xs font-black text-[color:var(--ink)]">نوع الفترة:</label>
+                            <select id="quickPeriodType" value={quickPeriod.category}
+                                onChange={(e) => setQuickPeriod({ ...quickPeriod, category: e.target.value })}
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-indigo-600">
+                                {STATUS_BUTTON_GROUPS.filter(g => g.label !== null).map(g => (
+                                    <optgroup key={g.label} label={g.label}>
+                                        {g.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    </optgroup>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                     {/* سحب اليد غالباً يأتي بعد غياب فعلي (وليس دائماً)، فيحتاج المسؤول أحياناً
                         إعادة تصنيف فترة غياب قائمة إلى سحب يد بعد صدور قرار إداري/قانوني —

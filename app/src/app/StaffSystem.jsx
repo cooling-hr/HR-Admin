@@ -712,6 +712,12 @@ const BUILD_LABEL = (() => {
             // «اعتباراً من» لتعديل نوع الدوام/الوجبة، وما عدّله المستخدم فيها (null = لم يعدّل)
             const [editWorkFrom, setEditWorkFromState] = useState(() => localDateStr());
             const [editWorkPatch, setEditWorkPatch] = useState(null);
+            // رسائل النقص تحت حقول نافذة الموظف، وصورة السجل عند فتحها لمعرفة هل تغيّر شيء قبل الإغلاق
+            const [editErrors, setEditErrors] = useState({});
+            const editSnapshotRef = React.useRef('');
+            const editSnapshot = (emp) => JSON.stringify(emp, (key, v) => (v === '' || v === false || v === null ? undefined : v));
+            // الانتقال إلى الموقف اليومي ليوم موظف بعينه (من استمارة ضبط الوقت ومن الرئيسية)
+            const dayJumpRef = React.useRef(null);
             const [selectedEmployeeCard, setSelectedEmployeeCard] = useState(null);
             // صنف عزل طباعة البطاقة لا يبقى بعد إغلاقها: لو بقي (متصفح لم يُطلق afterprint)
             // لطبّق عزله على أي طباعة تالية — المصفوفة مثلاً — فأخرجها بيضاء.
@@ -1194,6 +1200,23 @@ const BUILD_LABEL = (() => {
                     },
                 });
             };
+
+            const openDailyFor = (dateStr, emp) => {
+                const query = emp.jobNumber || emp.name || '';
+                dayJumpRef.current = { query, before: periodSearchQuery, arrived: false };
+                setDailyReportDate(dateStr);
+                setPeriodSearchQuery(query);
+                openTab('daily');
+            };
+            // عند مغادرة الموقف اليومي يعود بحث شاشات الوحدات كما كان، إلا إن غيّره المستخدم بيده
+            React.useEffect(() => {
+                const jump = dayJumpRef.current;
+                if (!jump) return;
+                if (navTab === 'daily') { jump.arrived = true; return; }
+                if (!jump.arrived) return;
+                dayJumpRef.current = null;
+                setPeriodSearchQuery(current => (current === jump.query ? jump.before : current));
+            }, [navTab]);
 
             // ignoreOverride: الموقف الطبيعي بلا التعديل اليومي، لرمز المناوب في استمارة ضبط الوقت (المواصفة 6.5)
             const getEmployeeDailyStatus = (empRaw, dateStr, ignoreOverride = false) => {
@@ -2242,7 +2265,7 @@ const BUILD_LABEL = (() => {
                 const buildForm = (items) => {
                     const rows = sortByJobNumberOnly(items.map(i => i.employee)).map(emp => buildRow(itemById[emp.id]));
                     const unknown = rows
-                        .map(r => ({ name: r.employee.name, days: r.cells.filter(c => c.code === UNKNOWN_CODE && !c.isFuture).map(c => c.day) }))
+                        .map(r => ({ employee: r.employee, name: r.employee.name, days: r.cells.filter(c => c.code === UNKNOWN_CODE && !c.isFuture).map(c => c.day) }))
                         .filter(u => u.days.length > 0);
                     return { rows, warning: { unknown } };
                 };
@@ -4183,6 +4206,8 @@ const BUILD_LABEL = (() => {
                 // يُفتح السجل الخام لا المشتق، فلا تُكتب قيم «اليوم» في السجل عند الحفظ
                 const raw = staff.find(s => s.id === employee.id) || employee;
                 setEditingEmployee({...raw});
+                editSnapshotRef.current = editSnapshot({...raw});
+                setEditErrors({});
                 setEditWorkFromState(localDateStr());
                 setEditWorkPatch(null);
                 setShowEditModal(true);
@@ -4190,7 +4215,7 @@ const BUILD_LABEL = (() => {
 
             // إضافة موظف جديد: زر في سطر تصفية الملاك بالشريط الملتصق (AppNav)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
             const openNewEmployee = () => {
-                setEditingEmployee({
+                const blank = {
                     id: Date.now(), name: '', jobNumber: '', jobTitle: '',
                     department: org.departmentShort,
                     section: org.section,
@@ -4203,7 +4228,10 @@ const BUILD_LABEL = (() => {
                     relativePhone: '',
                     photo: '',
                     documents: []
-                });
+                };
+                setEditingEmployee(blank);
+                editSnapshotRef.current = editSnapshot(blank);
+                setEditErrors({});
                 setEditWorkFromState(localDateStr());
                 setEditWorkPatch(null);
                 setShowEditModal(true);
@@ -4295,36 +4323,34 @@ const BUILD_LABEL = (() => {
                     }
                 }
 
-                // التحقق من رقم النقال
-                if (editingEmployee.mobile && editingEmployee.mobile.length > 0) {
-                    const mobilePattern = /^07[0-9]{9}$/;
-                    if (!mobilePattern.test(editingEmployee.mobile)) {
-                        alert('⚠️ رقم النقال غير صحيح!\n\nيجب أن يبدأ بـ 07 ويتكون من 11 رقم.\nمثال: \u20660780 123 4567\u2069');
-                        return;
-                    }
-                }
-
-                // ⛔ التحقق من تكرار الرقم الوظيفي
+                // ⛔ الحقول الإلزامية وصيغة النقال وتكرار الرقم الوظيفي: رسالة تحت كل حقل، والتركيز على أولها
+                const errors = {};
+                const before = staff.find(s => s.id === editingEmployee.id);
+                if (!(editingEmployee.name || '').trim()) errors.name = '⚠️ الاسم مطلوب!';
                 const jobNumStr = normalizeJobNumber(editingEmployee.jobNumber);
-                if (!jobNumStr) {
-                    alert('⚠️ الرقم الوظيفي مطلوب!');
-                    return;
-                }
-                const duplicate = staff.find(s =>
+                const duplicate = jobNumStr && staff.find(s =>
                     normalizeJobNumber(s.jobNumber) === jobNumStr && s.id !== editingEmployee.id
                 );
-                if (duplicate) {
-                    alert(`⛔ الرقم الوظيفي ${jobNumStr} مستخدم مسبقاً!\n\nالموظف: ${duplicate.name}\nالوحدة: ${duplicate.unit}\n\nالرجاء إدخال رقم وظيفي مختلف.`);
+                if (!jobNumStr) errors.jobNumber = '⚠️ الرقم الوظيفي مطلوب!';
+                else if (duplicate) errors.jobNumber = `⛔ الرقم الوظيفي ${jobNumStr} مستخدم مسبقاً!\n\nالموظف: ${duplicate.name}\nالوحدة: ${duplicate.unit}\n\nالرجاء إدخال رقم وظيفي مختلف.`;
+                // الوحدة إلزامية للجديد، وللقائم إن كانت له وحدة قبل التعديل
+                if (!(editingEmployee.unit || '').trim() && (!before || (before.unit || '').trim())) errors.unit = '⚠️ الوحدة مطلوبة!';
+                if (editingEmployee.mobile && !/^07[0-9]{9}$/.test(editingEmployee.mobile)) {
+                    errors.mobile = '⚠️ رقم النقال غير صحيح!\n\nيجب أن يبدأ بـ 07 ويتكون من 11 رقم.\nمثال: \u20660780 123 4567\u2069';
+                }
+                setEditErrors(errors);
+                const firstError = ['name', 'jobNumber', 'unit', 'mobile'].find(f => errors[f]);
+                if (firstError) {
+                    const input = document.getElementById('edit-' + firstError);
+                    if (input) {
+                        input.scrollIntoView({ block: 'center' });
+                        input.focus({ preventScroll: true });
+                    }
                     return;
                 }
                 
                 // التحقق من نوع العملية: إذا كان المعرف موجوداً في القائمة → تعديل، وإلا → إضافة جديدة
-                const isNewEmployee = !staff.some(s => s.id === editingEmployee.id);
-                const confirmMsg = isNewEmployee 
-                    ? '✅ هل أنت متأكد من إضافة هذا الموظف الجديد؟\n\nسيتم إضافة الموظف إلى القاعدة فوراً.' 
-                    : '✅ هل أنت متأكد من حفظ التعديلات؟\n\nسيتم تحديث بيانات الموظف فوراً.';
-                
-                if (!confirm(confirmMsg)) return;
+                const isNewEmployee = !before;
                 
                 let updatedStaff;
                 const employeeToSave = {
@@ -4368,7 +4394,10 @@ const BUILD_LABEL = (() => {
                 stopCamera();
             };
 
+            // Esc وزر الإغلاق يمران من هنا: يُسأل المستخدم فقط إن غيّر شيئاً
             const cancelEdit = () => {
+                const changed = editWorkPatch !== null || editSnapshot(editingEmployee) !== editSnapshotRef.current;
+                if (changed && !window.confirm('لم تُحفظ التعديلات. هل تغلق وتتركها؟')) return;
                 setShowEditModal(false);
                 setEditingEmployee(null);
                 setEditWorkPatch(null);
@@ -4488,6 +4517,7 @@ const BUILD_LABEL = (() => {
                 };
             })();
             const updateEditField = (field, value) => {
+                setEditErrors(prev => (prev[field] ? { ...prev, [field]: undefined } : prev));
                 if ((field === 'workType' || field === 'squad') && editWork && !editWork.isNew) {
                     updateEditWork({ [field]: value });
                 } else if (field === 'name' && value) {
@@ -4977,6 +5007,12 @@ const BUILD_LABEL = (() => {
                 safeStorage.setItem('staffData', JSON.stringify(updated));
                 pushDataToCloud(buildCloudBundle({ staffData: updated }));
                 if (typeof logAuditEvent === 'function') logAuditEvent('delete_period:' + p.type + ':' + (emp.jobNumber || emp.id), currentUserName);
+            };
+
+            // «أكثر من يوم» في الموقف اليومي: نافذة الفترة نفسها، ونوعها يُختار داخلها (pickType)
+            const openMultiDayPeriod = (emp, dateStr) => {
+                if (!canEdit('staffMaster')) { alert('⛔ عذراً، ليس لديك صلاحية تعديل موقف المنتسبين!'); return; }
+                setQuickPeriod({ empId: emp.id, empName: emp.name, category: 'إجازة اعتيادية', from: dateStr, mode: 'duration', count: '', unit: 'days', to: '', pickType: true });
             };
 
             const saveQuickPeriod = () => {
@@ -5803,7 +5839,7 @@ return (
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
-                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays }} />
+                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays, staff: staffToday, getEmployeeDailyStatus, openDailyFor, openEditModal, setSelectedEmployeeCard }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'dashboard' ? (
@@ -5813,7 +5849,7 @@ return (
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, openTab, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
@@ -5821,7 +5857,7 @@ return (
                         ) : view === 'safety' && activeNav.tab.sub === 'sizes' ? (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth }} />
+                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds }} />
                                                 )}
                         </div>
                     </main>
@@ -5881,7 +5917,7 @@ return (
 
             {showSquadSchedule && <SquadScheduleModal ctx={{ org, BOC_LOGO_DATA_URI, getSquadsOnDuty, setShowSquadSchedule, setSquadMonth, squadMonth, squadRosters }} />}
 
-            {showEditModal && editingEmployee && <EditEmployeeModal ctx={{ org, canEdit, cancelEdit, capturePhoto, editingEmployee, editWork, editWorkFrom, setEditWorkFrom, updateEditWork, saveEmployeeEdit, showCamera, staff, startCamera, stopCamera, updateEditField, videoRef }} />}
+            {showEditModal && editingEmployee && <EditEmployeeModal ctx={{ org, canEdit, cancelEdit, capturePhoto, editingEmployee, editErrors, editWork, editWorkFrom, setEditWorkFrom, updateEditWork, saveEmployeeEdit, showCamera, staff, startCamera, stopCamera, updateEditField, videoRef }} />}
                     
                     {showPrintForm && <NewEmployeeFormPrint ctx={{ org, setShowPrintForm }} />}
                     

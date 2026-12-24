@@ -3,6 +3,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
 import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
 import { SearchBox } from '../../ui/SearchBox';
+import { EmptySearch } from '../../ui/EmptySearch';
 import { tabHref } from '../shell/navSections';
 import { getJobRank } from '../../domain/sorting';
 import { getMissingFields } from '../../domain/employees';
@@ -415,7 +416,9 @@ export const DashboardScreen = ({ ctx }) => {
                     const pct = (n, d) => d > 0 ? Math.round(n / d * 100) : 0;
                     const total = staff.length;
 
-                    if (res.length === 0) return (
+                    if (res.length === 0) return unifiedQuery.trim() ? (
+                        <EmptySearch query={unifiedQuery} screen="الاستعلام والإحصاءات" onClear={() => setUnifiedQuery('')} />
+                    ) : (
                         <div className="text-center py-10 text-gray-400">
                             <div className="text-4xl mb-2">🔍</div>
                             <div className="font-bold">لا توجد نتائج مطابقة</div>

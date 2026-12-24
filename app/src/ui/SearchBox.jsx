@@ -144,8 +144,8 @@ if (typeof document !== 'undefined') {
     });
     document.addEventListener('keydown', () => { lastPointerType = ''; }, true);
 }
-// اختصار «/»: مستمع واحد على الوثيقة، يسجّله الصندوق الذي يحمل primary فقط
-const useSlashShortcut = (enabled) => {
+// اختصار «/»: مستمع واحد على الوثيقة، يسجّله الصندوق الذي يحمل primary فقط (وصندوق الرئيسية)
+export const useSlashShortcut = (enabled) => {
     useEffect(() => {
         if (!enabled) return undefined;
         const onKey = (e) => {
