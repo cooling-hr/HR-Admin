@@ -361,6 +361,8 @@ const handleLogout = () => {
     currentSessionIdRef.current = null;
     setCurrentUserRole(null);
     setCurrentUserName('');
+    // كالسحابية: بدونها تبقى البيانات ظاهرة بعد الخروج، ولا مدخل للدخول إلا بتحديث الصفحة
+    setShowWelcome(true);
 };
 
 // فحص نبض الجلسة النشطة وطرد الجلسات في حال تسجيل الدخول من مكان آخر
