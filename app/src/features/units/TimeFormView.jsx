@@ -1,8 +1,8 @@
 import React from 'react';
 import { FreezePane } from '../../ui/FreezePane';
-import { UNKNOWN_CODE, resolveCodeTable } from '../../domain/timeForm';
+import { UNKNOWN_CODE, resolveCodeTable, timeFormTitle } from '../../domain/timeForm';
 import { dailyStatusCategory } from '../../domain/dailyCounts';
-import { localDateStr, getArabicDayName } from '../../core/dates';
+import { localDateStr, getArabicDayName, getArabicMonthLabel } from '../../core/dates';
 import { getTripleName } from '../../core/arabic';
 
 // لون خانة الرمز حسب فئة الموقف اليومي نفسها (dailyStatusCategory)، بأصناف كاملة لا تُركَّب
@@ -12,21 +12,17 @@ const CODE_CLASS_BY_CATEGORY = {
     excused: 'bg-sky-100 text-sky-800', absent: 'bg-red-100 text-red-800', suspended: 'bg-red-200 text-red-800', other: 'bg-slate-100 text-slate-700'
 };
 const UNKNOWN_CLASS = 'bg-red-200 text-red-800 ring-2 ring-red-500';
-const CELL = 'border border-slate-300 text-center';
+// كل خانة تحمل حدّيها الأيمن والسفلي بنفسها (border-separate بلا تباعد): الحدود المدموجة يرسمها الجدول
+// فلا تتحرك مع الخانات المثبَّتة، وتظهر حدود الصفوف المارّة تحت الرأس من بين خاناته
+const CELL = 'border-r border-b border-slate-300 text-center';
 // حدّ أسفل صفّي كل موظف، فلا تُنسب ساعات موظف إلى رموز الذي يليه عند التمرير
 const ROW_END = 'border-b-2 border-b-slate-500';
-// اسم اليوم بلا «ال» وبحرفين: الأحد والأربعاء كانا يظهران معاً «الأ»
-// حدود الخانة الثابتة في border-collapse يرسمها الجدول فلا تتحرك معها عند التمرير، فيُرسم خطّها
-// الأيمن (جهة الأيام، والجدول من اليسار إلى اليمين) والسفلي بظلّ داخلي يتحرك معها
-const STICKY_HEAD_EDGE = 'shadow-[inset_-1px_0_0_0_#94a3b8,inset_0_-1px_0_0_#94a3b8]';
 // رأس الأيام يثبت مع التمرير (--freeze-top من FreezePane)، وركن الاسم فوق خانات الرأس وخانات الأسماء
 const HEAD = 'sticky top-[var(--freeze-top)] z-[12]';
-const HEAD_EDGE = 'shadow-[inset_0_-1px_0_0_#94a3b8]';
-const STICKY_ROW_EDGE = 'shadow-[inset_-1px_0_0_0_#94a3b8,inset_0_-2px_0_0_#64748b]';
 
 // استمارة ضبط الوقت على الشاشة: صفّان لكل موظف (الرموز ثم الساعات الإضافية)، استمارة الملاك أو العقود
 export const TimeFormView = ({ ctx }) => {
-    const { timeFormData, timeFormKind, timeFormCodeEdits, searchActive } = ctx;
+    const { org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive } = ctx;
     const todayStr = localDateStr();
     const isContracts = timeFormKind === 'contracts';
     const rows = isContracts ? timeFormData.contractRows : timeFormData.staffRows;
@@ -34,6 +30,7 @@ export const TimeFormView = ({ ctx }) => {
     const unknownTotal = unknown.reduce((sum, u) => sum + u.days.length, 0);
     const { ym, daysInMonth } = timeFormData;
     const days = Array.from({ length: 31 }, (_, i) => i + 1);
+    const formLabel = `${timeFormTitle(timeFormKind, org)}، ${getArabicMonthLabel(ym)}`;
 
     return (
         <div className="py-3 space-y-3">
@@ -44,7 +41,7 @@ export const TimeFormView = ({ ctx }) => {
             )}
 
             {unknown.length > 0 && (
-                <div className="mx-3 bg-red-100 text-red-800 border border-red-200 rounded-xl px-4 py-2 text-xs font-bold no-print">
+                <div className="mx-3 bg-red-100 text-red-800 border border-red-200 rounded-xl px-4 py-2 text-xs font-bold max-h-24 overflow-y-auto no-print">
                     ⚠️ {unknownTotal} خانة بلا رمز ({UNKNOWN_CODE})، صحّح موقفها قبل الطباعة:{' '}
                     {unknown.map((u, i) => (
                         <span key={i} className="inline-block ml-3">{getTripleName(u.name)} (الأيام {u.days.join('، ')})</span>
@@ -53,26 +50,26 @@ export const TimeFormView = ({ ctx }) => {
             )}
 
             {/* الجدول من اليسار إلى اليمين (طلب أسامة 2026-11-17): التسلسل والرقم والاسم عند اليسار والأيام 1..31 نحو اليمين */}
-            <FreezePane dir="ltr">
-                <table className="border-collapse text-xs">
+            <FreezePane dir="ltr" label={formLabel}>
+                <table aria-label={formLabel} className="w-full border-separate border-spacing-0 text-xs">
                     <thead data-freeze-head="">
                         <tr className="bg-slate-100 text-slate-800 font-black">
-                            <th className={`${CELL} ${HEAD} ${HEAD_EDGE} bg-slate-100 px-1 py-1`}>ت</th>
-                            <th className={`${CELL} ${HEAD} ${HEAD_EDGE} bg-slate-100 px-1 py-1 w-14 leading-tight`}>الرقم الوظيفي</th>
-                            <th className={`${CELL} px-2 py-1 min-w-[150px] sticky left-0 top-[var(--freeze-top)] z-[15] bg-slate-100 ${STICKY_HEAD_EDGE}`}>الاسم الثلاثي</th>
-                            <th className={`${CELL} ${HEAD} ${HEAD_EDGE} bg-slate-100 px-1 py-1 w-10 leading-tight`}>نوع الحركة</th>
+                            <th scope="col" className={`${CELL} ${HEAD} bg-slate-100 px-1 py-1`}>ت</th>
+                            <th scope="col" className={`${CELL} ${HEAD} bg-slate-100 px-1 py-1 w-14 leading-tight`}>الرقم الوظيفي</th>
+                            <th scope="col" className={`${CELL} px-2 py-1 min-w-[7rem] sm:min-w-[150px] sticky left-0 top-[var(--freeze-top)] z-[15] bg-slate-100`}>الاسم الثلاثي</th>
+                            <th scope="col" className={`${CELL} ${HEAD} bg-slate-100 px-1 py-1 w-10 leading-tight`}>نوع الحركة</th>
                             {days.map(day => {
                                 const out = day > daysInMonth;
                                 const dateStr = `${ym}-${String(day).padStart(2, '0')}`;
                                 const isToday = dateStr === todayStr;
                                 return (
-                                    <th key={day} title={out ? undefined : getArabicDayName(dateStr)} aria-current={isToday ? 'date' : undefined}
-                                        className={`${CELL} ${HEAD} ${HEAD_EDGE} px-0 py-1 min-w-[26px] ${isToday ? 'bg-[var(--action)] text-white' : out ? 'bg-slate-200' : 'bg-slate-100'}`}>
+                                    <th key={day} scope="col" title={out ? undefined : getArabicDayName(dateStr)} aria-current={isToday ? 'date' : undefined}
+                                        className={`${CELL} ${HEAD} px-0 py-1 min-w-[26px] ${isToday ? 'bg-[var(--action)] text-white' : out ? 'bg-slate-200' : 'bg-slate-100'}`}>
                                         <div className="font-mono">{day}</div>
                                     </th>
                                 );
                             })}
-                            <th className={`${CELL} ${HEAD} ${HEAD_EDGE} bg-slate-100 px-1 py-1 w-10 leading-tight`}>مجموع الساعات</th>
+                            <th scope="col" className={`${CELL} ${HEAD} bg-slate-100 px-1 py-1 w-10 leading-tight`}>مجموع الساعات</th>
                         </tr>
                     </thead>
                     {/* صفّا كل موظف في tbody واحد، فيتلوّن اسمه عند المرور على أيٍّ منهما */}
@@ -81,7 +78,7 @@ export const TimeFormView = ({ ctx }) => {
                                 <tr data-search-hit={searchActive ? '' : undefined}>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{idx + 1}</td>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{row.employee.jobNumber}</td>
-                                    <td rowSpan={2} className={`${CELL} ${ROW_END} px-2 text-right font-bold whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-indigo-50 dark:group-hover:!bg-slate-700 ${STICKY_ROW_EDGE}`}>{getTripleName(row.employee.name)}</td>
+                                    <td rowSpan={2} className={`${CELL} ${ROW_END} px-2 text-right font-bold leading-tight sm:whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-indigo-50 dark:group-hover:!bg-slate-700`}>{getTripleName(row.employee.name)}</td>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1`}></td>
                                     {row.cells.map(cell => {
                                         if (!cell.inMonth) return <td key={cell.day} className={`${CELL} bg-slate-200`}></td>;

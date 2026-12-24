@@ -22,7 +22,7 @@ export const StickyBar = ({ className = '', children }) => {
         }
     }, []);
     return (
-        <div ref={measure} data-sticky-bar="" className={`sticky z-20 no-print bg-[var(--surface)] border-b border-[color:var(--border)] ${className}`} style={{ top: 'var(--nav-h, 62px)' }}>
+        <div ref={measure} data-sticky-bar="" className={`sticky z-20 -mx-px no-print bg-[var(--surface)] border-b border-[color:var(--border)] ${className}`} style={{ top: 'var(--nav-h, 62px)' }}>
             {children}
         </div>
     );

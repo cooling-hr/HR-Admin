@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Segmented } from '../../ui/Segmented';
 import { MonthPicker, monthLabelAr } from '../../ui/MonthPicker';
@@ -22,6 +22,15 @@ const addMonths = (ym, n) => {
 export const PeriodToolbar = ({ ctx }) => {
     const { org, periodView, setPeriodView, timeFormKind, setTimeFormKind, showTimeForm, timeFormData, setShowCodesGuide, printTimeForm, exportTimeFormExcel, openPeriodReport, downloadPeriodReport, periodReportData, periodStartDate, periodEndDate, setPeriodStartDate, setPeriodEndDate, setPeriodPreset, selectTimeFormMonth, periodUnitFilter, setPeriodUnitFilter, periodWorkTypeFilter, setPeriodWorkTypeFilter } = ctx;
     const [freeOpen, setFreeOpen] = useState(false);
+    const viewsRef = useRef(null);
+    // على الهاتف يُمرَّر المبدّل أفقياً، فالمختار يُوسَّط فيه (تمرير الغلاف وحده لا الصفحة)
+    useLayoutEffect(() => {
+        const box = viewsRef.current;
+        const on = box?.querySelector('[aria-pressed="true"]');
+        if (!on || box.scrollWidth <= box.clientWidth) return;
+        const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+        box.scrollBy({ left: (r.left + r.right) / 2 - (b.left + b.right) / 2 });
+    }, [periodView, timeFormKind]);
 
     const isForm = periodView === 'timeForm';
     const shownCount = !isForm ? periodReportData.employees.length
@@ -50,7 +59,7 @@ export const PeriodToolbar = ({ ctx }) => {
     return (
         <div className="px-3 py-2 space-y-1.5">
             <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 overflow-x-auto">
+                <div ref={viewsRef} className="flex-1 min-w-0 overflow-x-auto">
                     <Segmented
                         ariaLabel="المعروض"
                         equal={false}

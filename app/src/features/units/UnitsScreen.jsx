@@ -508,15 +508,15 @@ export const UnitsScreen = ({ ctx }) => {
                             {/* بيان الوجبات العاملة لتاريخ الموقف: للعرض فقط */}
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <ShiftPills shifts={dailyShifts} />
+                                <Button variant="secondary" size="sm" onClick={downloadDailyReport}
+                                    title="ملف Excel لكشف الموقف مباشرة"
+                                    className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
+                                    📥 تصدير Excel
+                                </Button>
                                 <Button variant="primary" size="sm" onClick={openDailyReport}
                                     title="تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب"
                                     className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
                                     🖨️ طباعة
-                                </Button>
-                                <Button variant="secondary" size="sm" onClick={downloadDailyReport}
-                                    title="ملف Excel للمعروض مباشرة"
-                                    className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
-                                    📥 تصدير Excel
                                 </Button>
                             </div>
                         </div>
@@ -806,7 +806,7 @@ export const UnitsScreen = ({ ctx }) => {
                 </div>
             ) : unitsSubView === 'periodReport' ? (
                 // بطاقة واحدة بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
-                <div className="bg-white rounded-2xl shadow-lg border border-slate-100">
+                <div className="bg-white rounded-2xl shadow-lg border border-slate-100 pb-4">
                     <div className="px-4 pt-3">
                         <PageHeader
                             compact
@@ -814,7 +814,7 @@ export const UnitsScreen = ({ ctx }) => {
                             icon="chart-column"
                             title={periodView === 'timeForm' ? timeFormTitle(timeFormKind, org) : 'موقف الحضور والدوام للفترة'}
                             description={periodView === 'timeForm' ? 'صفّان لكل منتسب: رمز اليوم، وتحته ساعات الإضافي' : 'أيام الحضور تُحسب للأيام المنقضية حتى اليوم'}
-                            meta={<span className="text-xs font-black text-[color:var(--action-ink)]">من {periodStartDate} إلى {periodEndDate} · {periodReportData.summary.totalDaysCount} يوماً</span>}
+                            meta={<span className="text-xs font-black text-[color:var(--action-ink)]">من <bdi dir="ltr">{periodStartDate}</bdi> إلى <bdi dir="ltr">{periodEndDate}</bdi> · {periodReportData.summary.totalDaysCount} يوماً</span>}
                         />
                     </div>
 
@@ -823,25 +823,25 @@ export const UnitsScreen = ({ ctx }) => {
                     </StickyBar>
 
                     {periodView === 'timeForm' ? (
-                        <TimeFormView ctx={{ timeFormData, timeFormKind, timeFormCodeEdits, searchActive }} />
+                        <TimeFormView ctx={{ org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive }} />
                     ) : (
-                        <FreezePane>
+                        <FreezePane label="موقف الحضور والدوام للفترة">
                             <table className="w-full text-right border-collapse text-xs md:text-sm">
                                 <thead data-freeze-head="">
                                     <tr className="bg-slate-100 text-slate-800 border-b border-slate-200 font-black text-[12px]">
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center w-10">ت</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-4 py-3.5 text-right">الاسم الكامل</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">الرقم الوظيفي</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">طبيعة الدوام</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-emerald-700">أيام الحضور</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-emerald-800">دوام إضافي</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-amber-900 font-black">ساعات الإضافي ⚡</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-rose-700">إجازات</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-purple-700">دورات</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-indigo-700">إيفادات</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-teal-700">خارج {org.terms.the}</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-red-700">غياب</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">سجل الأيام</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center w-10">ت</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-4 py-3.5 text-right">الاسم الكامل</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center">الرقم الوظيفي</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center">طبيعة الدوام</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-emerald-700">أيام الحضور</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-emerald-800">دوام إضافي</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-amber-900 font-black">ساعات الإضافي ⚡</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-rose-700">إجازات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-purple-700">دورات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-indigo-700">إيفادات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-teal-700">خارج {org.terms.the}</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-red-700">غياب</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center">سجل الأيام</th>
                                     </tr>
                                 </thead>
                                 <tbody>
