@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { hasLatinLetters, latinKeysToArabic } from '../core/arabic';
 
-// مربع البحث الموحّد في الشريط العلوي: يستعمله «الوحدات والموقف» وأقسام الجدول المشترك
+// مربع البحث الموحّد في الشريط العلوي: يستعمله تبويبات الوحدات وتبويبات الجدول المشترك
 // (الملاك، التقييم، الماء، السلامة)، فيتطابق شكلهما وثباتهما بالبناء لا بالنسخ.
 // لون مميّز والبحث فعّال: ما تحته مُصفّى، لا موظفون مفقودون.
 // الوضع الليلي: الحقل يبقى شفافاً ومؤشر التركيز يظهر بقاعدتين في القالبين (ابحث عن SearchBox هناك).
@@ -91,7 +91,7 @@ const isTextEntry = (el) => {
     if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
     return tag === 'INPUT' && !NON_TEXT_INPUTS.includes(String(el.type || '').toLowerCase());
 };
-// ظاهر على الشاشة فعلاً: صندوق لوحة التحكم ليس في الشريط الملتصق، فبعد التمرير إلى أسفل لا يُنقل إليه مؤشر لا يُرى (Antigravity)
+// ظاهر على الشاشة فعلاً: صندوق «الاستعلام والإحصاءات» ليس في الشريط الملتصق، فبعد التمرير إلى أسفل لا يُنقل إليه مؤشر لا يُرى (Antigravity)
 const stickySearchInput = () => Array.from(document.querySelectorAll('input[data-sticky-search]'))
     .find(el => {
         if (el.disabled || el.getClientRects().length === 0) return false;
@@ -151,7 +151,7 @@ const useSlashShortcut = (enabled) => {
         return () => document.removeEventListener('keydown', onKey);
     }, [enabled]);
 };
-// block: بعرض حاويته كلها (صندوق «البحث والاستعلام» في لوحة التحكم)، وإلا موضع الشريط العلوي الثابت.
+// block: بعرض حاويته كلها (صندوق «البحث والاستعلام» في «الاستعلام والإحصاءات»)، وإلا موضع الشريط العلوي الثابت.
 export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block = false, placeholder = 'بحث بالاسم أو الرقم الوظيفي...' }) => {
     const inputRef = useRef(null);
     const { guess, apply, handleKey } = useArabicGuess(value, onChange, inputRef);

@@ -64,7 +64,7 @@ export const AppHeader = ({ ctx }) => {
                             <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)}></div>
                             <div className="absolute left-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 text-right animate-fadeIn">
                                 <AuthViews.UserMenuItems ctx={{ currentUserRole, setShowUserMenu, handleOpenUserManagement, fetchAvailableSnapshots, setShowRestoreCenterModal, getDevicePinLockFor, currentUserIdRef, clearDevicePinLock }} />
-                                {/* مسح القاعدة إجراء إدارة نظام، فمكانه هنا مع الحسابات لا في لوحة التحكم،
+                                {/* مسح القاعدة إجراء إدارة نظام، فمكانه هنا مع الحسابات لا بين شاشات العمل،
                                     وفي آخر القائمة مفصولاً بحد أحمر. المدير يمسح مباشرة، والإداري ومُدخل
                                     البيانات يقدّمان طلب موافقة (المسار في clearAllData)، والمستعرض لا يراه. */}
                                 {currentUserRole !== 'viewer' && (

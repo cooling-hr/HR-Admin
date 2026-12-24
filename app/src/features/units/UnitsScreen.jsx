@@ -112,7 +112,7 @@ const ShiftPills = ({ shifts }) => (<>
     <span title="الوجبة المسائية (12 ساعة) العاملة في تاريخ الموقف" className="bg-indigo-700 text-white rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🌙 مسائي {shifts.night12}</span>
 </>);
 
-// شاشة الوحدات بشاشاتها الفرعية الثلاث (الموقف اليومي، تقرير الفترة، الوحدات). الحالة والمنطق
+// شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
     const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
@@ -286,7 +286,7 @@ export const UnitsScreen = ({ ctx }) => {
                 </div>
             )}
             {/* شاشات القسم الثلاث انتقلت إلى الشريط الملتصق أعلى الصفحة، في صفّ تحت
-                الأقسام، فتبقى ظاهرة مع التمرير — انظر «شاشات الوحدات والموقف» داخل <nav>. */}
+                الأقسام، فتبقى ظاهرة مع التمرير — انظر تبويبات القسم داخل <nav>. */}
 
             {unitsSubView === 'dailyStatus' ? (
                 <div className="space-y-5 animate-fadeIn">
@@ -604,7 +604,7 @@ export const UnitsScreen = ({ ctx }) => {
                                 return true;
                             });
                              if (unitDailyStaff.length === 0) return null;
-                             // نفس دالة ترتيب "الوحدات والموقف" — معيار واحد موحَّد في كل شاشات الوحدات:
+                             // نفس دالة ترتيب «ملاك الوحدات» — معيار واحد موحَّد في كل شاشات الوحدات:
                              // أولويات عامة، ثم مسؤولو الوحدة، ثم الهرمية الوظيفية، والعقود تُحسَب دائماً
                              // أدنى رتبة (mainCategory=100) فتنتهي في آخر كل قائمة وحدة تلقائياً
                              const sortedStaff = sortByJobTitleHierarchy(unitDailyStaff, unitName);

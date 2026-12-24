@@ -22,6 +22,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
 import { WaterExcludedScreen } from '../features/water/WaterExcludedScreen';
 import { WaterMemoScreen } from '../features/water/WaterMemoScreen';
@@ -143,7 +144,7 @@ const BUILD_LABEL = (() => {
                 }
                 return [...groups.values()].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
             }, [staff, todayStr]);
-            // دورات الترشيح التي اقتربت أو بدأت ولم تُوزَّع وجباتها (من السجل الخام): تنبيه تبويب الوحدات
+            // دورات الترشيح التي اقتربت أو بدأت ولم تُوزَّع وجباتها (من السجل الخام): تنبيه شاشات الوحدات
             const pendingNomCycles = useMemo(() => pendingNominations(staff, todayStr), [staff, todayStr]);
             // كل الدورات المعلّقة مهما بعد بدؤها: لفتح نافذة التوزيع قبل تنبيه الأسبوع
             const allNomCycles = useMemo(() => pendingNominations(staff, todayStr, 3650), [staff, todayStr]);
@@ -2354,7 +2355,7 @@ const BUILD_LABEL = (() => {
                                 content: `━━━ ${unitName} ━━━`
                             });
                             
-                            // نفس معيار الترتيب المعروض على الشاشة ("الوحدات والموقف" و"الموقف اليومي")،
+                            // نفس معيار الترتيب المعروض على الشاشة («ملاك الوحدات» و«الموقف اليومي»)،
                             // فلا يختلف التصدير/الطباعة عمّا يراه المدخِل حيّاً — والعقود تنتهي آخر كل وحدة
                             let sortedStaff = sortByJobTitleHierarchy(unitDailyStaff, unitName);
                             if (unitName === headquartersUnit(org)) {
@@ -3929,7 +3930,7 @@ const BUILD_LABEL = (() => {
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v9.9.7 Enterprise Cloud Edition',
+                        version: 'v10.0 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -4144,7 +4145,7 @@ const BUILD_LABEL = (() => {
                 setShowEditModal(true);
             };
 
-            // إضافة موظف جديد: زر في سطر شرائح الملاك بالشريط الملتصق (AppNav)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
+            // إضافة موظف جديد: زر في سطر تصفية الملاك بالشريط الملتصق (AppNav)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
             const openNewEmployee = () => {
                 setEditingEmployee({
                     id: Date.now(), name: '', jobNumber: '', jobTitle: '',
@@ -5744,9 +5745,11 @@ return (
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
                             <HomeScreen ctx={{ confirmHijriHolidayStart, navBadges, pendingHijri, showBackupWarning, stats, upcomingHolidays }} />
-                        ) : view === 'dashboard' || view === 'files' ? (
+                        ) : view === 'files' ? (
+                            <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
+                        ) : view === 'dashboard' ? (
                             <div className="space-y-5">
-                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
+                                <DashboardScreen ctx={{ org, clearUnifiedSearch, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
                             </div>
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
@@ -5763,7 +5766,7 @@ return (
                                                 )}
                         </div>
                     </main>
-                    {/* النوافذ العامة خارج main وخارج فرع لوحة التحكم: أزرارها في الشريط وقائمة المستخدم
+                    {/* النوافذ العامة خارج main وخارج فروع الشاشات: أزرارها في الشريط وقائمة المستخدم
                         ظاهرة في كل التبويبات، وكانت لا تُرسم إلا في اللوحة (2026-12-05). وبعد شاشة الترحيب في DOM فتعلوها. */}
             {/* نافذة تفاصيل المزامنة السحابية والمحلية لشعبة تبريد المركز */}
             <AuthViews.SyncModal ctx={{ showSyncModal, setShowSyncModal, cloudSyncStatus, syncStatus, pushDataToServer, isOffline }} />
@@ -5825,7 +5828,7 @@ return (
                     
                     <footer className="bg-gray-800 text-white mt-12 py-6 text-center">
                         <p>© 2026 {org.company} - {org.section}</p>
-                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v9.9.7 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
+                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v10.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>
             );

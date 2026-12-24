@@ -68,7 +68,7 @@ export const SafetySizesScreen = ({ ctx }) => {
                 <PageHeader accent="orange" icon="shield-check" title="إحصاء المقاسات" />
             </div>
             <div className="p-5 border-t border-[color:var(--border)] bg-[var(--surface-muted)] no-print">
-                {/* عنوان الإحصاء ورأس لوحة التحكم */}
+                {/* عنوان الإحصاء */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                     <div className="flex items-center gap-2">
                         <Icon name="chart-column" className="w-5 h-5 text-[color:var(--action)]" />
