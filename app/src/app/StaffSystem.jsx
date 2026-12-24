@@ -21,6 +21,8 @@ import { refocusAfterModalClose } from '../ui/SearchBox';
 import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
+import { HomeScreen } from '../features/home/HomeScreen';
+import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
 import { UnitsScreen } from '../features/units/UnitsScreen';
 import { NominateShiftModal } from '../features/shifts/NominateShiftModal';
 import { ShiftEndModal } from '../features/shifts/ShiftEndModal';
@@ -143,7 +145,23 @@ const BUILD_LABEL = (() => {
             // كل الدورات المعلّقة مهما بعد بدؤها: لفتح نافذة التوزيع قبل تنبيه الأسبوع
             const allNomCycles = useMemo(() => pendingNominations(staff, todayStr, 3650), [staff, todayStr]);
             const [shiftAssignmentKey, setShiftAssignmentKey] = useState(null);
-            const [view, setView] = useState('dashboard');
+            // التنقل: navTab وحده هو الحالة ومصدره location.hash (فيعمل زر الرجوع)، وview مشتقة منه
+            const [navTab, setNavTab] = useState('home');
+            const [staffFilter, setStaffFilter] = useState('all'); // all | morning | shift | contract، تبقى عند العودة إلى الملاك
+            const activeNav = findTab(navTab); // null في الرئيسية
+            const view = !activeNav ? 'home' : navTab === 'staff' ? staffFilter : activeNav.tab.view;
+            React.useEffect(() => {
+                const onHash = () => setNavTab(tabFromHash(window.location.hash));
+                window.addEventListener('hashchange', onHash);
+                return () => window.removeEventListener('hashchange', onHash);
+            }, []);
+            const openTab = (id) => { window.location.hash = tabHref(id); };
+            const goHome = () => {
+                // بلا إضافة إلى سجل المتصفح. وإن رفضه المتصفح يُكتب العنوان العادي كي لا يبقى الرمز القديم
+                try { window.history.replaceState(null, '', window.location.pathname + window.location.search); }
+                catch (e) { window.location.hash = tabHref('home'); }
+                setNavTab('home');
+            };
 
             // حركة فتح التبويب: تُعاد بضبط الصنف يدوياً لا بـ key={view}.
             // key كان سيُجبر React على إعادة تركيب الشجرة كاملة عند كل تنقّل،
@@ -168,7 +186,7 @@ const BUILD_LABEL = (() => {
             // غير ضارّ في الحالتين، ولا يمسّ تمرير أي حاوية داخلية فرعية بتمريرها الخاص.
             React.useLayoutEffect(() => {
                 window.scrollTo({ top: 0, behavior: 'auto' });
-            }, [view]);
+            }, [navTab, view]);
             React.useEffect(() => {
                 const el = mainContentRef.current;
                 if (!el) return;
@@ -188,13 +206,22 @@ const BUILD_LABEL = (() => {
                 // احتياط: مع «تقليل الحركة» لا يقع حدث انتهاء أصلاً
                 const t = setTimeout(() => el.classList.remove('tab-enter'), 400);
                 return () => { clearTimeout(t); el.removeEventListener('animationend', onEnd); };
-            }, [view]);
-            // آخر شريحة زارها المستخدم في كل قسم — العودة إلى «الملاك» تعيده إلى شريحته
-            // لا إلى «الكل» دائماً، وهو ما يتوقّعه من يعمل على «المناوبين» طوال اليوم
-            const [sectionMemory, setSectionMemory] = useState({});
+            }, [navTab, view]);
+            // الرابط المنقور يختفي مع تبدّل الشاشة فيضيع تركيز لوحة المفاتيح: يُعاد إلى سطر التبويب الذي
+            // خرج منه المستخدم في الرئيسية، أو إلى التبويب المفتوح في القسم
+            const prevNavTabRef = React.useRef(navTab);
+            React.useEffect(() => {
+                const prev = prevNavTabRef.current;
+                prevNavTabRef.current = navTab;
+                if (prev === navTab) return;
+                const focused = document.activeElement;
+                if (focused && focused !== document.body) return;
+                const target = document.querySelector(navTab === 'home' ? `[data-nav-tab="${prev}"]` : 'nav [aria-current="page"]');
+                if (target) target.focus({ preventScroll: true });
+            }, [navTab]);
             const [showUserMenu, setShowUserMenu] = useState(false);
             // ارتفاع الشريط الملتصق الحيّ في متغيّر CSS على <html> (--nav-h). يتغيّر بين سطر وسطرين
-            // (صفّ شرائح الملاك أو شاشات الدوام) ويلتفّ على الشاشات الضيّقة، فكل ما يلتصق تحته أو
+            // (صفّ تصفية الملاك، أو تبويبات لا تتسع في سطر) ويلتفّ على الشاشات الضيّقة، فكل ما يلتصق تحته أو
             // يقفز مراعياً له يقرؤه من هنا لا من رقم ثابت. رقمان ثابتان (68px للوحة الوحدات و150px
             // للقفز إلى وحدة) دفنا 37px من اللوحة و20px من عنوان الوحدة حين صار الشريط سطرين — مقيس.
             const navHeightObserverRef = React.useRef(null);
@@ -239,7 +266,8 @@ const BUILD_LABEL = (() => {
             };
 
             // ===== الموقف اليومي والمطابقة للوجبات =====
-            const [unitsSubView, setUnitsSubView] = useState('roster'); // 'roster' (ملاك الوحدات) or 'dailyStatus' (الموقف اليومي)
+            // الشاشة الفرعية لتبويبات الوحدات، مشتقة من التبويب: roster | dailyStatus | periodReport | overtime | nominate | dutyMeals
+            const unitsSubView = view === 'units' ? activeNav.tab.sub : 'roster';
             const [selectedDailyUnitTab, setSelectedDailyUnitTab] = useState('all');
             const [pendingShiftConfirm, setPendingShiftConfirm] = useState(null);
             
@@ -643,10 +671,7 @@ const BUILD_LABEL = (() => {
             React.useEffect(() => {
                 setSelectedSafetyIds([]);
                 setBulkSafetyDate('');
-                if (view !== 'units') {
-                    setUnitsSubView('roster');
-                }
-            }, [view]);
+            }, [navTab]);
             const [search, setSearch] = useState('');
             const [statsQuery, setStatsQuery] = useState('');
             const [advancedSearch, setAdvancedSearch] = useState({ jobTitle:'', location:'', unit:'', yearsOfService:'' });
@@ -874,6 +899,10 @@ const BUILD_LABEL = (() => {
                 window.addEventListener('keydown', onKeyDown);
                 return () => window.removeEventListener('keydown', onKeyDown);
             }, [showWelcome, showLoginModal, showPinScreen]);
+            // بعد كل دخول ناجح يبدأ النظام من الرئيسية (تحديث الصفحة وتبديل المستخدم كذلك)
+            React.useEffect(() => {
+                if (!showWelcome) goHome();
+            }, [showWelcome]);
             const [showPreview, setShowPreview] = useState(false);
             const [showPrintForm, setShowPrintForm] = useState(false);
             const [previewData, setPreviewData] = useState([]);
@@ -3284,6 +3313,22 @@ const BUILD_LABEL = (() => {
                 missingData: staffToday.filter(s => getMissingFields(s).length > 0).length
             }), [staffToday, staffWater, waterMonth, excludedWaterIds, evaluationInfo]);
 
+            // أعداد التبويبات في الرئيسية والشريط. الأربعة الأولى تظهر دائماً، والباقية حين لا تكون صفراً
+            const navBadges = useMemo(() => {
+                if (stats.total === 0) return {};
+                const shiftNow = new Set(staffToday.filter(s => s.workType === 'مناوب').map(s => s.id));
+                return {
+                    staff: stats.total,
+                    evaluation: stats.evaluation,
+                    water: stats.maaMorning + stats.maaShift,
+                    safety: stats.safety,
+                    // المناوبون تُخرجهم شاشة الإضافي تلقائياً حين تُفتح، فلا يختلف العددان
+                    overtime: overtimeIds.filter(id => !shiftNow.has(id)).length || null,
+                    nominate: nominateBasket.length || null,
+                    'water-excluded': staffWater.filter(s => excludedWaterIds.has(s.id)).length || null
+                };
+            }, [stats, staffToday, staffWater, excludedWaterIds, overtimeIds, nominateBasket]);
+
             const filtered = useMemo(() => {
                 if (!search) return staffToday;
                 const normalizedSearch = normalizeArabic(search);
@@ -4491,7 +4536,7 @@ const BUILD_LABEL = (() => {
                     lastCloudUpdate: new Date().toISOString(),
                     pendingDeletionRequest: null
                 });
-                setView('dashboard');
+                goHome();
                 alert('✅ تم مسح وتفريغ قاعدة البيانات بنجاح وتعميم ذلك سحابياً على كافة الأجهزة.');
             };
 
@@ -5688,37 +5733,24 @@ return (
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, isOffline, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
                     
-                    {/* ================================================================= */}
-                    {/* شريط التنقل: أقسام في الأعلى، وشرائح تصفية داخل القسم            */}
-                    {/*                                                                   */}
-                    {/* كانت تسعة تبويبات، سبعة منها يرسمها فرع واحد مشترك في هذا الملف   */}
-                    {/* (جدول واحد تتبدّل أعمدته وفلاتره بشرط view === 'x'). أي أنها       */}
-                    {/* مرشِّحات لا وجهات، وصعودها إلى مستوى الوجهة أفاض الشريط —          */}
-                    {/* وoverflow-x مع scrollbar-none كان يُخفي الأواخر بلا أي دليل عليها. */}
-                    {/*                                                                   */}
-                    {/* الآن: أربعة أقسام = أربع مهام مختلفة فعلاً، والمرشِّحات شرائح       */}
-                    {/* داخل قسمها. `view` نفسه لم يتغيّر ولا أيٌّ من شروطه في كل الملف —   */}
-                    {/* تغيّر من يضبط قيمته فقط، فلا منطق عرض واحد مسّه هذا التعديل.       */}
-                    {/* ================================================================= */}
-                    <AppNav ctx={{ org, observeNavHeight, openNewEmployee, periodSearchQuery, search, sectionMemory, setPeriodSearchQuery, setSearch, setSectionMemory, setUnitsSubView, setView, stats, unitsSubView, view }} />
+                    {/* شريط القسم (لا يُرسم في الرئيسية). الأقسام وتبويباتها في features/shell/navSections.js */}
+                    <AppNav ctx={{ navBadges, navTab, observeNavHeight, openNewEmployee, periodSearchQuery, search, setPeriodSearchQuery, setSearch, setStaffFilter, staffFilter, stats }} />
                     
                     <main className="container mx-auto p-4">
                         {(periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
                         {/* حاوية الحركة تلفّ محتوى التبويب وحده — لا تنبيهات الفترات فوقها،
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
-                        {view === 'dashboard' ? (
+                        {view === 'home' ? (
+                            <HomeScreen ctx={{ confirmHijriHolidayStart, navBadges, pendingHijri, showBackupWarning, stats, upcomingHolidays }} />
+                        ) : view === 'dashboard' || view === 'files' ? (
                             <div className="space-y-5">
-
-                                
-                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults, upcomingHolidays, pendingHijri, confirmHijriHolidayStart }} />
-
+                                <DashboardScreen ctx={{ org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
                             </div>
-
-) : view === 'units' && unitsSubView === 'dutyMeals' ? (
+                        ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, setUnitsSubView, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : (
                             <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}

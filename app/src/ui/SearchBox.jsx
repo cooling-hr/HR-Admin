@@ -183,10 +183,10 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block =
         return () => { clearTimeout(autoScrollTimer.current); autoScrollTimer.current = null; };
     }, [value, primary]);
     const empty = !value.trim();
-    // المكان ثابت: أقصى اليسار في السطر الثاني بعرض واحد في كل التبويبات (ms-auto في RTL)؛ على الهاتف عرض كامل.
+    // المكان ثابت: آخر سطر التبويبات (ms-auto في RTL)، وضيّق كي يتسع سطر «الدوام» بتبويباته الخمسة عند 1366px؛ على الهاتف عرض كامل.
     // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
     return (
-        <div className={`relative ${block ? 'w-full' : 'w-full sm:w-auto sm:flex-1 sm:min-w-[13rem] sm:max-w-xs xl:w-80 xl:flex-none xl:max-w-none ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
+        <div className={`relative ${block ? 'w-full' : 'w-full sm:w-auto sm:flex-1 sm:min-w-[11rem] sm:max-w-xs ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
             <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-indigo-700' : 'text-slate-400'}`}>🔍</span>
             <input
                 ref={inputRef}

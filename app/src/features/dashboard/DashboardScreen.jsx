@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { PageHeader } from '../../ui/PageHeader';
 import { Button } from '../../ui/Button';
-import { HolidayAlerts } from '../holidays/HolidayAlerts';
 import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
 import { SearchBox } from '../../ui/SearchBox';
 import { getJobRank } from '../../domain/sorting';
@@ -9,10 +8,10 @@ import { getMissingFields } from '../../domain/employees';
 import { normalizeArabic, getThreeName, formatMobileNumber } from '../../core/arabic';
 import { locationNames, unitNames } from '../../domain/org';
 
-// الشاشة الرئيسية (لوحة التحكم). الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
+// شاشة الاستعلام والإحصاءات. الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
 export const DashboardScreen = ({ ctx }) => {
-    const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults, upcomingHolidays, pendingHijri, confirmHijriHolidayStart } = ctx;
+    const { org, clearUnifiedSearch, exportBackupJSON, fileInputRef, loadFile, openEditModal, performUnifiedSearch, setPreviewData, setSelectedEmployeeCard, setShowPreview, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, setVisiblePreviewColumns, showBackupWarning, showUnitDropdown, staff, stats, unifiedFilters, unifiedQuery, unifiedResults } = ctx;
     // البحث أثناء الكتابة وتغيير الفلاتر، بعد توقف قصير كصندوق الشريط العلوي؛ وإن فرغ الاثنان عادت إحصائيات الشعبة
     const anyUnifiedFilter = Object.values(unifiedFilters).some(v => Array.isArray(v) ? v.length > 0 : v);
     useEffect(() => {
@@ -24,20 +23,7 @@ export const DashboardScreen = ({ ctx }) => {
     }, [unifiedQuery, unifiedFilters]);
     return (
         <>
-        <PageHeader accent="indigo" icon="sliders-color" title="لوحة التحكم" />
-        {/* تنبيه النسخ الاحتياطي: تنبيه بلا زر، فالتصدير له موضع واحد هو بطاقة «استيراد وتصدير البيانات»،
-            وزرّه هناك يُبرز بإطار برتقالي ما دام التنبيه قائماً */}
-        {showBackupWarning && (
-            <div className="bg-[var(--warn-tint)] p-4 rounded-xl flex items-center gap-3 border border-[color:var(--border)] border-r-4 border-r-[color:var(--warn)]">
-                <span className="text-3xl">⚠️</span>
-                <div className="text-right">
-                    <div className="text-[color:var(--warn)] font-bold text-base">تنبيه حماية البيانات احتياطياً!</div>
-                    <div className="text-xs text-[color:var(--ink)] mt-0.5 font-semibold">لم تقم بتصدير نسخة احتياطية من قاعدة البيانات منذ أكثر من 7 أيام. صدّرها من زر «تصدير نسخة احتياطية (JSON)» في بطاقة استيراد وتصدير البيانات أسفل اللوحة.</div>
-                </div>
-            </div>
-        )}
-        <HolidayAlerts ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart }} />
-
+        <PageHeader accent="indigo" icon="sliders-color" title="الاستعلام والإحصاءات" />
         {/* === قسم لوحة التحكم العلوي: الإحصائيات التفاعلية بجانب البحث والفلاتر === */}
         {staff.length > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
