@@ -277,7 +277,7 @@ export const UnitsScreen = ({ ctx }) => {
         setShowPreview(true);
     };
     return (
-        <div className="space-y-5 animate-fadeIn">
+        <div className="space-y-5">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
             {openEndedShiftCount > 0 && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-black text-amber-900 flex flex-wrap items-center gap-3 no-print">
@@ -289,7 +289,7 @@ export const UnitsScreen = ({ ctx }) => {
                 الأقسام، فتبقى ظاهرة مع التمرير — انظر تبويبات القسم داخل <nav>. */}
 
             {unitsSubView === 'dailyStatus' ? (
-                <div className="space-y-5 animate-fadeIn">
+                <div className="space-y-5">
                     {lockedSections['dailyReport'] && (
                         <div className="mb-3 p-3 bg-amber-50 border-2 border-amber-400 rounded-xl text-xs font-black text-amber-900 flex items-center gap-2 no-print">
                             <span className="text-lg">🔒</span>
@@ -798,7 +798,7 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             ) : unitsSubView === 'periodReport' ? (
-                <div className="space-y-6 animate-fadeIn">
+                <div className="space-y-6">
                     {/* شريط العنوان والتقرير الشامل للفترة */}
                     <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
                         <div className="px-6 pt-6">

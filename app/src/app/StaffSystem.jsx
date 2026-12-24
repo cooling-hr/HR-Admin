@@ -181,6 +181,8 @@ const BUILD_LABEL = (() => {
             // كسرَ إغفالُ هذا تسجيلَ الدخول كلياً قبل أن يلتقطه اختبار المتصفح.
             const mainContentRef = React.useRef(null);
             const isFirstViewRenderRef = React.useRef(true);
+            const prevNavTabRef = React.useRef(navTab); // التبويب السابق: لجهة دخول المحتوى ولإعادة التركيز
+            const lastTabRef = React.useRef(null); // آخر تبويب غير الرئيسية: صندوق قسمه ينبض عند العودة
             // طبقة تمرير منفصلة بـuseLayoutEffect لا useEffect: التمرير نافذة (window) لا حاوية
             // داخلية، والتبديل بين التبويبات لم يكن يُعيده للأعلى تلقائياً — فمن كان قد مرّر لأسفل
             // في تبويب يرى التالي يبدأ من منتصفه أو نهايته. useEffect العادي ينفّذ بعد الرسم على
@@ -196,8 +198,14 @@ const BUILD_LABEL = (() => {
                 if (isFirstViewRenderRef.current) { isFirstViewRenderRef.current = false; return; }
                 // نافذة مفتوحة داخل الحاوية لحظة التبديل: تُترك بلا حركة بدل حبسها في سياق تكديس.
                 // هذه الحالة الوحيدة القابلة للحدوث فعلاً — بقية النوافذ تُفتح بنقرة المستخدم،
-                // ولا نقرة ممكنة خلال 170ms التي تلي نقرته على التبويب.
+                // ولا نقرة ممكنة خلال 220ms التي تلي نقرته على التبويب.
                 if (el.querySelector('.fixed.inset-0')) return;
+
+                // داخل القسم يدخل المحتوى من جهة التبويب الجديد، وفيما عداه من أسفل
+                const from = findTab(prevNavTabRef.current), to = findTab(navTab);
+                const sideways = !!from && !!to && from.section.id === to.section.id && from.index !== to.index;
+                el.style.setProperty('--enter-x', sideways ? (to.index > from.index ? '-12px' : '12px') : '0px');
+                el.style.setProperty('--enter-y', sideways ? '0px' : '8px');
 
                 el.classList.remove('tab-enter');
                 void el.offsetWidth; // قراءة إجبارية تُنهي الحركة السابقة، وبدونها لا تُعاد
@@ -212,7 +220,6 @@ const BUILD_LABEL = (() => {
             }, [navTab, view]);
             // الرابط المنقور يختفي مع تبدّل الشاشة فيضيع تركيز لوحة المفاتيح: يُعاد إلى سطر التبويب الذي
             // خرج منه المستخدم في الرئيسية، أو إلى التبويب المفتوح في القسم
-            const prevNavTabRef = React.useRef(navTab);
             React.useEffect(() => {
                 const prev = prevNavTabRef.current;
                 prevNavTabRef.current = navTab;
@@ -221,6 +228,9 @@ const BUILD_LABEL = (() => {
                 if (focused && focused !== document.body) return;
                 const target = document.querySelector(navTab === 'home' ? `[data-nav-tab="${prev}"]` : 'nav [aria-current="page"]');
                 if (target) target.focus({ preventScroll: true });
+            }, [navTab]);
+            React.useEffect(() => {
+                if (navTab !== 'home') lastTabRef.current = navTab;
             }, [navTab]);
             const [showUserMenu, setShowUserMenu] = useState(false);
             // ارتفاع الشريط الملتصق الحيّ في متغيّر CSS على <html> (--nav-h). يتغيّر بين سطر وسطرين
@@ -903,8 +913,21 @@ const BUILD_LABEL = (() => {
                 return () => window.removeEventListener('keydown', onKeyDown);
             }, [showWelcome, showLoginModal, showPinScreen]);
             // بعد كل دخول ناجح يبدأ النظام من الرئيسية (تحديث الصفحة وتبديل المستخدم كذلك)
-            React.useEffect(() => {
-                if (!showWelcome) goHome();
+            const [homeWave, setHomeWave] = useState(false); // موجة الرئيسية بعد كل دخول، مرة
+            React.useLayoutEffect(() => {
+                if (showWelcome) { setHomeWave(false); return; }
+                goHome();
+                lastTabRef.current = null;
+                setHomeWave(true);
+                const t = setTimeout(() => setHomeWave(false), 1600);
+                return () => clearTimeout(t);
+            }, [showWelcome]);
+            // شاشة الترحيب تبقى 380ms بعد الدخول لتنسحب بنعومة
+            const [splashGone, setSplashGone] = useState(false);
+            React.useLayoutEffect(() => {
+                if (showWelcome) { setSplashGone(false); return; }
+                const t = setTimeout(() => setSplashGone(true), 380);
+                return () => clearTimeout(t);
             }, [showWelcome]);
             const [showPreview, setShowPreview] = useState(false);
             // معاينة تبويب لا تبقى فوق تبويب آخر (زر الرجوع)
@@ -5724,7 +5747,7 @@ return (
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
-                    {showWelcome && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, org, proceedFromWelcome }} />}
+                    {(showWelcome || !splashGone) && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, leaving: !showWelcome, org, proceedFromWelcome }} />}
 
                     <AuthViews.PinScreen ctx={{ showPinScreen, getDevicePinLocks, selectedPinUid, setSelectedPinUid, pinInput, setPinInput, pinError, setPinError, setPinAttempts, isCheckingLogin, handlePinLogin, useAnotherAccount, pendingTakeover, confirmSessionTakeover, cancelSessionTakeover }} />
 
@@ -5746,7 +5769,7 @@ return (
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
-                            <HomeScreen ctx={{ confirmHijriHolidayStart, navBadges, pendingHijri, showBackupWarning, stats, upcomingHolidays }} />
+                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'dashboard' ? (

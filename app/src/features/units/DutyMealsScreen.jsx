@@ -145,7 +145,7 @@ export const DutyMealsScreen = ({ ctx }) => {
 
     const cell = 'border border-slate-300 px-2 py-1.5 text-center';
     return (
-        <div className="space-y-5 animate-fadeIn">
+        <div className="space-y-5">
             <PendingNominationAlert ctx={{ pendingNomCycles, setShiftAssignmentKey }} />
             <div className="bg-white rounded-xl shadow-lg p-4 md:p-6">
                 <PageHeader accent="teal" icon={<span className="text-xl">🍽️</span>} title="جدول إطعام المناوبين"
