@@ -137,7 +137,7 @@ export const StaffToolbar = ({ ctx }) => {
                             <Button variant="secondary" size="sm" onClick={undoSafetyDate} className={TOUCH}>
                                 ↩️ تراجع
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => setSafetyUndo(null)} className={TOUCH} aria-label="إخفاء رسالة آخر تعديل">
+                            <Button variant="ghost" size="sm" onClick={() => setSafetyUndo(null)} className={TOUCH} title="إخفاء الرسالة وزر التراجع، ويبقى التعديل محفوظاً" aria-label="إخفاء رسالة آخر تعديل وزر التراجع">
                                 ✕
                             </Button>
                         </>
