@@ -231,7 +231,7 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block =
             {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
             {value && (
                 <button type="button" onClick={() => { onChange(''); inputRef.current?.focus(); }} title="مسح البحث" aria-label="مسح البحث"
-                    className="text-slate-400 hover:text-slate-700 font-black text-sm leading-none cursor-pointer">✕</button>
+                    className="p-2.5 -m-2.5 text-slate-400 hover:text-slate-700 font-black text-sm leading-none cursor-pointer">✕</button>
             )}
             <ArabicGuessHint guess={guess} onApply={apply} />
         </div>

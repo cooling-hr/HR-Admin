@@ -11,8 +11,9 @@ export const EditEmployeeModal = ({ ctx }) => {
     const before = staff.find(s => s.id === editingEmployee.id);
     const unitRequired = !before || !!(before.unit || '').trim();
     const star = <span className="text-[color:var(--danger)]" aria-hidden="true"> *</span>;
-    const fieldProps = (field) => ({
+    const fieldProps = (field, required = false) => ({
         id: 'edit-' + field,
+        'aria-required': required || undefined,
         'aria-invalid': !!editErrors[field],
         'aria-describedby': editErrors[field] ? 'edit-' + field + '-error' : undefined,
     });
@@ -39,8 +40,8 @@ export const EditEmployeeModal = ({ ctx }) => {
                         <div className="preview-body">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل{star}</label>
-                                    <input type="text" {...fieldProps('name')} value={editingEmployee.name || ''}
+                                    <label htmlFor="edit-name" className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل{star}</label>
+                                    <input type="text" {...fieldProps('name', true)} value={editingEmployee.name || ''}
                                         onChange={(e) => updateEditField('name', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
                                         placeholder="أدخل الاسم الكامل للموظف" />
@@ -49,7 +50,7 @@ export const EditEmployeeModal = ({ ctx }) => {
 
                                 <div>
                                     <label htmlFor="edit-jobNumber" className="block text-sm font-bold text-gray-700 mb-2">الرقم الوظيفي{star}</label>
-                                    <input type="text" {...fieldProps('jobNumber')} value={editingEmployee.jobNumber || ''}
+                                    <input type="text" {...fieldProps('jobNumber', true)} value={editingEmployee.jobNumber || ''}
                                         onChange={(e) => updateEditField('jobNumber', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
                                         placeholder="أدخل الرقم الوظيفي" />
@@ -98,8 +99,8 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">الوحدة{unitRequired && star}</label>
-                                    <select {...fieldProps('unit')} value={editingEmployee.unit || ''}
+                                    <label htmlFor="edit-unit" className="block text-sm font-bold text-gray-700 mb-2">الوحدة{unitRequired && star}</label>
+                                    <select {...fieldProps('unit', unitRequired)} value={editingEmployee.unit || ''}
                                         onChange={(e) => updateEditField('unit', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
                                         <option value="">-- اختر الوحدة --</option>
@@ -228,7 +229,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">النقال</label>
+                                    <label htmlFor="edit-mobile" className="block text-sm font-bold text-gray-700 mb-2">النقال</label>
                                     <input 
                                         type="tel" 
                                         {...fieldProps('mobile')}
