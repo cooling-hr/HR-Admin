@@ -86,7 +86,9 @@ export const UnitsToolbar = ({ ctx }) => {
                     </OutputButtons>
                 ) : prevOvertimeEligible.length > 0 && (
                     <Button variant="primary" size="sm" onClick={copyPrevOvertime} className={`${TOUCH} ms-auto`} title={`نسخ كشف ${prevOvertimeLabel} إلى كشف ${overtimeMonthLabel} (من هو مناوب لا يُنسخ)`}>
-                        📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeEligible.length})
+                        {/* النص القصير على الهاتف كي يبقى متسع للشهر والوحدة */}
+                        <span className="sm:hidden">📋 نسخ السابق ({prevOvertimeEligible.length})</span>
+                        <span className="hidden sm:inline">📋 نسخ كشف {prevOvertimeLabel} ({prevOvertimeEligible.length})</span>
                     </Button>
                 ))}
             </div>

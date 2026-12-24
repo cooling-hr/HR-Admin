@@ -55,7 +55,7 @@ export const StaffToolbar = ({ ctx }) => {
             {isSafety && (
                 <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible p-0.5">
                     <label htmlFor="bulk-safety-date" className="flex-shrink-0 whitespace-nowrap text-xs font-bold text-[color:var(--ink-2)]">📅 تاريخ التجهيز</label>
-                    <div className="flex-shrink-0 border border-[color:var(--border-strong)] focus-within:border-[color:var(--action)] bg-[var(--surface)] rounded-lg px-2 py-1.5">
+                    <div className="flex-shrink-0 flex items-center h-10 sm:h-auto border border-[color:var(--border-strong)] focus-within:border-[color:var(--action)] focus-within:ring-2 focus-within:ring-[color:var(--action)] bg-[var(--surface)] rounded-xl px-2 py-1.5">
                         <DateField
                             id="bulk-safety-date" clearable
                             placeholder="YYYY-MM-DD"
@@ -137,7 +137,7 @@ export const StaffToolbar = ({ ctx }) => {
                             <Button variant="secondary" size="sm" onClick={undoSafetyDate} className={TOUCH}>
                                 ↩️ تراجع
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => setSafetyUndo(null)} className={TOUCH} aria-label="إخفاء">
+                            <Button variant="ghost" size="sm" onClick={() => setSafetyUndo(null)} className={TOUCH} aria-label="إخفاء رسالة آخر تعديل">
                                 ✕
                             </Button>
                         </>
