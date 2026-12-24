@@ -267,6 +267,6 @@ export const sortByUnit = (arr: Employee[], unitOrder: string[]): Employee[] => 
         result.push(...sortByJobNumber(byUnit['غير محدد']));
     }
     
-    // ضمان أن أسامة ووسام في البداية دائماً
+    // أصحاب الأولوية العامة (globalPriorityRank) في البداية دائماً
     return ensureTopTwo(result);
 };
