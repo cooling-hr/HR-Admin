@@ -1465,7 +1465,7 @@ const BUILD_LABEL = (() => {
                 // الإضافي لا يُسجَّل إلا لمن هو في كشف الساعات الإضافية (طلب أسامة 2026-10-31)
                 if (status !== 'default' && status.includes('إضافي') && !(overtimeByMonth[dateStr.slice(0, 7)] || []).includes(empId)) {
                     const [guardY, guardM] = dateStr.slice(0, 7).split('-').map(Number);
-                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية لشهر ' + ARABIC_MONTH_NAMES[guardM - 1] + ' ' + guardY + '.\n\nأدرجه أولاً من شاشة «ملاك الوحدات والعمل الإضافي» (زر ➕ إضافة)، ثم أعد المحاولة.');
+                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية لشهر ' + ARABIC_MONTH_NAMES[guardM - 1] + ' ' + guardY + '.\n\nأدرجه أولاً من «العمل الإضافي» في قسم «الدوام» (زر ➕ إضافة)، ثم أعد المحاولة.');
                     return;
                 }
 

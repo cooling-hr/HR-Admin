@@ -121,6 +121,9 @@ export const UnitsScreen = ({ ctx }) => {
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
     const knownStatusValues = new Set(statusGroups.flatMap(g => g.options.map(o => o.value)));
     const searchActive = !!periodSearchQuery.trim();
+    // تبويبا العمل الإضافي والترشيح يشتركان مع «ملاك الوحدات» في الوحدات نفسها، ولكل منهما بطاقته وعموده
+    const overtimeTab = unitsSubView === 'overtime';
+    const nominateTab = unitsSubView === 'nominate';
     // اليوم بالتوقيت المحلي (لا toISOString) لتمييز منقّل الشريط حين يكون التاريخ غير اليوم
     const todayStr = localDateStr();
     const isToday = dailyReportDate === todayStr;
@@ -1088,9 +1091,9 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             ) : (
-                <div className={`space-y-4 ${nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-6 no-print">
-                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3">
+                <div className={`space-y-4 ${nominateTab && nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
+            {overtimeTab && (
+                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3 mb-6 no-print">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 className="font-bold text-sm text-[color:var(--ink)]">⏱️ كشف العمل الإضافي {org.terms.forThe}</h4>
@@ -1135,7 +1138,9 @@ export const UnitsScreen = ({ ctx }) => {
                         )}
                     </div>
                 </div>
-                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3">
+            )}
+            {nominateTab && (
+                <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl p-4 space-y-3 mb-6 no-print">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 className="font-bold text-sm text-[color:var(--ink)]">🎯 ترشيح المناوبين</h4>
@@ -1193,8 +1198,8 @@ export const UnitsScreen = ({ ctx }) => {
                         </div>
                     ))}
                 </div>
-            </div>
-            {nominatePeriod && (
+            )}
+            {nominateTab && nominatePeriod && (
                 // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
                 <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
                     <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
@@ -1246,13 +1251,13 @@ export const UnitsScreen = ({ ctx }) => {
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">الاسم</th>
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">العنوان الوظيفي</th>
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">الوحدة</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>
+                                                    {overtimeTab && <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>}
+                                                    {nominateTab && <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>}
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {results.map((s, i) => (
-                                                    <tr key={s.id} data-search-hit="" className={`border-b hover:bg-gray-50 transition ${overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+                                                    <tr key={s.id} data-search-hit="" className={`border-b hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
                                                         <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                         <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                         <td className="px-4 py-3">
@@ -1262,8 +1267,8 @@ export const UnitsScreen = ({ ctx }) => {
                                                         </td>
                                                         <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
                                                         <td className="px-4 py-3 text-gray-700 font-bold">{s.unit || '—'}</td>
-                                                        <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>
-                                                        <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>
+                                                        {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
+                                                        {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -1283,7 +1288,7 @@ export const UnitsScreen = ({ ctx }) => {
                 // عرض الملصقات
                 <div className="bg-white rounded-xl shadow-lg overflow-hidden">
                     <div className="px-6 pt-6">
-                    <PageHeader accent="teal" icon="building-2" title="الوحدات الإدارية" description="اختر وحدة لعرض موظفيها" />
+                    <PageHeader accent="teal" icon="building-2" title="الوحدات الإدارية" description={overtimeTab ? 'اختر وحدة لإضافة منتسبيها إلى الكشف' : nominateTab ? 'اختر وحدة لاختيار المرشحين منها' : 'اختر وحدة لعرض موظفيها'} />
                     </div>
 
                     <div className="p-8">
@@ -1307,8 +1312,8 @@ export const UnitsScreen = ({ ctx }) => {
                                         <h3 className="text-xl font-bold mb-2 text-[color:var(--ink)]">{unit.name}</h3>
                                         <div className="text-sm text-[color:var(--ink-2)]">
                                             <div>نشط: {activeCount}</div>
-                                            <div className="mt-1">صباحي: {unitStaff.filter(s => s.workType === 'صباحي').length} • مناوب: {unitStaff.filter(s => s.workType === 'مناوب').length}{unitStaff.filter(s => pendingNomPoint(s)).length > 0 && ` • مرشحون: ${unitStaff.filter(s => pendingNomPoint(s)).length}`}</div>
-                                            {unitStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
+                                            <div className="mt-1">صباحي: {unitStaff.filter(s => s.workType === 'صباحي').length} • مناوب: {unitStaff.filter(s => s.workType === 'مناوب').length}{!overtimeTab && unitStaff.filter(s => pendingNomPoint(s)).length > 0 && ` • مرشحون: ${unitStaff.filter(s => pendingNomPoint(s)).length}`}</div>
+                                            {overtimeTab && unitStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
                                                 <div className="mt-2 font-bold text-xs bg-[var(--surface-muted)] text-[color:var(--ink)] rounded px-2.5 py-1 inline-block">
                                                     🛒 مشمولو الإضافي: {unitStaff.filter(s => overtimeIds.includes(s.id)).length}
                                                 </div>
@@ -1339,26 +1344,26 @@ export const UnitsScreen = ({ ctx }) => {
                                 meta={
                                     <>
                                         <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[color:var(--ink-2)]">{sortedStaff.length} موظف</span>
-                                        {sortedStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
+                                        {overtimeTab && sortedStaff.filter(s => overtimeIds.includes(s.id)).length > 0 && (
                                             <span className="bg-emerald-500 text-white font-bold px-2.5 py-0.5 rounded text-xs shadow-sm inline-flex items-center gap-1">
                                                 <span>🛒 مشمولو الإضافي بالوحدة:</span>
                                                 <span>{sortedStaff.filter(s => overtimeIds.includes(s.id)).length}</span>
                                             </span>
                                         )}
                                         {/* تعداد المناوبين اليوم والمرشحين لفترة قادمة (طلب أسامة 2026-11-17)؛ المجدَّد له مسبقاً يُعدّ في الاثنين */}
-                                        {sortedStaff.filter(s => s.workType === 'مناوب').length > 0 && (
+                                        {!overtimeTab && sortedStaff.filter(s => s.workType === 'مناوب').length > 0 && (
                                             <span className="bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
                                                 <span>🔄 مناوبون حالياً:</span>
                                                 <span>{sortedStaff.filter(s => s.workType === 'مناوب').length}</span>
                                             </span>
                                         )}
-                                        {sortedStaff.filter(s => pendingNomPoint(s)).length > 0 && (
+                                        {!overtimeTab && sortedStaff.filter(s => pendingNomPoint(s)).length > 0 && (
                                             <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
                                                 <span>🎯 مرشحون:</span>
                                                 <span>{sortedStaff.filter(s => pendingNomPoint(s)).length}</span>
                                             </span>
                                         )}
-                                        {sortedStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
+                                        {nominateTab && sortedStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
                                             <span className="bg-[var(--danger-tint)] text-[color:var(--danger)] font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
                                                 <span>⏳ مختارون لم يُحفظوا:</span>
                                                 <span>{sortedStaff.filter(s => nominateBasket.includes(s.id)).length}</span>
@@ -1371,44 +1376,46 @@ export const UnitsScreen = ({ ctx }) => {
                                         <Button variant="secondary" onClick={() => setSelectedUnit(null)}>
                                             → عودة
                                         </Button>
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => {
-                                                const exportData = sortedStaff.map((s, i) => ({
-                                                    type: 'data',
-                                                    'ت': i + 1,
-                                                    'الاسم الكامل': s.name,
-                                                    'الرقم الوظيفي': s.jobNumber || '',
-                                                    'العنوان الوظيفي': s.jobTitle || '',
-                                                    'القسم': s.department || '',
-                                                    'الشعبة': s.section || '',
-                                                    'الموقع': s.location || '',
-                                                    'الوحدة': s.unit || '',
-                                                    'طبيعة العمل': s.workType || '',
-                                                    'هاتف العمل': s.workPhone || '',
-                                                    'التولد': s.birthDate || '',
-                                                    'رقم العمل': s.workNumber || '',
-                                                    'تاريخ التعيين': s.hireDate || '',
-                                                    'التحصيل الدراسي': s.education || '',
-                                                    'سنة التخرج': s.graduationYear || '',
-                                                    'الاختصاص': s.specialization || '',
-                                                    'الجنس': s.gender || '',
-                                                    'التوطين': s.bank || '',
-                                                    'النقال': s.mobile || '',
-                                                    'الحالة': s.status || '',
-                                                    'أيام الإجازة': s.vacationDays || '',
-                                                    'قياس البدلة': s.uniformSize || '',
-                                                    'قياس حذاء السلامة': s.shoeSafetySize || '',
-                                                    'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
-                                                    'البريد الإلكتروني': s.email || ''
-                                                }));
-                                                setPreviewData(exportData);
-                                                setVisiblePreviewColumns(['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال']);
-                                                setShowPreview(true);
-                                            }}
-                                        >
-                                            👁️ معاينة وتصدير
-                                        </Button>
+                                        {unitsSubView === 'roster' && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => {
+                                                    const exportData = sortedStaff.map((s, i) => ({
+                                                        type: 'data',
+                                                        'ت': i + 1,
+                                                        'الاسم الكامل': s.name,
+                                                        'الرقم الوظيفي': s.jobNumber || '',
+                                                        'العنوان الوظيفي': s.jobTitle || '',
+                                                        'القسم': s.department || '',
+                                                        'الشعبة': s.section || '',
+                                                        'الموقع': s.location || '',
+                                                        'الوحدة': s.unit || '',
+                                                        'طبيعة العمل': s.workType || '',
+                                                        'هاتف العمل': s.workPhone || '',
+                                                        'التولد': s.birthDate || '',
+                                                        'رقم العمل': s.workNumber || '',
+                                                        'تاريخ التعيين': s.hireDate || '',
+                                                        'التحصيل الدراسي': s.education || '',
+                                                        'سنة التخرج': s.graduationYear || '',
+                                                        'الاختصاص': s.specialization || '',
+                                                        'الجنس': s.gender || '',
+                                                        'التوطين': s.bank || '',
+                                                        'النقال': s.mobile || '',
+                                                        'الحالة': s.status || '',
+                                                        'أيام الإجازة': s.vacationDays || '',
+                                                        'قياس البدلة': s.uniformSize || '',
+                                                        'قياس حذاء السلامة': s.shoeSafetySize || '',
+                                                        'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
+                                                        'البريد الإلكتروني': s.email || ''
+                                                    }));
+                                                    setPreviewData(exportData);
+                                                    setVisiblePreviewColumns(['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال']);
+                                                    setShowPreview(true);
+                                                }}
+                                            >
+                                                👁️ معاينة وتصدير
+                                            </Button>
+                                        )}
                                     </>
                                 }
                             />
@@ -1425,15 +1432,15 @@ export const UnitsScreen = ({ ctx }) => {
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">الاسم</th>
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">العنوان الوظيفي</th>
                                                     <th className="px-4 py-3 text-right font-bold text-gray-700">الملاحظات</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>
-                                                    <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>
+                                                    {overtimeTab && <th className="px-4 py-3 text-right font-bold text-gray-700 w-32 no-print">العمل الإضافي</th>}
+                                                    {nominateTab && <th className="px-4 py-3 text-right font-bold text-amber-800 w-32 no-print">ترشيح للمناوبة</th>}
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {sortedStaff.map((s, i) => {
                                                     const missingFields = getMissingFields(s);
                                                     return (
-        <tr key={s.id} className={`border-b hover:bg-gray-50 transition ${overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+        <tr key={s.id} className={`border-b hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
                                                         <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                         <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                         <td className="px-4 py-3 font-bold text-gray-800">
@@ -1450,8 +1457,8 @@ export const UnitsScreen = ({ ctx }) => {
                                                         </td>
                                                         <td className="px-4 py-3 text-gray-700">{s.jobTitle}</td>
                                                         <td className="px-4 py-3 text-gray-400"></td>
-                                                        <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>
-                                                        <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>
+                                                        {overtimeTab && <td className="px-4 py-3 no-print">{renderOvertimeControl(s)}</td>}
+                                                        {nominateTab && <td className="px-4 py-3 no-print">{renderNominateControl(s)}</td>}
                                                     </tr>
                                                     );
                                                 })}
