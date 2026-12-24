@@ -59,7 +59,7 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 {view === 'safety' && (
-                    <div className="mx-6 mb-4 no-print">
+                    <div className="mx-6 mb-4 max-w-full overflow-x-auto no-print">
                         <FilterPills
                             ariaLabel="فلتر حالة التجهيز"
                             value={safetyFilter}

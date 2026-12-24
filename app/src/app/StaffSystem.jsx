@@ -907,6 +907,8 @@ const BUILD_LABEL = (() => {
                 if (!showWelcome) goHome();
             }, [showWelcome]);
             const [showPreview, setShowPreview] = useState(false);
+            // معاينة تبويب لا تبقى فوق تبويب آخر (زر الرجوع)
+            React.useEffect(() => { setShowPreview(false); }, [navTab]);
             const [showPrintForm, setShowPrintForm] = useState(false);
             const [previewData, setPreviewData] = useState([]);
             const [visiblePreviewColumns, setVisiblePreviewColumns] = useState(['الرقم الوظيفي', 'العنوان الوظيفي']);

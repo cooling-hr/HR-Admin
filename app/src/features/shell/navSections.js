@@ -8,7 +8,7 @@
 // والدورات، حين تُضاف، قسم فنّي ثالث لا تبويب تحت أيٍّ منهما.
 // والتقييم تبويب مستقل لا تصفية داخل «الملاك»: evaluation مفتاح صلاحية قائم بذاته في canEdit.
 export const NAV_SECTIONS = [
-    { id: 'people', icon: '👥', label: 'المنتسبون', tabs: [
+    { id: 'people', icon: '🧑‍💼', label: 'المنتسبون', tabs: [
         { id: 'staff', icon: '🗂️', label: 'الملاك', view: 'all', search: 'table' },
         { id: 'unit-roster', icon: '🏢', label: 'ملاك الوحدات', view: 'units', sub: 'roster', search: 'units' },
         { id: 'evaluation', icon: '⭐', label: 'التقييم', view: 'evaluation', search: 'table' }

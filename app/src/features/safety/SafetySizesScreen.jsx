@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
+import { SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
 import { PageHeader } from '../../ui/PageHeader';
 
 // إحصاء مقاسات البدلات والأحذية. roster كل المشمولين بالتجهيز بلا بحث ولا تصفية: تصفية متروكة
@@ -65,20 +65,10 @@ export const SafetySizesScreen = ({ ctx }) => {
     return (
         <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm overflow-hidden">
             <div className="px-6 pt-6">
-                <PageHeader accent="orange" icon="shield-check" title="إحصاء المقاسات" />
+                <PageHeader accent="orange" icon="shield-check" title="إحصاء المقاسات"
+                    meta={<span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[color:var(--ink-2)]">{total} موظف</span>} />
             </div>
             <div className="p-5 border-t border-[color:var(--border)] bg-[var(--surface-muted)] no-print">
-                {/* عنوان الإحصاء */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                    <div className="flex items-center gap-2">
-                        <Icon name="chart-column" className="w-5 h-5 text-[color:var(--action)]" />
-                        <div>
-                            <h3 className="text-lg font-extrabold text-[color:var(--ink)]">إحصاء وتوزيع تجهيزات السلامة</h3>
-                            <p className="text-xs text-[color:var(--ink-2)] font-sans">إحصاء ديناميكي مباشر حسب بيانات الموظفين المدخلة ({total} موظف)</p>
-                        </div>
-                    </div>
-                </div>
-
                 {/* البطاقات التعريفية الرئيسية */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     {/* بطاقة ملخص البدلات */}

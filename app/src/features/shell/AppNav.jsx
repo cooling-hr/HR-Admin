@@ -22,22 +22,22 @@ export const AppNav = ({ ctx }) => {
     return (
         <nav ref={observeNavHeight} aria-label="تبويبات القسم" className="bg-[var(--surface)] border-b border-[color:var(--border)] sticky top-0 z-30 px-4 py-3 shadow-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-w-7xl mx-auto">
-                <a href={tabHref('home')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold bg-[var(--surface-muted)] hover:bg-[var(--action-tint)] text-[color:var(--ink)]">
+                <a href={tabHref('home')} className="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 py-2 rounded-lg text-sm font-bold bg-[var(--surface-muted)] hover:bg-[var(--action-tint)] text-[color:var(--ink)]">
                     <span aria-hidden="true">🏠</span>
-                    <span>الرئيسية</span>
+                    <span className="sr-only sm:not-sr-only">الرئيسية</span>
                 </a>
-                <span id="nav-section-label" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-black bg-indigo-600 text-white">
+                <span id="nav-section-label" className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 rounded-lg text-sm font-black bg-indigo-600 text-white">
                     <span aria-hidden="true">{section.icon}</span>
                     <span>{section.label}</span>
                 </span>
                 {/* تمرير أفقي ظاهر الشريط: إخفاؤه كان يُخفي أواخر التبويبات بلا أي دليل عليها */}
-                <div ref={tabsRef} role="group" aria-labelledby="nav-section-label" className="nav-tabs w-full sm:w-auto min-w-0 overflow-x-auto">
+                <div ref={tabsRef} role="group" aria-labelledby="nav-section-label" className="nav-tabs order-last sm:order-none w-full sm:w-auto min-w-0 overflow-x-auto">
                     <div className="relative flex min-w-max gap-1">
                         {section.tabs.map(t => {
                             const on = t.id === navTab;
                             return (
                                 <a key={t.id} href={tabHref(t.id)} aria-current={on ? 'page' : undefined} title={t.title}
-                                    className={`nav-tab flex items-center gap-1.5 text-sm font-bold whitespace-nowrap px-2.5 py-2 rounded-lg focus-visible:-outline-offset-2 ${on
+                                    className={`nav-tab flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm font-bold whitespace-nowrap px-2.5 py-2 rounded-lg focus-visible:-outline-offset-2 ${on
                                         ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)]'
                                         : 'text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)] hover:text-[color:var(--ink)]'}`}>
                                     <span aria-hidden="true">{t.icon}</span>
@@ -53,7 +53,9 @@ export const AppNav = ({ ctx }) => {
                 {tab.search === 'units' && <SearchBox primary value={periodSearchQuery} onChange={setPeriodSearchQuery} ariaLabel={`بحث بالاسم أو الرقم الوظيفي في ${tab.label}`} />}
             </div>
             {navTab === 'staff' && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-w-7xl mx-auto mt-2 pt-2 border-t border-[color:var(--border)]">
+                <div className="flex sm:flex-wrap items-center gap-2 sm:gap-x-4 max-w-7xl mx-auto mt-2 pt-2 border-t border-[color:var(--border)]">
+                    {/* على الهاتف سطر واحد: الحبّات تنزلق، وزر الإضافة ثابت */}
+                    <div className="min-w-0 overflow-x-auto">
                     <FilterPills
                         ariaLabel="تصفية الملاك"
                         value={staffFilter}
@@ -65,9 +67,10 @@ export const AppNav = ({ ctx }) => {
                             { value: 'contract', label: `عقود (${stats.contract})` }
                         ]}
                     />
-                    <Button size="sm" onClick={openNewEmployee}>
+                    </div>
+                    <Button size="sm" onClick={openNewEmployee} className="flex-shrink-0">
                         <span aria-hidden="true" className="text-green-600 text-base leading-none font-black">+</span>
-                        <span>إضافة موظف</span>
+                        <span>إضافة<span className="sr-only sm:not-sr-only"> موظف</span></span>
                     </Button>
                 </div>
             )}

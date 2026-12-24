@@ -1,14 +1,19 @@
 import React from 'react';
 
 // شارة العدد على تبويب أو سطر في الرئيسية. الترشيح غير المحفوظ يُكتب بشكل مختلف كي لا يُظن عدداً عادياً.
+// معنى العدد لمن لا يراه من شكله (تلميح، وقارئ الشاشة)
+const NOTES = { overtime: 'أسماء كشف الشهر الحالي', nominate: 'مختارون لم يُحفظوا' };
+
 export const NavBadge = ({ tabId, count, onDark = false }) => {
     if (count == null) return null;
+    const note = NOTES[tabId];
+    const spoken = note ? <span className="sr-only"> {note}</span> : null;
     if (tabId === 'nominate') {
         return (
-            <span title="مختارون لم يُحفظوا" className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black leading-tight whitespace-nowrap bg-amber-100 text-amber-900 dark:!bg-amber-900/40 dark:!text-amber-200">⏳ {count}</span>
+            <span title={note} className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black leading-tight whitespace-nowrap bg-amber-100 text-amber-900 dark:!bg-amber-900/40 dark:!text-amber-200"><span aria-hidden="true">⏳</span> {count}{spoken}</span>
         );
     }
     return (
-        <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black leading-tight ${onDark ? 'bg-white/25 text-white' : 'bg-[var(--action-tint)] text-[color:var(--action-ink)]'}`}>{count}</span>
+        <span title={note} className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black leading-tight ${onDark ? 'bg-white/25 text-white' : 'bg-[var(--action-tint)] text-[color:var(--action-ink)]'}`}>{count}{spoken}</span>
     );
 };

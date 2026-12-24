@@ -11,8 +11,8 @@ export const AppHeader = ({ ctx }) => {
         <div className={`max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 relative ${showUserMenu ? 'z-50' : 'z-10'}`}>
             <div className="text-center md:text-right w-full md:w-auto">
                 <h1 className="text-3xl font-black text-white flex items-center justify-center md:justify-start gap-2.5">
-                    <a href="#/" title="الواجهة الرئيسية" className="flex items-center gap-2.5">
-                        <span>🏢</span>
+                    <a href="#/" title="الواجهة الرئيسية" className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                        <span aria-hidden="true">🏢</span>
                         <span>نظام إدارة الملاك المتكامل</span>
                     </a>
                 </h1>
