@@ -2278,8 +2278,8 @@ const BUILD_LABEL = (() => {
                 }
             };
 
-            const exportPeriodReportExcel = () => {
-                try {
+            // تقرير الفترة: صفوفه وأعمدته وعنوانه، تقرؤها المعاينة والتصدير المباشر معاً
+            const buildPeriodReport = () => {
                     const exportData = [];
                     let counter = 1;
 
@@ -2303,23 +2303,17 @@ const BUILD_LABEL = (() => {
                         });
                     });
 
-                    setPreviewData(exportData);
-                    setVisiblePreviewColumns(['الرقم الوظيفي', 'الوحدة', 'طبيعة العمل', 'الدوام الاعتيادي (يوم)', 'الدوام الإضافي (يوم)', 'الإجازات (يوم)', 'الدورات (يوم)', 'الإيفادات (يوم)', `خارج ${org.terms.the} (يوم)`, 'الغياب (يوم)']);
+                    const columns = (['الرقم الوظيفي', 'الوحدة', 'طبيعة العمل', 'الدوام الاعتيادي (يوم)', 'الدوام الإضافي (يوم)', 'الإجازات (يوم)', 'الدورات (يوم)', 'الإيفادات (يوم)', `خارج ${org.terms.the} (يوم)`, 'الغياب (يوم)']);
                     // الفلاتر تُذكَر في العنوان: تقريران بعنوان واحد ومحتوى مختلف التباس خطر في مستند رسمي
                     const scopeParts = [];
                     if (periodUnitFilter !== 'all') scopeParts.push(periodUnitFilter);
                     if (periodWorkTypeFilter !== 'all') scopeParts.push(periodWorkTypeFilter === 'صباحي' ? 'الملاك الصباحي' : 'الملاك المناوب');
                     const scopeLabel = scopeParts.length ? scopeParts.join(' — ') : `كامل ${org.terms.the}`;
-                    setPreviewTitle(`موقف الحضور (${scopeLabel}) للفترة من ${periodStartDate} إلى ${periodEndDate}`);
-                    setShowPreview(true);
-                } catch (e) {
-                    alert('❌ خطأ في تصدير موقف الفترة: ' + e.message);
-                }
+                    return { rows: exportData, columns, title: `موقف الحضور (${scopeLabel}) للفترة من ${periodStartDate} إلى ${periodEndDate}` };
             };
 
 
-            const exportDailyReportExcel = () => {
-                try {
+            const buildDailyReport = () => {
                     const unitOrder = unitNames(org);
                     const exportData = [];
                     let counter = 1;
@@ -2413,14 +2407,32 @@ const BUILD_LABEL = (() => {
                         }
                     });
                     
-                    setPreviewData(exportData);
-                    setVisiblePreviewColumns(['الرقم الوظيفي', 'طبيعة العمل', 'الموقف اليومي', 'الملاحظات']);
-                    setPreviewTitle(`الموقف اليومي الموحد لمنتسبي ${org.terms.the} بتاريخ ${dailyReportDate}`);
+                    return { rows: exportData, columns: ['الرقم الوظيفي', 'طبيعة العمل', 'الموقف اليومي', 'الملاحظات'], title: `الموقف اليومي الموحد لمنتسبي ${org.terms.the} بتاريخ ${dailyReportDate}` };
+            };
+
+            // «طباعة» تفتح المعاينة (للتعديل ثم الطباعة أو واتساب)، و«تصدير Excel» يُخرج الملف مباشرة
+            const openReport = (build, errorText) => {
+                try {
+                    const doc = build();
+                    setPreviewData(doc.rows);
+                    setVisiblePreviewColumns(doc.columns);
+                    setPreviewTitle(doc.title);
                     setShowPreview(true);
-                } catch (error) {
-                    alert('❌ خطأ في تحضير الموقف للتصدير: ' + error.message);
+                } catch (e) {
+                    alert(errorText + e.message);
                 }
             };
+            const downloadReport = async (build, errorText) => {
+                try {
+                    await exportExcel(build());
+                } catch (e) {
+                    alert(errorText + e.message);
+                }
+            };
+            const openPeriodReport = () => openReport(buildPeriodReport, '❌ خطأ في تصدير موقف الفترة: ');
+            const downloadPeriodReport = () => downloadReport(buildPeriodReport, '❌ خطأ في تصدير موقف الفترة: ');
+            const openDailyReport = () => openReport(buildDailyReport, '❌ خطأ في تحضير الموقف للتصدير: ');
+            const downloadDailyReport = () => downloadReport(buildDailyReport, '❌ خطأ في تحضير الموقف للتصدير: ');
             const getColSpan = () => {
                 if (previewData.length === 0) return 1;
                 const firstDataRow = previewData.find(d => d.type === 'data');
@@ -5384,13 +5396,16 @@ const BUILD_LABEL = (() => {
                 window.print();
             };
             
-            const exportExcel = async () => {
+            // doc = { rows, title } للتصدير المباشر من الشاشة، وبدونه ما في المعاينة المفتوحة
+            const exportExcel = async (doc) => {
                 if (!(await ensureLibs('xlsx'))) return;
+                const sourceRows = doc ? doc.rows : previewData;
+                const title = doc ? doc.title : previewTitle;
                 const names = {all: 'الملاك', shift: 'المناوبين', morning: 'الصباحي', contract: 'العقود', maaMorning: 'الماء-صباحي', maaShift: 'الماء-مناوبين', evaluation: 'التقييم', safety: 'تجهيزات-السلامة', units: 'الوحدات', dailyReport: 'الموقف-اليومي'};
                 const fileName = view && names[view] ? names[view] : 'نتائج-البحث';
                 const wb = XLSX.utils.book_new();
-                const exportData = previewData.filter(d => d.type === 'data').map(({type, isFirst, location, locationSize, startRow, endRow, rowIndex, ...rest}) => {
-                    const isCustom = ['all', 'units', 'dashboard'].includes(view) && !previewTitle;
+                const exportData = sourceRows.filter(d => d.type === 'data').map(({type, isFirst, location, locationSize, startRow, endRow, rowIndex, ...rest}) => {
+                    const isCustom = ['all', 'units', 'dashboard'].includes(view) && !title;
                     if (!isCustom) return rest;
 
                     const filtered = {};
@@ -5413,9 +5428,11 @@ const BUILD_LABEL = (() => {
                 else ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}, {wch: 25.8}, {wch: 40.8}, {wch: 20.8}, {wch: 12.8}, {wch: 12.8}, {wch: 12.8}, {wch: 15.8}, {wch: 15.8}, {wch: 20.8}, {wch: 12.8}, {wch: 20.8}, {wch: 10.8}, {wch: 25.8}, {wch: 15.8}, {wch: 15.8}, {wch: 12.8}, {wch: 25.8}];
                 
                 XLSX.utils.book_append_sheet(wb, ws, fileName);
-                XLSX.writeFile(wb, `${fileName}.xlsx`);
+                // كشوف شاشات الوحدات ذات العنوان يأخذ ملفها اسمه من عنوانها، فيتطابق من الزر ومن المعاينة
+                const titleName = view === 'units' && title ? title.replace(/[\\/:*?"<>|]/g, '') : '';
+                XLSX.writeFile(wb, `${titleName || fileName}.xlsx`);
                 // تصدير Excel قائمة بأعمدة المعاينة لا نسخة احتياطية كاملة، فلا يُسكت تنبيه النسخ الاحتياطي
-                setShowPreview(false);
+                if (!doc) setShowPreview(false);
             };
 
             // دالة تصدير خاصة لتبويب الوحدات
@@ -5784,7 +5801,7 @@ return (
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (

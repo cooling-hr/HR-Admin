@@ -9,17 +9,32 @@ import { hasLatinLetters, latinKeysToArabic } from '../core/arabic';
 // Enter في الحقل ينقل إلى أول نتيجة بدل التمرير يدوياً (طلب أسامة 2026-12-09). النتيجة أول عنصر يحمل
 // data-search-hit في الصفحة (تضعه الشاشة على صفوف المطابقين)، والإزاحة تُقاس لحظة الضغط: الشريط الملتصق
 // ولوحة الوحدات الملتصقة إن وُجدت (كزر الوحدة في الموقف اليومي). وميض خفيف يدلّ على الصف بعد الوصول.
+// ما يغطي أعلى الشاشة فوق الصف: شريط التنقل، ولوحة وحدات الموقف اليومي، وشريط الأدوات الثابت، ورأس الجدول المثبَّت.
+// داخل غلاف يُمرَّر داخلياً (FreezePane حين لا يتسع) رأس الجدول من الغلاف لا من الصفحة فلا يُجمع هنا.
+const heightOf = (el) => (el ? el.getBoundingClientRect().height : 0);
+const frozenHeadHeight = (hit) => {
+    const table = hit.closest('table');
+    return heightOf(table && table.querySelector('[data-freeze-head]'));
+};
+const stickyOffset = (hit) => {
+    const navEl = document.querySelector('nav');
+    return (navEl ? heightOf(navEl) : 62)
+        + heightOf(document.getElementById('dailyUnitPickerBar'))
+        + heightOf(document.querySelector('[data-sticky-bar]'))
+        + (hit.closest('[data-freeze-scroll]') ? 0 : frozenHeadHeight(hit));
+};
 const scrollToFirstSearchHit = () => {
     const hit = document.querySelector('[data-search-hit]');
     if (!hit) return;
-    const navEl = document.querySelector('nav');
-    const pickerEl = document.getElementById('dailyUnitPickerBar');
-    const offset = (navEl ? navEl.getBoundingClientRect().height : 62)
-                 + (pickerEl ? pickerEl.getBoundingClientRect().height : 0) + 18;
-    const target = hit.getBoundingClientRect().top + window.scrollY - offset;
     // تقليل الحركة في إعدادات الجهاز: قفزة بلا تمرير سلس ولا وميض (Antigravity على cd85e93)
     const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: target > 0 ? target : 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    const behavior = reduceMotion ? 'auto' : 'smooth';
+    // الصف داخل غلاف يُمرَّر داخلياً: يُمرَّر الغلاف إلى الصف، ثم الصفحة إلى الغلاف
+    const box = hit.closest('[data-freeze-scroll]');
+    if (box) box.scrollBy({ top: hit.getBoundingClientRect().top - box.getBoundingClientRect().top - frozenHeadHeight(hit) - 4, behavior });
+    const anchor = box || hit;
+    const target = anchor.getBoundingClientRect().top + window.scrollY - stickyOffset(hit) - (box ? 4 : 18);
+    window.scrollTo({ top: target > 0 ? target : 0, behavior });
     // الوميض بعد بدء التمرير السلس لا معه، وإلا انقضى أغلبه قبل وصول الصف إلى العين (Antigravity)
     if (hit.animate && !reduceMotion) setTimeout(() => hit.animate([{ backgroundColor: 'rgba(251, 191, 36, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' }), 350);
 };
@@ -170,11 +185,12 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block =
             if (isModalOpen()) return;
             const hit = document.querySelector('[data-search-hit]');
             if (!hit) return;
-            const navEl = document.querySelector('nav');
-            const pickerEl = document.getElementById('dailyUnitPickerBar');
-            const top = (navEl ? navEl.getBoundingClientRect().height : 62) + (pickerEl ? pickerEl.getBoundingClientRect().height : 0);
+            const box = hit.closest('[data-freeze-scroll]');
+            const boxRect = box && box.getBoundingClientRect();
+            const top = box ? Math.max(stickyOffset(hit), boxRect.top + frozenHeadHeight(hit)) : stickyOffset(hit);
             const vv = window.visualViewport;
-            const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+            const viewportBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+            const visibleBottom = box ? Math.min(viewportBottom, boxRect.bottom) : viewportBottom;
             const r = hit.getBoundingClientRect();
             const fits = r.height <= visibleBottom - top;
             if (r.top >= top && (fits ? r.bottom <= visibleBottom : r.top <= top + 24)) return;

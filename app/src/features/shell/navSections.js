@@ -15,7 +15,7 @@ export const NAV_SECTIONS = [
     ] },
     { id: 'attendance', icon: '🕒', label: 'الدوام', tabs: [
         { id: 'daily', icon: '📋', label: 'الموقف اليومي', title: 'موقف وحضور اليوم', view: 'units', sub: 'dailyStatus', search: 'units' },
-        { id: 'time', icon: '📊', label: 'ضبط الوقت', title: 'موقف الحضور والدوام لفترة محددة — ومنه مصفوفة الأيام', view: 'units', sub: 'periodReport', search: 'units' },
+        { id: 'time', icon: '📊', label: 'ضبط الوقت', title: 'موقف الحضور والدوام لفترة، واستمارة ضبط الوقت الشهرية', view: 'units', sub: 'periodReport', search: 'units' },
         { id: 'overtime', icon: '⏱️', label: 'العمل الإضافي', title: 'أسماء كشف العمل الإضافي الشهري الموحد', view: 'units', sub: 'overtime', search: 'units' },
         { id: 'nominate', icon: '🎯', label: 'ترشيح المناوبين', view: 'units', sub: 'nominate', search: 'units' },
         { id: 'meals', icon: '🍽️', label: 'إطعام المناوبين', title: 'جدول وجبات المناوبين الشهري بمخولي كل موقع — Excel بهيكل استمارة القسم', view: 'units', sub: 'dutyMeals' }

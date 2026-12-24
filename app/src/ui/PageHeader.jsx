@@ -15,8 +15,9 @@ const ACCENT_BARS = {
     sky: 'bg-sky-500',
     orange: 'bg-orange-500'
 };
-export const PageHeader = ({ icon, title, description, meta, actions, accent }) => (
-    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-[color:var(--border)]">
+// compact: بلا فراغ أسفلها، حين يليها شريط أدوات ملتصق في البطاقة نفسها.
+export const PageHeader = ({ icon, title, description, meta, actions, accent, compact = false }) => (
+    <header className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[color:var(--border)] ${compact ? 'pb-2' : 'pb-4 mb-6'}`}>
         <div className="min-w-0">
             {accent && ACCENT_BARS[accent] && <span className={`block h-1 w-12 rounded-full mb-2 ${ACCENT_BARS[accent]}`} aria-hidden="true"></span>}
             <h1 className="text-lg md:text-xl font-black text-[color:var(--ink)] flex items-center gap-2 flex-wrap">

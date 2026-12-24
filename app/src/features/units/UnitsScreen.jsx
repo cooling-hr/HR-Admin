@@ -7,12 +7,15 @@ import { Segmented } from '../../ui/Segmented';
 import { MonthPicker } from '../../ui/MonthPicker';
 import { DateField } from '../../ui/DatePicker';
 import { TimeFormView } from './TimeFormView';
+import { PeriodToolbar } from './PeriodToolbar';
+import { FreezePane } from '../../ui/FreezePane';
+import { StickyBar } from '../../ui/StickyBar';
 import { ARABIC_MONTH_NAMES, getArabicDayName, getDaysBetweenDates, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { getMissingFields } from '../../domain/employees';
 import { isLongOrMaternityLeave } from '../../domain/periods';
 import { isHourlyLeaveStatus, isCourseLikeStatus, SEMINAR_STATUS } from '../../domain/dailyCounts';
-import { resolveCodeTable } from '../../domain/timeForm';
+import { resolveCodeTable, timeFormTitle } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { withOvertimeMonth } from '../../domain/overtimeMonths';
 import { previousMonthStr } from '../../domain/water';
@@ -115,7 +118,7 @@ const ShiftPills = ({ shifts }) => (<>
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
+    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
     // الرموز المضافة من دليل الرموز (والرسمية المفعَّلة) خيارات في مجموعة «رموز أخرى»، تُحسب مرة واحدة لكل الموظفين
     const extraStatusOptions = Object.values(resolveCodeTable(timeFormCodeEdits).extraByMeaning).map(c => ({ value: c.meaning, label: '🔤 ' + c.meaning + ' (' + c.letter + ')', className: 'bg-white text-slate-700 font-bold' }));
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
@@ -304,12 +307,6 @@ export const UnitsScreen = ({ ctx }) => {
                         icon="clipboard-list"
                         title={`الموقف اليومي لمنتسبي ${org.terms.the}`}
                         description="موقف موحد حسب الوحدات يعرض جميع المناوبين (في الدوام أو الاستراحة) والصباحيين غير الحاضرين فقط"
-                        actions={
-                            <Button variant="primary" onClick={exportDailyReportExcel} className="flex-1 md:flex-initial">
-                                <span>👁️</span>
-                                <span>معاينة وتصدير الموقف</span>
-                            </Button>
-                        }
                     />
                     </div>
 
@@ -511,6 +508,16 @@ export const UnitsScreen = ({ ctx }) => {
                             {/* بيان الوجبات العاملة لتاريخ الموقف: للعرض فقط */}
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <ShiftPills shifts={dailyShifts} />
+                                <Button variant="primary" size="sm" onClick={openDailyReport}
+                                    title="تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب"
+                                    className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
+                                    🖨️ طباعة
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={downloadDailyReport}
+                                    title="ملف Excel للمعروض مباشرة"
+                                    className="h-8 sm:h-9 md:h-10 whitespace-nowrap">
+                                    📥 تصدير Excel
+                                </Button>
                             </div>
                         </div>
 
@@ -798,181 +805,43 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             ) : unitsSubView === 'periodReport' ? (
-                <div className="space-y-6">
-                    {/* شريط العنوان والتقرير الشامل للفترة */}
-                    <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
-                        <div className="px-6 pt-6">
+                // بطاقة واحدة بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
+                <div className="bg-white rounded-2xl shadow-lg border border-slate-100">
+                    <div className="px-4 pt-3">
                         <PageHeader
+                            compact
                             accent="teal"
                             icon="chart-column"
-                            title="محرك تقارير موقف الحضور والدوام للفترة المحددة"
-                            description="حدد الفترة الزمنية واضغط على استخراج الموقف لمعاينة وسجل إجازات ودورات وغياب ودواير المنتسبين للفترة"
-                            actions={
-                                <Button
-                                    variant="primary"
-                                    onClick={exportPeriodReportExcel}
-                                    className="flex-1 md:flex-initial"
-                                >
-                                    <span>📊</span>
-                                    <span>معاينة وتصدير تقرير الفترة</span>
-                                </Button>
-                            }
+                            title={periodView === 'timeForm' ? timeFormTitle(timeFormKind, org) : 'موقف الحضور والدوام للفترة'}
+                            description={periodView === 'timeForm' ? 'صفّان لكل منتسب: رمز اليوم، وتحته ساعات الإضافي' : 'أيام الحضور تُحسب للأيام المنقضية حتى اليوم'}
+                            meta={<span className="text-xs font-black text-[color:var(--action-ink)]">من {periodStartDate} إلى {periodEndDate} · {periodReportData.summary.totalDaysCount} يوماً</span>}
                         />
-                        </div>
-
-                        {/* شريط التحكم بالفترة والفلترة */}
-                        <div className="p-6 bg-slate-50/70 border-b border-slate-200 space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                                {/* من تاريخ */}
-                                <div className="md:col-span-3 space-y-1.5">
-                                    <label className="block text-xs font-black text-slate-700">📅 من تاريخ:</label>
-                                    <div className="relative bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 flex items-center gap-2">
-                                        <span className="text-slate-400 text-base">🗓️</span>
-                                        <DateField clearable
-                                            value={periodStartDate}
-                                            onChange={setPeriodStartDate}
-                                            className="w-full outline-none font-black text-slate-800 text-sm bg-transparent cursor-pointer font-mono"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* إلى تاريخ */}
-                                <div className="md:col-span-3 space-y-1.5">
-                                    <label className="block text-xs font-black text-slate-700">📅 إلى تاريخ:</label>
-                                    <div className="relative bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 flex items-center gap-2">
-                                        <span className="text-slate-400 text-base">🏁</span>
-                                        <DateField clearable
-                                            value={periodEndDate}
-                                            onChange={setPeriodEndDate}
-                                            className="w-full outline-none font-black text-slate-800 text-sm bg-transparent cursor-pointer font-mono"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* فلتر الوحدة */}
-                                <div className="md:col-span-3 space-y-1.5">
-                                    <label className="block text-xs font-black text-slate-700">📍 فلترة حسب الوحدة:</label>
-                                    <select
-                                        value={periodUnitFilter}
-                                        onChange={(e) => setPeriodUnitFilter(e.target.value)}
-                                        className="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm font-bold text-slate-800 text-xs md:text-sm outline-none cursor-pointer focus:border-indigo-500"
-                                    >
-                                        <option value="all">🏢 جميع الوحدات</option>
-                                        {unitNames(org).map(u => (
-                                            <option key={u} value={u}>📍 {u}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* فلتر طبيعة الدوام — أيام الدوام تُحتسب لكل موظف حسب نمطه (صباحي أو دورة مناوبة) */}
-                                <div className="md:col-span-3 space-y-1.5">
-                                    <label className="block text-xs font-black text-slate-700">⏰ طبيعة الدوام:</label>
-                                    <select
-                                        value={periodWorkTypeFilter}
-                                        onChange={(e) => setPeriodWorkTypeFilter(e.target.value)}
-                                        className="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2 shadow-sm font-bold text-slate-800 text-xs md:text-sm outline-none cursor-pointer focus:border-indigo-500"
-                                    >
-                                        <option value="all">👥 الكل</option>
-                                        <option value="صباحي">☀️ الصباحي</option>
-                                        <option value="مناوب">🔄 المناوبين</option>
-                                    </select>
-                                </div>
-
-                            </div>
-
-                            {/* أزرار الفترات السريعة */}
-                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/60">
-                                <span className="text-xs font-bold text-slate-500 ml-2">⚡ اختصارات سريعة للفترة:</span>
-                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('currentMonth')}>
-                                    🗓️ الشهر الحالي
-                                </Button>
-                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('prevMonth')}>
-                                    📅 الشهر الماضي
-                                </Button>
-                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('last7')}>
-                                    ⏩ آخر 7 أيام
-                                </Button>
-                                <Button variant="secondary" size="sm" onClick={() => setPeriodPreset('last30')}>
-                                    ⏪ آخر 30 يوماً
-                                </Button>
-                            </div>
-                        </div>
-
-                        {/* بطاقات الملخص التجميعي للفترة */}
-                        <div className="p-4 bg-slate-50/60 border-b border-slate-200 space-y-3">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center justify-between gap-3">
-                                    <div>
-                                        <div className="text-[11px] font-black text-slate-500">👥 الموظفون المشمولون بالتقرير:</div>
-                                        <div className="text-2xl font-black text-slate-900 mt-1">{periodReportData.summary.totalStaff} منتسب</div>
-                                        <div className="text-[10px] font-bold text-slate-400 mt-0.5">
-                                            {(periodUnitFilter === 'all' && periodWorkTypeFilter === 'all' && !periodSearchQuery.trim())
-                                                ? `يشمل جميع كادر ${org.terms.the} المعتمد بالكامل`
-                                                : `مُصفّى: ${[periodUnitFilter !== 'all' ? periodUnitFilter : null, periodWorkTypeFilter !== 'all' ? (periodWorkTypeFilter === 'صباحي' ? 'الملاك الصباحي' : 'الملاك المناوب') : null, periodSearchQuery.trim() ? 'بحث بالاسم/الرقم' : null].filter(Boolean).join(' — ')}`}
-                                        </div>
-                                    </div>
-                                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl font-bold flex-shrink-0">
-                                        👥
-                                    </div>
-                                </div>
-
-                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center justify-between gap-3">
-                                    <div>
-                                        <div className="text-[11px] font-black text-slate-500">📅 أيام الفترة المحددة بالتقرير:</div>
-                                        <div className="text-2xl font-black text-indigo-600 mt-1">{periodReportData.summary.totalDaysCount} يوم</div>
-                                        <div className="text-[10px] font-mono font-bold text-indigo-500 mt-0.5">من {periodStartDate} إلى {periodEndDate}</div>
-                                    </div>
-                                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl font-bold flex-shrink-0">
-                                        🗓️
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="bg-amber-50/90 border border-amber-200/80 rounded-xl px-4 py-2 text-xs font-bold text-amber-950 flex items-center gap-2 shadow-xs">
-                                <span className="text-base flex-shrink-0">💡</span>
-                                <span>تنبيه ذكي: يتم حساب <strong>أيام الحضور</strong> والإحصائيات التراكمية تلقائياً من بداية الفترة وتزداد يوماً بعد يوم للأيام المنقضية حتى تاريخ اليوم الحالي.</span>
-                            </div>
-                        </div>
                     </div>
 
-                    {/* جدول موقف المنتسبين التفصيلي للفترة */}
-                    <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
-                        <div className="px-6 py-4 bg-slate-100/80 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
-                            <h3 className="font-black text-slate-800 text-sm md:text-base flex items-center gap-2">
-                                <span>📋</span>
-                                <span>سجل حضور وإجازات المنتسبين للفترة من ({periodStartDate}) إلى ({periodEndDate})</span>
-                            </h3>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {/* مبدّل العرض: إجمالي لكل موظف، أو استمارة ضبط الوقت لشهر كامل */}
-                                <div className="no-print">
-                                    <Segmented ariaLabel="طريقة العرض" value={periodView} options={[{ value: 'summary', icon: '📊', label: 'إجمالي' }, { value: 'timeForm', icon: '📋', label: 'استمارة ضبط الوقت' }]} onChange={v => v === 'summary' ? setPeriodView('summary') : showTimeForm()} />
-                                </div>
-                                <span className="bg-indigo-100 text-indigo-800 font-extrabold px-3 py-1 rounded-full text-xs">
-                                    {periodReportData.employees.length} منتسب
-                                </span>
-                            </div>
-                        </div>
+                    <StickyBar>
+                        <PeriodToolbar ctx={{ org, periodView, setPeriodView, timeFormKind, setTimeFormKind, showTimeForm, timeFormData, setShowCodesGuide, printTimeForm, exportTimeFormExcel, openPeriodReport, downloadPeriodReport, periodReportData, periodStartDate, periodEndDate, setPeriodStartDate, setPeriodEndDate, setPeriodPreset, selectTimeFormMonth, periodUnitFilter, setPeriodUnitFilter, periodWorkTypeFilter, setPeriodWorkTypeFilter }} />
+                    </StickyBar>
 
-                        {periodView === 'timeForm' ? (
-                            <TimeFormView ctx={{ org, printTimeForm, exportTimeFormExcel, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, timeFormCodeEdits, setShowCodesGuide }} />
-                        ) : (
-                        <div className="overflow-x-auto w-full">
+                    {periodView === 'timeForm' ? (
+                        <TimeFormView ctx={{ timeFormData, timeFormKind, timeFormCodeEdits, searchActive }} />
+                    ) : (
+                        <FreezePane>
                             <table className="w-full text-right border-collapse text-xs md:text-sm">
-                                <thead>
+                                <thead data-freeze-head="">
                                     <tr className="bg-slate-100 text-slate-800 border-b border-slate-200 font-black text-[12px]">
-                                        <th className="px-3 py-3.5 text-center w-10">ت</th>
-                                        <th className="px-4 py-3.5 text-right">الاسم الكامل</th>
-                                        <th className="px-3 py-3.5 text-center">الرقم الوظيفي</th>
-                                        <th className="px-3 py-3.5 text-center">طبيعة الدوام</th>
-                                        <th className="px-3 py-3.5 text-center text-emerald-700 bg-emerald-50/50">أيام الحضور</th>
-                                        <th className="px-3 py-3.5 text-center text-emerald-800 bg-emerald-100/40">دوام إضافي</th>
-                                        <th className="px-3 py-3.5 text-center text-amber-900 bg-amber-100/70 font-black">ساعات الإضافي ⚡</th>
-                                        <th className="px-3 py-3.5 text-center text-rose-700">إجازات</th>
-                                        <th className="px-3 py-3.5 text-center text-purple-700">دورات</th>
-                                        <th className="px-3 py-3.5 text-center text-indigo-700">إيفادات</th>
-                                        <th className="px-3 py-3.5 text-center text-teal-700">خارج {org.terms.the}</th>
-                                        <th className="px-3 py-3.5 text-center text-red-700">غياب</th>
-                                        <th className="px-3 py-3.5 text-center">سجل الأيام</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center w-10">ت</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-4 py-3.5 text-right">الاسم الكامل</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">الرقم الوظيفي</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">طبيعة الدوام</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-emerald-700">أيام الحضور</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-emerald-800">دوام إضافي</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-amber-900 font-black">ساعات الإضافي ⚡</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-rose-700">إجازات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-purple-700">دورات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-indigo-700">إيفادات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-teal-700">خارج {org.terms.the}</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center text-red-700">غياب</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_#cbd5e1] px-3 py-3.5 text-center">سجل الأيام</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1076,9 +945,8 @@ export const UnitsScreen = ({ ctx }) => {
                                     )}
                                 </tbody>
                             </table>
-                        </div>
-                        )}
-                    </div>
+                        </FreezePane>
+                    )}
                 </div>
             ) : (
                 <div className={`space-y-4 ${nominateTab && nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
