@@ -4179,7 +4179,9 @@ const BUILD_LABEL = (() => {
                 } else if (f.unit) {
                     results = results.filter(s => normalizeArabic(s.unit||'') === normalizeArabic(f.unit));
                 }
-                if (f.workType)      results = results.filter(s => normalizeArabic(s.workType||'') === normalizeArabic(f.workType));
+                // العقد يُعرف من العنوان الوظيفي كبقية النظام: نوع الدوام في السجل صباحي أو مناوب فقط
+                if (f.workType === 'عقد') results = results.filter(isContractEmployee);
+                else if (f.workType) results = results.filter(s => normalizeArabic(s.workType||'') === normalizeArabic(f.workType));
                 if (f.education)     results = results.filter(s => normalizeArabic(s.education||'').includes(normalizeArabic(f.education)));
                 if (f.graduationYear) results = results.filter(s => String(s.graduationYear||'').includes(f.graduationYear));
                 if (f.hireYear)      results = results.filter(s => String(s.hireDate||'').includes(f.hireYear));
