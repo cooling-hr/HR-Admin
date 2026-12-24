@@ -98,9 +98,10 @@ export const SquadScheduleModal = ({ ctx }) => {
                             <div className="w-16"></div>
                         </div>
 
-                        <div className="text-center mt-4 mb-4">
+                        <div className="text-center mt-4 mb-1">
                             <span className="font-black text-base underline">م/كشف بأسماء أفراد وجبات المناوبين</span>
                         </div>
+                        <p className="text-center font-bold text-sm mb-4">كما هي في {dates[0]}</p>
 
                         {[
                             { label: 'المناوبة الثلاثية (نهر بن عمر)', data: squadRosters.triple, key: 't' },
