@@ -102,9 +102,9 @@ export const parseExcelDate = (excelDate: unknown): string | null => {
     return null;
 };
 
-// حساب سنوات الخدمة بدقة
-export const calculateYearsOfService = (hireDate?: string | number | Date | null): number => {
-    if (!hireDate) return 0;
+// حساب سنوات الخدمة بدقة. null = لا تاريخ تعيين مقروء، وليست صفراً: الصفر يعني «أقل من 5 سنوات»
+export const calculateYearsOfService = (hireDate?: string | number | Date | null): number | null => {
+    if (!hireDate) return null;
     
     // تحويل التاريخ: إذا كان string بتنسيق YYYY-MM-DD، نحوله لـ Date
     let hire: Date;
@@ -120,7 +120,7 @@ export const calculateYearsOfService = (hireDate?: string | number | Date | null
         hire = new Date(hireDate);
     }
     
-    if (!hire || isNaN(hire.getTime())) return 0;
+    if (!hire || isNaN(hire.getTime())) return null;
     
     const now = new Date();
     

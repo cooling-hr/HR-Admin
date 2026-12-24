@@ -4111,6 +4111,7 @@ const BUILD_LABEL = (() => {
                     const yearsFilter = advancedSearch.yearsOfService;
                     results = results.filter(s => {
                         const years = calculateYearsOfService(s.hireDate);
+                        if (years === null) return false;
                         if (yearsFilter === 'أقل من 5') return years < 5;
                         if (yearsFilter === '5-10') return years >= 5 && years <= 10;
                         if (yearsFilter === '10-15') return years > 10 && years <= 15;
@@ -4186,6 +4187,7 @@ const BUILD_LABEL = (() => {
                 if (f.yearsOfService) {
                     results = results.filter(s => {
                         const y = calculateYearsOfService(s.hireDate);
+                        if (y === null) return false;
                         if (f.yearsOfService === 'أقل من 5')   return y < 5;
                         if (f.yearsOfService === '5-10')        return y >= 5 && y <= 10;
                         if (f.yearsOfService === '10-15')       return y > 10 && y <= 15;

@@ -22,6 +22,8 @@ export const getMissingFields = (emp: Employee): string[] => {
     if (!emp.jobNumber || !emp.jobNumber.trim()) missing.push('الرقم الوظيفي');
     if (!emp.jobTitle || !emp.jobTitle.trim()) missing.push('العنوان الوظيفي');
     if (!emp.unit || !emp.unit.trim()) missing.push('الوحدة');
+    // بلا جنس لا يُعدّ في الذكور ولا الإناث، ولا يدخل قائمة تجهيزات السلامة
+    if (!emp.gender || !emp.gender.trim()) missing.push('الجنس');
     if (!emp.birthDate || !emp.birthDate.trim()) missing.push('التولد');
     if (!emp.hireDate || !emp.hireDate.trim()) missing.push('تاريخ التعيين');
     if (!emp.education || !emp.education.trim()) missing.push('التحصيل الدراسي');

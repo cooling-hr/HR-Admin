@@ -174,9 +174,10 @@ export const EditEmployeeModal = ({ ctx }) => {
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الجنس</label>
-                                    <select value={editingEmployee.gender || 'ذكر'}
+                                    <select value={editingEmployee.gender || ''}
                                         onChange={(e) => updateEditField('gender', e.target.value)}
                                         className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        {!editingEmployee.gender && <option value="">اختر</option>}
                                         <option value="ذكر">ذكر</option>
                                         <option value="أنثى">أنثى</option>
                                     </select>
