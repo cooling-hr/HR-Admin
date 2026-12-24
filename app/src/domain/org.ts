@@ -55,3 +55,9 @@ export const unitJustification = (org: Org, unitName: string): string | undefine
   const loc = org.units.find(u => u.name === unitName)?.location;
   return loc ? locationJustification(org, loc) : undefined;
 };
+
+// رمز الوحدة من tabLabel إن بدأ برمز، وإلا cardIcon
+export const unitIcon = (u: OrgUnit): string => {
+  const first = u.tabLabel.trim().split(/\s+/)[0];
+  return first && !/[\p{L}\p{N}]/u.test(first) ? first : u.cardIcon;
+};
