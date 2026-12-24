@@ -20,7 +20,7 @@ import { WATER_EXCLUSION_NOTE, waterAdjustOf } from '../../domain/water';
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds } = ctx;
+    const { staffFilter, setStaffFilter, openNewEmployee, applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds } = ctx;
     const emptySearch = !!search && current.length === 0;
     const screenName = view.startsWith('maa') ? 'قائمة الماء'
         : ({ evaluation: 'التقييم', safety: 'تجهيزات السلامة', morning: 'الملاك الصباحي', shift: 'المناوبين', contract: 'العقود' }[view] || 'الملاك');
@@ -30,7 +30,7 @@ export const StaffListScreen = ({ ctx }) => {
         : [];
     return (
         <div className="space-y-4">
-            {/* البحث في الشريط العلوي (AppNav + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
+            {/* البحث في الشريط العلوي (TopBar + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
 
             {/* بلا overflow-hidden: وإلا تعطّل ثبات الشريط ورأس الجدول */}
             <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm pb-2">
@@ -52,7 +52,7 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 <StickyBar>
-                    <StaffToolbar ctx={{ view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth, waterMonth, setWaterMonth, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, bulkSafetyDate, setBulkSafetyDate, canEdit, selectedSafetyIds, setSelectedSafetyIds, safetyUndo, setSafetyUndo, undoSafetyDate }} />
+                    <StaffToolbar ctx={{ staffFilter, setStaffFilter, openNewEmployee, stats, view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth, waterMonth, setWaterMonth, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, bulkSafetyDate, setBulkSafetyDate, canEdit, selectedSafetyIds, setSelectedSafetyIds, safetyUndo, setSafetyUndo, undoSafetyDate }} />
                 </StickyBar>
 
                 {/* لكل جدول key: FreezePane يقيس الجدول الذي وجده عند التركيب، والشاشة لا تُعاد مع تبديل التبويب */}

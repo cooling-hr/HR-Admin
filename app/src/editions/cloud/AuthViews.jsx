@@ -7,60 +7,36 @@ import { ModalHeader } from '../../ui/ModalHeader';
 // وجودها هنا لا في الجسم المشترك هو ما يُبقي شيفرة المزامنة والدخول السحابي خارج
 // حزمة الأوفلاين: شجرة الاستيراد وحدها تفصلهما، لا شرط وقت تشغيل.
 
-// إضافات الشريط العلوي: شارة تعطّل الحفظ السحابي ومؤشّر حالة الاتصال.
+// إضافات الشريط العلوي: شارة الحفظ السحابي. زر واحد بنقطة ونص قصير، وتفاصيله في التلميح ونافذة المزامنة.
 export const HeaderExtras = ({ ctx }) => {
     const { cloudSyncStatus, syncStatus, setShowSyncModal, isOffline } = ctx;
-    // الانقطاع بالأحمر كله (نقطة ونص وإطار) كشريط الأسفل، لا كهرمانياً بنقطة حمراء داخله (Antigravity)
+    const error = cloudSyncStatus && cloudSyncStatus.error;
+    const lastSaved = cloudSyncStatus && cloudSyncStatus.lastSaved;
+    const cloud = cloudSyncStatus && cloudSyncStatus.connected;
+    const connected = cloud || syncStatus.connected;
+    // توقف الحفظ والانقطاع أحمر ممتلئ ونصه ظاهر حتى على الهاتف، كشريط الأسفل
+    const red = !!error || isOffline;
+    const label = error ? '⚠️ الحفظ متوقف' : isOffline ? 'لا اتصال' : !connected ? 'غير متصل' : lastSaved ? `حُفظ ${lastSaved}` : 'متصل';
+    const detail = error ? error
+        : isOffline ? 'لا يوجد اتصال بالإنترنت'
+        : cloud ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)'
+        : syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي';
+    // آخر حفظ نجح فعلاً يبقى معروفاً في التلميح حين يغطي النصَّ خطأ أو انقطاع أو سحابة غير متصلة
+    const savedNote = lastSaved ? ` · آخر حفظ وصل السحابة من هذا الجهاز: ${lastSaved}` : '';
     return (
-        <>
-            {cloudSyncStatus && cloudSyncStatus.error && (
-                <button
-                    type="button"
-                    onClick={() => setShowSyncModal(true)}
-                    className="px-3 py-1.5 rounded-full text-[10px] font-black bg-red-600 text-white border border-red-300 shadow animate-pulse cursor-pointer flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                    title={cloudSyncStatus.error + ' (اضغط لعرض التفاصيل)'}
-                >
-                    ⚠️ الحفظ السحابي متوقف
-                </button>
-            )}
-            <button
-                type="button"
-                onClick={() => setShowSyncModal(true)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border cursor-pointer transition shadow-md flex-shrink-0 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                    isOffline
-                        ? 'bg-red-950/70 border-red-400/40 text-red-200 hover:bg-red-900/80'
-                        : ((cloudSyncStatus && cloudSyncStatus.connected) || syncStatus.connected)
-                            ? 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200 hover:bg-emerald-900/80'
-                            : 'bg-amber-950/70 border-amber-400/30 text-amber-200 hover:bg-amber-900/80'
-                }`}
-                title="اضغط لعرض تفاصيل المزامنة ورابط أجهزة الشعبة"
-            >
-                <span className="relative flex h-2.5 w-2.5">
-                    {!isOffline && ((typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) || syncStatus.connected) ? (
-                        <>
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                        </>
-                    ) : (
-                        <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isOffline ? 'bg-red-500' : 'bg-amber-500'}`}></span>
-                    )}
-                </span>
-                <span className="text-xs font-bold">
-                    {isOffline ? 'لا يوجد اتصال بالإنترنت' :(typeof cloudSyncStatus !== 'undefined' && cloudSyncStatus && cloudSyncStatus.connected) ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)' : (syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي')}
-                </span>
-            </button>
-            {/* وقت آخر حفظ وصل السحابة من هذا الجهاز: الحفظ الناجح صامت، وهذا ما يطمئن أنه وقع. شارة مستقلة لا جزء
-                من المؤشر: داخله كانت تضيق عنه شاشة الهاتف فيُقصّ، وتحجب تلميحه (Antigravity). ويبقى ظاهراً مع شارة
-                الفشل عمداً: هو آخر حفظ نجح فعلاً */}
-            {cloudSyncStatus && cloudSyncStatus.lastSaved && (
-                <span
-                    className="px-3 py-1.5 rounded-full border text-xs font-bold shadow-md flex-shrink-0 whitespace-nowrap bg-emerald-950/70 border-emerald-400/40 text-emerald-200 cursor-help"
-                    title="آخر حفظ وصل السحابة من هذا الجهاز"
-                >
-                    💾 حُفظ {cloudSyncStatus.lastSaved}
-                </span>
-            )}
-        </>
+        <button
+            type="button"
+            onClick={() => setShowSyncModal(true)}
+            className={`flex items-center justify-center gap-2 h-10 md:h-8 min-w-[2.5rem] px-2 md:px-3 rounded-lg border text-xs font-bold whitespace-nowrap flex-shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)] ${
+                red
+                    ? 'bg-red-600 border-red-600 text-white font-black'
+                    : 'bg-[var(--surface)] border-[color:var(--border)] text-[color:var(--ink)]'
+            }`}
+            title={`${detail}${savedNote} — اضغط لعرض تفاصيل المزامنة ورابط أجهزة الشعبة`}
+        >
+            {!red && <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>}
+            <span className={red ? '' : 'sr-only md:not-sr-only'}>{label}</span>
+        </button>
     );
 };
 
@@ -625,7 +601,7 @@ export const editionTexts = {
     credentialColumn: 'معرّف Firebase (UID)',
     editionLabel: 'Enterprise Cloud Edition',
     // يُلحق برسالة حفظ الموظف: الرسالة تظهر قبل وصول الحفظ إلى السحابة، فلا تُفهم أنه وصل
-    saveNote: '\n\nحُفظ على هذا الجهاز، والسحابة تُحدَّث الآن. يظهر وقت وصولها في الشريط العلوي «💾 حُفظ».',
+    saveNote: '\n\nحُفظ على هذا الجهاز، والسحابة تُحدَّث الآن. يظهر وقت وصولها في الشريط العلوي «حُفظ».',
 };
 
 // أنواع الصلاحية أربعة هنا: يُضاف دور «إداري» (manager) الذي لا وجود له أوفلاين.
@@ -642,14 +618,14 @@ export const DeviceAdminPinPanel = () => null;   // لا رمز مدير محل�
 export const RevealPinsToggle = () => null;      // كلمات المرور لا تُخزَّن هنا فلا تُكشَف
 
 // شريط انقطاع الإنترنت (طلب أسامة 2026-12-09): موظفون يواصلون العمل بلا علم بأن تعديلاتهم لا تصل السحابة.
-// ثابت أسفل الشاشة بعرضها كلها: ترويسة الصفحة تمرّ بالتمرير فلا تبقى شارتها ظاهرة، وشريط الأعلى يحجب التنقل اللاصق.
+// ثابت أسفل الشاشة بعرضها كلها: الشارة في الأعلى صغيرة لا تشرح المطلوب، وشريط الأعلى يحجب التنقل اللاصق.
 // يعرض الخطوة المطلوبة: تصدير نسخة احتياطية الآن، ثم استيرادها بعد عودة الاتصال (الدمج يحفظ ما لم يصل). لا يُطبع.
 // z-40 فوق التنقل (z-30) وتحت النوافذ (z-50). ألوان bg-red-600 وbg-emerald-700 لا تتحول ليلاً فيتشوه الزر
 export const OfflineBanner = ({ ctx }) => {
     const { isOffline, justReconnected, exportBackupJSON } = ctx;
     if (isOffline) {
         return (
-            <div role="alert" className="no-print fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 bg-red-600 text-white shadow-2xl text-sm font-bold text-center">
+            <div role="alert" className="no-print fixed bottom-[var(--tabbar-h)] start-[var(--rail-w)] end-0 z-40 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 bg-red-600 text-white shadow-2xl text-sm font-bold text-center">
                 <span className="leading-relaxed">
                     ⚠️ انقطع الاتصال بالإنترنت: تعديلاتك الآن لا تصل السحابة. لا تغلق الصفحة ولا تحدّثها، وصدّر نسخة احتياطية الآن، ثم استوردها بعد عودة الاتصال.
                 </span>
@@ -665,8 +641,8 @@ export const OfflineBanner = ({ ctx }) => {
     }
     if (justReconnected) {
         return (
-            <div role="status" aria-live="polite" className="no-print fixed bottom-0 inset-x-0 z-40 px-4 py-3 bg-emerald-700 text-white shadow-2xl text-sm font-bold text-center leading-relaxed">
-                ✅ عاد الاتصال بالإنترنت. ما لم يُحفظ من تعديلاتك يُرسل إلى السحابة تلقائياً، وتأكد من ظهور «💾 حُفظ» في الشريط العلوي.
+            <div role="status" aria-live="polite" className="no-print fixed bottom-[var(--tabbar-h)] start-[var(--rail-w)] end-0 z-40 px-4 py-3 bg-emerald-700 text-white shadow-2xl text-sm font-bold text-center leading-relaxed">
+                ✅ عاد الاتصال بالإنترنت. ما لم يُحفظ من تعديلاتك يُرسل إلى السحابة تلقائياً، وتأكد من ظهور «حُفظ» في الشريط العلوي.
             </div>
         );
     }
@@ -682,7 +658,7 @@ export const UpdateBanner = ({ ctx }) => {
     // z-40 فوق التنقل (z-30) وتحت النوافذ (z-50). ألوان لا تعيد طبقة الوضع الليلي تعريفها
     // (bg-white وtext-red-700 وborder-red-300 تتحول ليلاً فيتشوه الزر)
     return (
-        <div role="status" aria-live="polite" className="no-print fixed bottom-4 left-4 z-40 max-w-[calc(100vw-2rem)] flex flex-wrap items-center gap-2 px-4 py-2 rounded-2xl bg-red-600 text-white shadow-lg text-xs font-bold">
+        <div role="status" aria-live="polite" className="no-print fixed bottom-[calc(1rem+var(--tabbar-h))] left-4 z-40 max-w-[calc(100vw-2rem)] flex flex-wrap items-center gap-2 px-4 py-2 rounded-2xl bg-red-600 text-white shadow-lg text-xs font-bold">
             <span>🔄 يتوفر تحديث جديد للنظام</span>
             <button
                 type="button"

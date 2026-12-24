@@ -54,8 +54,9 @@ import { UserManagementModal } from '../features/users/UserManagementModal';
 import { WaterMemoModal } from '../features/water/WaterMemoModal';
 import { WelcomeSplash } from '../features/auth/WelcomeSplash';
 import { PeriodAlerts } from '../features/periods/PeriodAlerts';
-import { AppHeader } from '../features/shell/AppHeader';
-import { AppNav } from '../features/shell/AppNav';
+import { SideRail } from '../features/shell/SideRail';
+import { TopBar } from '../features/shell/TopBar';
+import { UserMenu } from '../features/shell/UserMenu';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
 import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
@@ -226,7 +227,9 @@ const BUILD_LABEL = (() => {
                 if (prev === navTab) return;
                 const focused = document.activeElement;
                 if (focused && focused !== document.body) return;
-                const target = document.querySelector(navTab === 'home' ? `[data-nav-tab="${prev}"]` : 'nav [aria-current="page"]');
+                // قسم التبويب الواحد بلا صف تبويبات، فيعود التركيز إلى عنصره في الشريط الجانبي
+                const target = navTab === 'home' ? document.querySelector(`[data-nav-tab="${prev}"]`)
+                    : document.querySelector('[data-section-tabs] [aria-current="page"]') || document.querySelector('[data-rail] [aria-current="page"]');
                 if (target) target.focus({ preventScroll: true });
             }, [navTab]);
             React.useEffect(() => {
@@ -3381,21 +3384,49 @@ const BUILD_LABEL = (() => {
                 missingData: staffToday.filter(s => getMissingFields(s).length > 0).length
             }), [staffToday, staffWater, waterMonth, excludedWaterIds, evaluationInfo]);
 
-            // أعداد التبويبات في الرئيسية والشريط. الأربعة الأولى تظهر دائماً، والباقية حين لا تكون صفراً
+            // أعداد هادئة على التبويبات (في الرئيسية والشريط العلوي): تدل على مكان من نُقل
             const navBadges = useMemo(() => {
                 if (stats.total === 0) return {};
                 const shiftNow = new Set(staffToday.filter(s => s.workType === 'مناوب').map(s => s.id));
                 return {
-                    staff: stats.total,
-                    evaluation: stats.evaluation,
-                    water: stats.maaMorning + stats.maaShift,
-                    safety: stats.safety,
                     // المناوبون تُخرجهم شاشة الإضافي تلقائياً حين تُفتح، فلا يختلف العددان
                     overtime: overtimeIds.filter(id => !shiftNow.has(id)).length || null,
                     nominate: nominateBasket.length || null,
                     'water-excluded': staffWater.filter(s => excludedWaterIds.has(s.id)).length || null
                 };
             }, [stats, staffToday, staffWater, excludedWaterIds, overtimeIds, nominateBasket]);
+
+            // ما يحتاج عملاً: عدد أحمر يُنقر بجانب التبويب، ونقطة على قسمه في الشريط الجانبي. لا يُرسم صفر
+            const navAlerts = {};
+            const endedCount = periodAlerts.endedUnconfirmed.length;
+            if (endedCount + pendingHijri.length > 0) {
+                navAlerts.daily = {
+                    count: endedCount + pendingHijri.length,
+                    title: [
+                        endedCount && `${endedCount} انتهت فترتهم ولم تُؤكَّد مباشرتهم`,
+                        pendingHijri.length && `${pendingHijri.length} عطلة عيد تنتظر تثبيت بدايتها`
+                    ].filter(Boolean).join('، '),
+                    onOpen: () => {
+                        setDismissedReturnIds([]); // تُسأل نافذة المباشرة من جديد
+                        openTab('daily');
+                        if (!endedCount) setShowHolidaysModal(true);
+                    }
+                };
+            }
+            const nomineeCount = pendingNomCycles.reduce((sum, c) => sum + c.nominees.length, 0);
+            if (nomineeCount > 0) {
+                navAlerts.nominate = {
+                    count: nomineeCount,
+                    title: `${nomineeCount} مرشحاً ينتظرون توزيعهم على الوجبات`,
+                    onOpen: () => {
+                        openTab('nominate');
+                        setShiftAssignmentKey(pendingNomCycles[0].start + '|' + pendingNomCycles[0].until);
+                    }
+                };
+            }
+            if (showBackupWarning) {
+                navAlerts.files = { count: '!', title: 'لم تُؤخذ نسخة احتياطية منذ أكثر من 7 أيام', onOpen: () => openTab('files') };
+            }
 
             const filtered = useMemo(() => {
                 if (!search) return staffToday;
@@ -4217,7 +4248,7 @@ const BUILD_LABEL = (() => {
                 setShowEditModal(true);
             };
 
-            // إضافة موظف جديد: زر في سطر تصفية الملاك بالشريط الملتصق (AppNav)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
+            // إضافة موظف جديد: زر في شريط أدوات الملاك (StaffToolbar)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
             const openNewEmployee = () => {
                 const blank = {
                     id: Date.now(), name: '', jobNumber: '', jobTitle: '',
@@ -5817,7 +5848,8 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected) ? 'net-bar-on pb-44 sm:pb-32' : ''}`}>
+                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected) ? 'net-bar-on pb-[calc(11rem+var(--tabbar-h))] sm:pb-[calc(8rem+var(--tabbar-h))]' : 'pb-[var(--tabbar-h)]'}`}
+                    style={{ marginInlineStart: 'var(--rail-w)' }}>
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
@@ -5827,18 +5859,17 @@ return (
 
                     <AuthViews.SetPinOffer ctx={{ showSetPinOffer, pendingPinOfferUser, setShowSetPinOffer, setPendingPinOfferUser, setDevicePinLock, safeStorage }} />
 
-                    {/* رأس الصفحة الكلاسيكي المطور بألوان زاهية وراقية كالسابق */}
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
-                    <AppHeader ctx={{ org, AuthViews, clearAllData, clearDevicePinLock, cloudSyncStatus, isOffline, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, isDarkTheme, setIsDarkTheme, setShowRestoreCenterModal, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
-                    
-                    {/* شريط القسم (لا يُرسم في الرئيسية). الأقسام وتبويباتها في features/shell/navSections.js */}
-                    <AppNav ctx={{ navBadges, navTab, observeNavHeight, openNewEmployee, periodSearchQuery, search, setPeriodSearchQuery, setSearch, setStaffFilter, staffFilter, stats }} />
-                    
+                    {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
+                    <SideRail ctx={{ BOC_LOGO_DATA_URI, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
+                    <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
+                    <TopBar ctx={{ AuthViews, cloudSyncStatus, currentUserRole, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, periodSearchQuery, search, setIsDarkTheme, setPeriodSearchQuery, setSearch, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
+
                     <main className="container mx-auto p-4">
-                        {(periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
+                        {navTab === 'daily' && (periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
                         {/* حاوية الحركة تلفّ محتوى التبويب وحده — لا تنبيهات الفترات فوقها،
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
@@ -5861,7 +5892,7 @@ return (
                         ) : view === 'safety' && activeNav.tab.sub === 'sizes' ? (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds }} />
+                            <StaffListScreen ctx={{ staffFilter, setStaffFilter, openNewEmployee, applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds }} />
                                                 )}
                         </div>
                     </main>

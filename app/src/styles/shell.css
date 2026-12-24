@@ -1,0 +1,21 @@
+/* مقاسات الهيكل: إزاحة المحتوى عن الشريط الجانبي (الحاسبة) وعن الشريط السفلي (الهاتف). كل شاشة وشريط
+   ثابت يقرأ المتغيرين ولا يكتب رقماً. صفر خارج @media screen فلا تتحرك الورقة المطبوعة. */
+:root { --rail-w: 0px; --tabbar-h: 0px; }
+
+@media screen and (min-width: 768px) {
+  :root { --rail-w: 84px; }
+  .rail-item { height: 56px; font-size: 12px; }
+  .rail-icon { font-size: 20px; }
+}
+
+/* شاشة قصيرة: تصغر العناصر فتظهر كلها بلا تمرير */
+@media screen and (min-width: 768px) and (max-height: 619.98px) {
+  .rail-item { height: 44px; font-size: 11px; }
+  .rail-icon { font-size: 17px; }
+}
+
+@media screen and (max-width: 767.98px) {
+  :root { --tabbar-h: 66px; }
+  .rail-item { font-size: 11px; }
+  .rail-icon { font-size: 20px; }
+}

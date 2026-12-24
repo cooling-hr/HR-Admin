@@ -9,14 +9,39 @@ import { TOUCH } from '../../ui/toolbarStyles';
 
 // شريط تبويبات الملاك الثابت: أدوات التبويب ومخرجا المعروض، ولتجهيزات السلامة صف ثانٍ للتحديث الجماعي
 export const StaffToolbar = ({ ctx }) => {
-    const { view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth, waterMonth, setWaterMonth, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, bulkSafetyDate, setBulkSafetyDate, canEdit, selectedSafetyIds, setSelectedSafetyIds, safetyUndo, setSafetyUndo, undoSafetyDate } = ctx;
+    const { staffFilter, setStaffFilter, openNewEmployee, stats, view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth, waterMonth, setWaterMonth, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, bulkSafetyDate, setBulkSafetyDate, canEdit, selectedSafetyIds, setSelectedSafetyIds, safetyUndo, setSafetyUndo, undoSafetyDate } = ctx;
     const isWater = view === 'maa' || view === 'maaMorning' || view === 'maaShift';
     const isSafety = view === 'safety';
+    const isStaff = ['all', 'morning', 'shift', 'contract'].includes(view);
     const count = <span className="flex-shrink-0 whitespace-nowrap text-xs font-black text-[color:var(--ink-2)]">{current.length} موظفاً</span>;
 
     return (
         <div className="px-3 py-2 space-y-1.5">
-            <div className="flex items-center gap-2">
+            {/* حبّات الملاك وزر الإضافة أول الشريط، وتلتف بقية الأدوات تحتها حين يضيق السطر */}
+            <div className="flex flex-wrap items-center gap-2">
+                {isStaff && (
+                    <div className="flex items-center gap-2 min-w-0 max-w-full">
+                        {/* على الهاتف الحبّات تنزلق، وزر الإضافة ثابت */}
+                        <div className="min-w-0 overflow-x-auto p-0.5">
+                            <FilterPills
+                                ariaLabel="تصفية الملاك"
+                                value={staffFilter}
+                                onChange={setStaffFilter}
+                                options={[
+                                    { value: 'all', label: `الكل (${stats.total})` },
+                                    { value: 'morning', label: `صباحي (${stats.morning})` },
+                                    { value: 'shift', label: `مناوب (${stats.shift})` },
+                                    { value: 'contract', label: `عقود (${stats.contract})` }
+                                ]}
+                            />
+                        </div>
+                        <Button size="sm" onClick={openNewEmployee} className="flex-shrink-0">
+                            <span aria-hidden="true" className="text-green-600 text-base leading-none font-black">+</span>
+                            <span>إضافة<span className="sr-only sm:not-sr-only"> موظف</span></span>
+                        </Button>
+                    </div>
+                )}
+                <div className="flex-1 min-w-[min(18rem,100%)] flex items-center gap-2">
                 <div className="flex-1 min-w-0 overflow-x-auto p-0.5">
                     <div className="flex items-center gap-1.5">
                         {isSafety ? (
@@ -50,6 +75,7 @@ export const StaffToolbar = ({ ctx }) => {
                     </div>
                 </div>
                 <OutputButtons onExcel={downloadStaffExcel} onPrint={openStaffPreview} disabled={current.length === 0} />
+                </div>
             </div>
 
             {isSafety && (

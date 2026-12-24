@@ -571,9 +571,9 @@ export const UnitsScreen = ({ ctx }) => {
                                                 // الإزاحة تُقاس لحظة النقر: الشريط الملتصق + لوحة الوحدات + فراغ. كانت 150 ثابتة،
                                                 // واللوحة وحدها تنتهي عند 170 (68 + ارتفاعها 102) — فكان عنوان الوحدة يُدفن 20px
                                                 // حتى قبل أن يصير الشريط سطرين (مقيس).
-                                                const navEl = document.querySelector('nav');
+                                                const navHeight = parseFloat(document.documentElement.style.getPropertyValue('--nav-h')) || 62;
                                                 const pickerEl = document.getElementById('dailyUnitPickerBar');
-                                                const offset = (navEl ? navEl.getBoundingClientRect().height : 62)
+                                                const offset = navHeight
                                                              + (pickerEl ? pickerEl.getBoundingClientRect().height : 102) + 18;
                                                 const target = section.getBoundingClientRect().top + window.scrollY - offset;
                                                 window.scrollTo({ top: target > 0 ? target : 0, behavior: 'smooth' });
@@ -1002,7 +1002,7 @@ export const UnitsScreen = ({ ctx }) => {
                 <div className={`space-y-4 ${nominateTab && nominatePeriod ? 'pb-56 sm:pb-44' : ''}`}>
             {nominateTab && nominatePeriod && (
                 // شريط ثابت أسفل الشاشة طوال وضع الترشيح: الفترة معتمدة مسبقاً والصفوف تختار الأشخاص فقط
-                <div className="fixed bottom-4 [.net-bar-on_&]:bottom-44 sm:[.net-bar-on_&]:bottom-32 inset-x-3 z-40 flex justify-center pointer-events-none no-print">
+                <div className="fixed bottom-[calc(1rem+var(--tabbar-h))] [.net-bar-on_&]:bottom-[calc(11rem+var(--tabbar-h))] sm:[.net-bar-on_&]:bottom-[calc(8rem+var(--tabbar-h))] start-[calc(var(--rail-w)+0.75rem)] end-3 z-40 flex justify-center pointer-events-none no-print">
                     <div className="pointer-events-auto w-full max-w-xl p-3 bg-amber-50 border border-amber-300 rounded-xl shadow-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">
                         <span className="flex flex-col gap-0.5">
                             <span>🎯 ترشيح {org.terms.the} {org.terms.whole} للفترة {nominatePeriod.start} ← {nominatePeriod.until}: {nominateBasket.length} مختار</span>
