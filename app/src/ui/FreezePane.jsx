@@ -8,6 +8,7 @@ const FIT_STYLE = { '--freeze-top': 'calc(var(--nav-h, 62px) + var(--bar-h, 0px)
 const SCROLL_STYLE = { '--freeze-top': '0px', maxHeight: 'max(16rem, calc(100dvh - var(--nav-h, 62px) - var(--bar-h, 0px) - 12px))' };
 
 // label: اسم المنطقة لقارئ الشاشة حين تُمرَّر، وعندها يقبل الغلاف التركيز فيُمرَّر بلوحة المفاتيح.
+// إطار التركيز خارج الحافة لا داخلها، لأن الخانات المثبَّتة تغطي ما يُرسم في الداخل.
 export const FreezePane = ({ children, dir, label }) => {
     const wrapRef = useRef(null);
     const [fits, setFits] = useState(true);
@@ -26,7 +27,7 @@ export const FreezePane = ({ children, dir, label }) => {
     return (
         <div ref={wrapRef} dir={dir} data-freeze-scroll={fits ? undefined : ''}
             role={fits ? undefined : 'region'} aria-label={fits ? undefined : label} tabIndex={fits ? undefined : 0}
-            className={fits ? 'w-full' : 'w-full overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]'} style={fits ? FIT_STYLE : SCROLL_STYLE}>
+            className={fits ? 'w-full' : 'w-full overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--action)]'} style={fits ? FIT_STYLE : SCROLL_STYLE}>
             {children}
         </div>
     );

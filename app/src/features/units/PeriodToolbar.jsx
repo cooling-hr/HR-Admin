@@ -23,13 +23,21 @@ export const PeriodToolbar = ({ ctx }) => {
     const { org, periodView, setPeriodView, timeFormKind, setTimeFormKind, showTimeForm, timeFormData, setShowCodesGuide, printTimeForm, exportTimeFormExcel, openPeriodReport, downloadPeriodReport, periodReportData, periodStartDate, periodEndDate, setPeriodStartDate, setPeriodEndDate, setPeriodPreset, selectTimeFormMonth, periodUnitFilter, setPeriodUnitFilter, periodWorkTypeFilter, setPeriodWorkTypeFilter } = ctx;
     const [freeOpen, setFreeOpen] = useState(false);
     const viewsRef = useRef(null);
-    // على الهاتف يُمرَّر المبدّل أفقياً، فالمختار يُوسَّط فيه (تمرير الغلاف وحده لا الصفحة)
+    // على الهاتف يُمرَّر المبدّل أفقياً، فالمختار يُوسَّط فيه (تمرير الغلاف وحده لا الصفحة)، ويُعاد توسيطه عند تدوير الهاتف
     useLayoutEffect(() => {
         const box = viewsRef.current;
-        const on = box?.querySelector('[aria-pressed="true"]');
-        if (!on || box.scrollWidth <= box.clientWidth) return;
-        const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
-        box.scrollBy({ left: (r.left + r.right) / 2 - (b.left + b.right) / 2 });
+        if (!box) return undefined;
+        const center = () => {
+            const on = box.querySelector('[aria-pressed="true"]');
+            if (!on || box.scrollWidth <= box.clientWidth) return;
+            const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+            box.scrollBy({ left: (r.left + r.right) / 2 - (b.left + b.right) / 2 });
+        };
+        center();
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(center);
+        observer.observe(box);
+        return () => observer.disconnect();
     }, [periodView, timeFormKind]);
 
     const isForm = periodView === 'timeForm';
