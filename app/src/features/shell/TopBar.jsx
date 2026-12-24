@@ -13,10 +13,10 @@ const todayLabel = () => {
     return `${getArabicDayName(today)} ${d} ${ARABIC_MONTH_NAMES[m - 1]} ${y}`;
 };
 
-// الشريط العلوي: اسم القسم وتبويباته والبحث وشارة الحفظ، وفي الرئيسية لوحة التاريخ.
+// الشريط العلوي: تبويبات القسم والبحث وشارة الحفظ، وفي الرئيسية لوحة التاريخ.
 // الحالة في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه عبر ctx صريح. يُرسم دائماً فيبقى --nav-h صحيحاً.
 export const TopBar = ({ ctx }) => {
-    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff, syncStatus, tableFilter } = ctx;
+    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff, syncStatus, tableFilter } = ctx;
     const tabsRef = React.useRef(null);
     const rowRef = React.useRef(null);
     const markerRef = React.useRef(null);
@@ -47,16 +47,17 @@ export const TopBar = ({ ctx }) => {
     const active = findTab(navTab); // null في الرئيسية
     const section = active?.section;
 
+    // على الحاسبة تُطوى الحاوية إن لم يكن فيها غير زرّي الهاتف، وإلا أزاح فراغُها البحثَ 8px عن الحافة
     const extras = (
-        <div className={`order-1 md:order-4 ms-auto ${section ? '' : 'md:ms-0'} flex items-center gap-1.5 flex-shrink-0 py-2 md:py-0`}>
+        <div className={`order-1 md:order-4 ms-auto ${section ? '' : 'md:ms-0'} flex items-center gap-1.5 flex-shrink-0 py-2 md:py-0 md:[&:not(:has(>:not([data-phone])))]:hidden`}>
             <AuthViews.HeaderExtras ctx={{ cloudSyncStatus, syncStatus, setShowSyncModal, isOffline }} />
-            <button type="button" onClick={() => setIsDarkTheme(window.__toggleHrTheme())} className={PHONE_BUTTON}
+            <button type="button" data-phone="" onClick={() => setIsDarkTheme(window.__toggleHrTheme())} className={PHONE_BUTTON}
                 title={isDarkTheme ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي (الطباعة تبقى بيضاء دائماً)'}
                 aria-label={isDarkTheme ? 'نهاري' : 'ليلي'}>
                 <span aria-hidden="true">{isDarkTheme ? '☀️' : '🌙'}</span>
             </button>
             {currentUserRole && (
-                <button type="button" onClick={() => setShowUserMenu(v => !v)} aria-expanded={showUserMenu} className={PHONE_BUTTON} title="حسابك وإدارة النظام" aria-label="حسابي">
+                <button type="button" data-phone="" onClick={() => setShowUserMenu(v => !v)} aria-expanded={showUserMenu} className={PHONE_BUTTON} title="حسابك وإدارة النظام" aria-label="حسابي">
                     <span aria-hidden="true">{ROLE_ICONS[currentUserRole] || ROLE_ICONS.viewer}</span>
                 </button>
             )}
@@ -65,49 +66,46 @@ export const TopBar = ({ ctx }) => {
 
     return (
         <header ref={observeNavHeight} className="no-print sticky top-0 z-30 bg-[var(--surface)] border-b border-[color:var(--border)] shadow-sm">
-            <div className="flex flex-wrap md:flex-nowrap items-center gap-x-3 px-3 md:px-4 md:h-[53px]">
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-x-3 md:gap-x-2 px-3 md:px-5 md:h-[53px]">
                 {!section ? (
                     <>
-                        <h1 className="sr-only md:not-sr-only md:order-1 md:flex-shrink-0 text-base font-black text-[color:var(--ink)]">نظام إدارة الملاك</h1>
+                        <h1 className="sr-only md:not-sr-only md:order-1 md:flex-shrink-0 md:whitespace-nowrap text-[15px] font-semibold text-[color:var(--ink)]">نظام إدارة الملاك</h1>
                     </>
                 ) : (
                     <>
-                        <span className="sr-only md:not-sr-only md:order-1 md:flex-shrink-0 flex items-center gap-1.5 text-sm font-black text-[color:var(--ink)] whitespace-nowrap">
-                            <span aria-hidden="true">{section.icon}</span> {section.label}
-                        </span>
-                        {section.tabs.length > 1 && (
-                            /* تمرير أفقي ظاهر الشريط: إخفاؤه كان يُخفي أواخر التبويبات بلا أي دليل عليها. الارتفاع ثابت والتبويبات
-                               تملأ ما يتركه شريط التمرير، فلا يفيض عن الشريط العلوي */
-                            <nav ref={tabsRef} aria-label="تبويبات القسم" data-section-tabs="" className="nav-tabs order-2 w-full md:w-auto md:flex-auto min-w-0 h-[42px] md:h-[53px] overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-                                <div key={section.id} ref={rowRef} className="relative flex min-w-max h-full gap-1">
-                                    <span aria-hidden="true" ref={markerRef} className="nav-marker absolute bottom-0 left-0 h-[3px] rounded-t bg-[var(--action)]" />
-                                    {section.tabs.map((t, j) => {
-                                        const on = t.id === navTab;
-                                        const alert = navAlerts[t.id];
-                                        return (
-                                            <div key={t.id} className="flex items-center h-full gap-1">
-                                                <a href={tabHref(t.id)} aria-current={on ? 'page' : undefined} title={t.title} style={{ '--j': j }}
-                                                    className={`nav-tab press flex items-center gap-1.5 h-full text-sm font-bold whitespace-nowrap px-2.5 md:max-[1339px]:px-2 rounded-lg focus-visible:-outline-offset-2 ${on
-                                                        ? 'text-[color:var(--action-ink)]'
-                                                        : 'text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)] hover:text-[color:var(--ink)]'}`}>
-                                                    {/* دون 1340px أسماء بلا أيقونات، فيتسع سطر «الدوام» بتبويباته الخمسة وشارة الحفظ */}
-                                                    <span aria-hidden="true" className="md:max-[1339px]:hidden">{t.icon}</span>
-                                                    <span>{t.label}</span>
-                                                    <NavBadge tabId={t.id} count={navBadges[t.id]} />
-                                                </a>
-                                                {/* عدد ما يحتاج عملاً زر مستقل بجانب الرابط لا داخله */}
-                                                {alert && (
-                                                    <button type="button" onClick={alert.onOpen} title={alert.title} aria-label={alert.title}
-                                                        className="press relative flex-shrink-0 min-w-[21px] h-[21px] px-1.5 rounded-full text-[11px] font-black leading-none cursor-pointer bg-[var(--alert)] text-[color:var(--on-alert)] after:absolute after:-inset-1.5">
-                                                        {alert.count}
-                                                    </button>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </nav>
-                        )}
+                        {/* اسم القسم ظاهر في الشريط الجانبي، فيبقى هنا لقارئ الشاشة وحده */}
+                        <span className="sr-only">{section.label}</span>
+                        {/* تمرير أفقي ظاهر الشريط: إخفاؤه كان يُخفي أواخر التبويبات بلا أي دليل عليها. الارتفاع ثابت والتبويبات
+                            تملأ ما يتركه شريط التمرير، فلا يفيض عن الشريط العلوي */}
+                        <nav ref={tabsRef} aria-label="تبويبات القسم" data-section-tabs="" className="nav-tabs order-2 w-full md:w-auto md:flex-auto min-w-0 h-[42px] md:h-[53px] overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
+                            <div key={section.id} ref={rowRef} className="relative flex min-w-max h-full">
+                                <span aria-hidden="true" ref={markerRef} className="nav-marker absolute bottom-0 left-0 h-[3px] rounded-t bg-[var(--action)]" />
+                                {section.tabs.map((t, j) => {
+                                    const on = t.id === navTab;
+                                    const alert = navAlerts[t.id];
+                                    return (
+                                        <div key={t.id} className="flex items-center h-full">
+                                            <a href={tabHref(t.id)} aria-current={on ? 'page' : undefined} title={t.title} style={{ '--j': j }}
+                                                className={`nav-tab press flex items-center gap-1.5 h-full text-[13.5px] whitespace-nowrap px-[13px] rounded-lg focus-visible:-outline-offset-2 ${on
+                                                    ? 'font-semibold text-[color:var(--action-ink)]'
+                                                    : 'font-normal text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'}`}>
+                                                {/* حين يضيق السطر (دون 1180px) أسماء بلا أيقونات */}
+                                                <span aria-hidden="true" className="md:max-[1179.98px]:hidden">{t.icon}</span>
+                                                <span>{t.label}</span>
+                                                <NavBadge tabId={t.id} count={navBadges[t.id]} />
+                                            </a>
+                                            {/* عدد ما يحتاج عملاً زر مستقل ملاصق للرابط لا داخله */}
+                                            {alert && (
+                                                <button type="button" onClick={alert.onOpen} title={alert.title} aria-label={alert.title}
+                                                    className="press relative flex-shrink-0 -ms-[9px] me-[5px] min-w-[21px] h-[21px] px-1.5 rounded-full text-[11.5px] font-semibold leading-none cursor-pointer bg-[var(--alert)] text-[color:var(--on-alert)] after:absolute after:-inset-y-1.5 after:inset-x-0">
+                                                    {alert.count}
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </nav>
                     </>
                 )}
                 {/* صندوق البحث نسخة واحدة في موضع ثابت من الشجرة، فلا يُعاد تركيبه بين الرئيسية والأقسام.
@@ -115,10 +113,10 @@ export const TopBar = ({ ctx }) => {
                 <div className={section
                     ? 'order-1 md:order-3 flex flex-1 min-w-[6rem] md:flex-[0_999_310px] md:min-w-[170px] md:ms-auto py-2 md:py-0'
                     : 'order-2 flex w-full pb-2 md:pb-0 md:flex-1 md:min-w-0 md:max-w-[560px] md:mx-auto'}>
-                    <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openEmployeeIn, openRecordSearch, openTab, staff, tableFilter }} />
+                    <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openEmployeeIn, openRecordSearch, openTab, org, staff, tableFilter }} />
                 </div>
                 {!section && (
-                    <div className="order-1 md:order-3 flex-shrink-0 my-2 md:my-0 rounded-lg px-3 py-1.5 text-xs md:text-sm font-black whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]">
+                    <div className="order-1 md:order-3 flex-shrink-0 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]">
                         {todayLabel()}
                     </div>
                 )}

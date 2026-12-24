@@ -4,18 +4,24 @@
 
 @media screen and (min-width: 768px) {
   :root { --rail-w: 84px; }
-  .rail-item { height: 56px; font-size: 12px; }
-  .rail-icon { font-size: 20px; }
+  .rail-item { height: 55px; padding: 6px 2px; border-radius: 11px; font-size: 12px; font-weight: 400; line-height: 1.45; text-align: center; }
+  .rail-item[aria-current] { font-weight: 600; }
+  .rail-icon { font-size: 20px; line-height: 1.3; }
 }
 
 /* شاشة قصيرة: تصغر العناصر فتظهر كلها بلا تمرير */
 @media screen and (min-width: 768px) and (max-height: 619.98px) {
-  .rail-item { height: 44px; font-size: 11px; }
-  .rail-icon { font-size: 17px; }
+  .rail-item { height: 49px; padding-block: 2px; }
+  .rail-icon { font-size: 19px; }
 }
 
 @media screen and (max-width: 767.98px) {
   :root { --tabbar-h: 66px; }
   .rail-item { font-size: 11px; }
   .rail-icon { font-size: 20px; }
+}
+
+/* خط الشاشات أخف من Black كما في الرسم. الورقة والطباعة خارجها */
+@media screen {
+  :is(main, header) :is(.font-bold, .font-extrabold, .font-black):not(.paper-sheet, .paper-sheet *) { font-weight: 600; }
 }

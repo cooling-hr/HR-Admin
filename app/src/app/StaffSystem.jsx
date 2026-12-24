@@ -5,7 +5,7 @@ import { getJobRank, sortByJobNumber, sortByJobNumberOnly, sortByJobTitleHierarc
 import { headquartersUnit, unitJustification, unitNames } from '../domain/org';
 import { CONTRACT_TITLES, isContractEmployee, contractTypeOf, getMissingFields } from '../domain/employees';
 import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, previousMonthStr, isShiftOnDutyStatus, waterAdjustOf } from '../domain/water';
-import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd } from '../domain/workHistory';
+import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd, hasOpenEndedShift } from '../domain/workHistory';
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
 import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
 import { evaluationMonthInfo, statusOn, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
@@ -3419,13 +3419,22 @@ const BUILD_LABEL = (() => {
                 };
             }
             const nomineeCount = pendingNomCycles.reduce((sum, c) => sum + c.nominees.length, 0);
-            if (nomineeCount > 0) {
+            // التعريف نفسه الذي يعدّه شريط «بلا تاريخ نهاية» في UnitsScreen
+            const openEnded = staffToday.filter(s => hasOpenEndedShift(s, todayStr));
+            const openEndedCount = openEnded.length;
+            if (nomineeCount + openEndedCount > 0) {
+                // مرشح لفترة بلا نهاية يقع في العددين، فلا يُعدّ في الشارة مرتين
+                const nomineeIds = new Set(pendingNomCycles.flatMap(c => c.nominees.map(s => s.id)));
                 navAlerts.nominate = {
-                    count: nomineeCount,
-                    title: `${nomineeCount} مرشحاً ينتظرون توزيعهم على الوجبات`,
+                    count: nomineeCount + openEnded.filter(s => !nomineeIds.has(s.id)).length,
+                    title: [
+                        nomineeCount && `${nomineeCount} مرشحاً ينتظرون توزيعهم على الوجبات`,
+                        openEndedCount && `${openEndedCount} مناوباً بلا تاريخ نهاية`
+                    ].filter(Boolean).join('، '),
                     onOpen: () => {
                         openTab('nominate');
-                        setShiftAssignmentKey(pendingNomCycles[0].start + '|' + pendingNomCycles[0].until);
+                        if (nomineeCount) setShiftAssignmentKey(pendingNomCycles[0].start + '|' + pendingNomCycles[0].until);
+                        else setShiftEndOpen(true);
                     }
                 };
             }
@@ -5922,7 +5931,7 @@ return (
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, syncStatus, tableFilter }} />
+                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {navTab === 'daily' && (periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}

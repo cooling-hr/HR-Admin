@@ -16,6 +16,14 @@ const PLACES = [
     { id: 'card', icon: '🪪', label: 'بطاقته' }
 ];
 const SECTION_PLACE = { attendance: 'daily', water: 'water', safety: 'safety' };
+// النص الدلالي يقول ما يحدث عند اختيار اسم في المكان المفتوح
+const SECTION_HINT = {
+    people: 'اكتب اسماً لفتح ملفه',
+    attendance: 'اكتب اسماً لفتح موقفه',
+    water: 'اكتب اسماً لفتح حصته من الماء',
+    safety: 'اكتب اسماً لفتح تجهيزاته',
+    data: 'اكتب اسم منتسب أو وظيفة'
+};
 const TABS = NAV_SECTIONS.flatMap(section => section.tabs.map(tab => ({ section, tab })));
 
 const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]';
@@ -23,7 +31,7 @@ const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline fo
 // صندوق البحث الواحد في الشريط العلوي: منتسبون ووظائف، وتصفية الجدول المفتوح.
 // لا يُحسب شيء من المطابقات إلا والقائمة مفتوحة وفيها نص.
 export const GlobalSearch = ({ ctx }) => {
-    const { applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openEmployeeIn, openRecordSearch, openTab, staff, tableFilter } = ctx;
+    const { applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openEmployeeIn, openRecordSearch, openTab, org, staff, tableFilter } = ctx;
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
@@ -41,7 +49,10 @@ export const GlobalSearch = ({ ctx }) => {
     // من حرفين، أو رقم واحد
     const enough = (text.length >= 2 || /^\d$/.test(normalizeJobNumber(text))) && !!normalizeArabicForSearch(text);
     const listOpen = open && enough && !guess;
-    const place = SECTION_PLACE[findTab(navTab)?.section.id] || 'file';
+    const sectionId = findTab(navTab)?.section.id;
+    const place = SECTION_PLACE[sectionId] || 'file';
+    const sampleUnit = (org.units[3] || org.units[org.units.length - 1])?.shortName;
+    const hint = SECTION_HINT[sectionId] || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
     // في الموقف اليومي يُعرض موقف اليوم المفتوح، وهو اليوم الذي يفتحه الاختيار
     const today = localDateStr();
     const day = navTab === 'daily' ? dailyReportDate : today;
@@ -212,7 +223,7 @@ export const GlobalSearch = ({ ctx }) => {
     return (
         <div ref={boxRef} className="relative w-full min-w-0"
             onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-            <div className={`flex items-center gap-2 rounded-xl px-3 py-2 bg-[var(--surface)] border-2 ${tableFilter ? 'border-[color:var(--warn)]' : 'border-[color:var(--border-strong)]'} focus-within:border-[color:var(--action)]`}>
+            <div className={`flex items-center gap-2 h-[38px] rounded-[10px] px-3 bg-[var(--surface)] border ${tableFilter ? 'border-[color:var(--warn)]' : 'border-[color:var(--border-strong)]'} focus-within:border-[color:var(--action)] focus-within:shadow-[0_0_0_2px_var(--action-tint)]`}>
                 <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}>🔍</span>
                 <input
                     ref={inputRef}
@@ -227,13 +238,13 @@ export const GlobalSearch = ({ ctx }) => {
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
                     onKeyDown={onKeyDown}
-                    placeholder="ابحث عن منتسب أو وظيفة"
+                    placeholder={hint}
                     aria-label="ابحث عن منتسب أو وظيفة"
-                    className="w-full min-w-0 outline-none font-bold text-xs md:text-sm bg-transparent text-[color:var(--ink)]"
+                    className="w-full min-w-0 outline-none font-normal placeholder:font-normal text-xs md:text-[13.5px] bg-transparent text-[color:var(--ink)]"
                 />
                 {empty && !focused && finePointer && (
                     <kbd title="اضغط / للبحث" aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
-                        className="hidden sm:inline-block px-1.5 py-0.5 rounded-md border border-[color:var(--border-strong)] text-[color:var(--ink-2)] text-[11px] font-black leading-none">/</kbd>
+                        className="hidden sm:inline-block flex-shrink-0 w-[21px] text-center rounded-[5px] border border-[color:var(--border-strong)] text-[color:var(--ink-2)] text-xs font-medium leading-[19px]">/</kbd>
                 )}
                 {!empty && (
                     <button type="button" onClick={clear} title="مسح البحث" aria-label="مسح البحث"
