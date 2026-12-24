@@ -9,7 +9,7 @@ import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftO
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
 import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
 import { evaluationMonthInfo, statusOn, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
-import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeArabicForSearch, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber, expandAbbrev } from '../core/arabic';
+import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber } from '../core/arabic';
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
 import { sanitizeOvertimeByMonth } from '../domain/overtimeMonths';
 import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
@@ -56,6 +56,8 @@ import { WelcomeSplash } from '../features/auth/WelcomeSplash';
 import { PeriodAlerts } from '../features/periods/PeriodAlerts';
 import { SideRail } from '../features/shell/SideRail';
 import { TopBar } from '../features/shell/TopBar';
+import { TableFilterChip } from '../features/shell/TableFilterChip';
+import { matchesRecordText } from '../domain/staffSearch';
 import { UserMenu } from '../features/shell/UserMenu';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
 import { MergeModal } from '../features/merge/MergeModal';
@@ -1206,7 +1208,10 @@ const BUILD_LABEL = (() => {
 
             const openDailyFor = (dateStr, emp) => {
                 const query = emp.jobNumber || emp.name || '';
-                dayJumpRef.current = { query, before: periodSearchQuery, arrived: false };
+                // من داخل الموقف اليومي لا يتغير التبويب فلا يعمل تأثير العودة: القفزة «وصلت» من الآن، ويبقى before من أول قفزة
+                const jump = dayJumpRef.current;
+                const before = jump && periodSearchQuery === jump.query ? jump.before : periodSearchQuery;
+                dayJumpRef.current = { query, before, arrived: navTab === 'daily' };
                 setDailyReportDate(dateStr);
                 setPeriodSearchQuery(query);
                 openTab('daily');
@@ -3428,9 +3433,10 @@ const BUILD_LABEL = (() => {
                 navAlerts.files = { count: '!', title: 'لم تُؤخذ نسخة احتياطية منذ أكثر من 7 أيام', onOpen: () => openTab('files') };
             }
 
-            const filtered = useMemo(() => {
-                if (!search) return staffToday;
-                const normalizedSearch = normalizeArabic(search);
+            // مطابقة جداول الملاك لنص بعينه: يقرؤها الجدول وعدد «اعرض كل المطابقين» فلا يختلفان
+            const filterStaff = (text) => {
+                if (!text) return staffToday;
+                const normalizedSearch = normalizeArabic(text);
                 
                 // البحث عن الجنس (مع توحيد الأحرف)
                 // نبحث عن "انث" فقط لتشمل: انثى، انثي، اناث
@@ -3443,8 +3449,9 @@ const BUILD_LABEL = (() => {
                 
                 // البحث العادي
                 // الاسم بلا فرق في الهمزات والتاء المربوطة والمسافات، والرقم بالأرقام العربية أو الهندية (كبحث الوحدات)
-                return staffToday.filter(s => matchesStaffSearch(s, search));
-            }, [staffToday, search]);
+                return staffToday.filter(s => matchesStaffSearch(s, text));
+            };
+            const filtered = useMemo(() => filterStaff(search), [staffToday, search]);
             
             const statsFiltered = useMemo(() => {
                 if (!statsQuery) return [];
@@ -3513,12 +3520,14 @@ const BUILD_LABEL = (() => {
                 return groups.filter(g => g[1].length > 0);
             };
 
-            const current = useMemo(() => {
-                let data = search ? filtered : staffToday;
+            // صفوف الجدول المعروض لو كان نص البحث text
+            const rowsFor = (text) => {
+                const matched = filterStaff(text);
+                let data = matched;
                 if (view === 'maa' || view === 'maaMorning' || view === 'maaShift') {
                     // filtered عناصره من staffToday نفسها، وstaffWater بترتيبها
                     const waterOf = new Map(staffToday.map((t, i) => [t, staffWater[i]]));
-                    data = search ? filtered.map(t => waterOf.get(t) || t) : staffWater;
+                    data = text ? matched.map(t => waterOf.get(t) || t) : staffWater;
                 }
                 let result = [];
                 
@@ -3591,7 +3600,8 @@ const BUILD_LABEL = (() => {
                     const nonContracts = result.filter(s => !isContractEmployee(s));
                     return [...nonContracts, ...contracts];
                 }
-            }, [staffToday, staffWater, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
+            };
+            const current = useMemo(() => rowsFor(search), [staffToday, staffWater, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
 
             // أعداد خيارات فلتر السلامة من نفس القائمة التي يُصفّيها (بعد البحث، قبل الفلتر)
             const safetyGroupCounts = useMemo(() => {
@@ -4183,26 +4193,8 @@ const BUILD_LABEL = (() => {
 
             const performUnifiedSearch = () => {
                 let results = staffToday;
-                const rawQ = unifiedQuery.trim();
-                const q = normalizeArabicForSearch(rawQ); // الهمزات والتاء المربوطة بلا فرق، وبلا مسافات للأسماء المركبة
-                const qExpanded = normalizeArabicForSearch(expandAbbrev(rawQ)); // ما بعد الاختصار بتوحيد البحث نفسه (عائشة بعد «ر.»)
-                const qDigits = normalizeJobNumber(rawQ).replace(/\s+/g, ''); // الأرقام الهندية كالعربية
                 const f = unifiedFilters;
-                if (q) {
-                    results = results.filter(s =>
-                        normalizeArabicForSearch(s.name||'').includes(q) ||
-                        (!!qDigits && normalizeJobNumber(s.jobNumber).includes(qDigits)) ||
-                        normalizeArabicForSearch(s.jobTitle||'').includes(q) ||
-                        normalizeArabicForSearch(s.jobTitle||'').includes(qExpanded) ||
-                        normalizeArabicForSearch(s.unit||'').includes(q) ||
-                        normalizeArabicForSearch(s.location||'').includes(q) ||
-                        normalizeArabicForSearch(s.education||'').includes(q) ||
-                        normalizeArabicForSearch(s.address||'').includes(q) ||
-                        (!!qDigits && normalizeJobNumber(s.relativePhone).replace(/\s+/g, '').includes(qDigits)) ||
-                        normalizeArabicForSearch(s.specialization||'').includes(q) ||
-                        normalizeArabicForSearch(s.email||'').includes(q)
-                    );
-                }
+                results = results.filter(s => matchesRecordText(s, unifiedQuery));
                 if (f.gender)        results = results.filter(s => s.gender === f.gender);
                 if (f.location)      results = results.filter(s => normalizeArabic(s.location||'') === normalizeArabic(f.location));
                 if (f.selectedUnits && f.selectedUnits.length > 0) {
@@ -4246,6 +4238,70 @@ const BUILD_LABEL = (() => {
                 setEditWorkFromState(localDateStr());
                 setEditWorkPatch(null);
                 setShowEditModal(true);
+            };
+
+            // ===== البحث الواحد (features/shell/GlobalSearch) =====
+            // فتح جدول لأجل منتسب واحد: يُكتب رقمه في بحث الجداول، ويعود النص السابق عند المغادرة ما لم يغيّره المستخدم
+            const listJumpRef = React.useRef(null);
+            const openListFor = (tabId, emp) => {
+                const query = emp.jobNumber || emp.name || '';
+                const jump = listJumpRef.current;
+                const before = jump && search === jump.query ? jump.before : search;
+                listJumpRef.current = { tabId, query, before, arrived: navTab === tabId };
+                if (tabId === 'safety') setSafetyFilter('all'); // وإلا أخفاه فلتر التجديد فبدا مفقوداً
+                setSearch(query);
+                openTab(tabId);
+            };
+            React.useEffect(() => {
+                const jump = listJumpRef.current;
+                if (!jump) return;
+                if (navTab === jump.tabId) { jump.arrived = true; return; }
+                if (!jump.arrived) return;
+                listJumpRef.current = null;
+                setSearch(value => (value === jump.query ? jump.before : value));
+            }, [navTab]);
+            const openEmployeeIn = (place, emp) => {
+                if (place === 'file') openEditModal(emp);
+                else if (place === 'card') setSelectedEmployeeCard(emp);
+                // الموقف المفتوح على يوم سابق يبقى على يومه
+                else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
+                else openListFor(place, emp); // الماء أو السلامة
+            };
+            const openRecordSearch = (text) => {
+                clearUnifiedSearch();
+                setUnifiedQuery(text);
+                openTab('query');
+            };
+            // تصفية الجدول المفتوح: من بحث الملاك أو بحث شاشات الوحدات بحسب التبويب
+            const searchKind = activeNav?.tab.search;
+            const tableText = searchKind === 'table' ? search : searchKind === 'units' ? periodSearchQuery : '';
+            const setTableText = (text) => {
+                if (searchKind === 'table') setSearch(text);
+                else if (searchKind === 'units') setPeriodSearchQuery(text);
+            };
+            let tableFilter = null;
+            if (tableText.trim()) {
+                const number = normalizeJobNumber(tableText).trim();
+                const owner = staffToday.find(s => s.jobNumber && normalizeJobNumber(s.jobNumber).trim() === number);
+                tableFilter = { text: tableText, label: owner ? getTripleName(owner.name) : tableText.trim() };
+            }
+            const applyTableFilter = (text) => setTableText(text);
+            const clearTableFilter = () => setTableText('');
+            // عدد الصفوف التي ستظهر لو صُفّي الجدول بالنص. شاشات الوحدات لا تعرض كل مطابق: كل شاشة بشرطها
+            const countInTable = (text) => {
+                if (searchKind === 'table') return rowsFor(text).length;
+                if (navTab === 'time') {
+                    return staff.filter(s => matchesStaffSearch(s, text)
+                        && (periodUnitFilter === 'all' || s.unit === periodUnitFilter)
+                        && (periodWorkTypeFilter === 'all' || employeeOn(s, periodEndDate).workType === periodWorkTypeFilter)
+                        && (periodView !== 'timeForm' || isContractEmployee(s) === (timeFormKind === 'contracts'))).length;
+                }
+                const matched = staffToday.filter(s => matchesStaffSearch(s, text));
+                if (navTab === 'daily') {
+                    const units = unitNames(org);
+                    return matched.filter(s => units.includes(s.unit) && !isLongOrMaternityLeave(getEmployeeDailyStatus(s, dailyReportDate))).length;
+                }
+                return matched.filter(s => s.unit).length;
             };
 
             // إضافة موظف جديد: زر في شريط أدوات الملاك (StaffToolbar)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
@@ -5866,15 +5922,16 @@ return (
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, cloudSyncStatus, currentUserRole, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, periodSearchQuery, search, setIsDarkTheme, setPeriodSearchQuery, setSearch, setShowSyncModal, setShowUserMenu, showUserMenu, syncStatus }} />
+                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {navTab === 'daily' && (periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
+                        {tableFilter && <TableFilterChip ctx={{ clearTableFilter, tableFilter }} />}
                         {/* حاوية الحركة تلفّ محتوى التبويب وحده — لا تنبيهات الفترات فوقها،
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
-                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays, staff: staffToday, getEmployeeDailyStatus, openDailyFor, openEditModal, setSelectedEmployeeCard }} />
+                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'dashboard' ? (

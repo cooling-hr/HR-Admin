@@ -30,7 +30,7 @@ export const StaffListScreen = ({ ctx }) => {
         : [];
     return (
         <div className="space-y-4">
-            {/* البحث في الشريط العلوي (TopBar + ui/SearchBox)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
+            {/* البحث في الشريط العلوي (TopBar + features/shell/GlobalSearch)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
 
             {/* بلا overflow-hidden: وإلا تعطّل ثبات الشريط ورأس الجدول */}
             <div className="bg-[var(--surface)] border border-[color:var(--border)] rounded-xl shadow-sm pb-2">
@@ -106,7 +106,7 @@ export const StaffListScreen = ({ ctx }) => {
                                     const safetyStatus = getSafetyStatus(s.lastSafetyDelivery);
                                     const isRowSelected = selectedSafetyIds.includes(s.id);
                                     return (
-                                        <tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)] transition ${isRowSelected ? 'bg-[var(--action-tint)]' : ''}`}>
+                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className={`border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)] transition ${isRowSelected ? 'bg-[var(--action-tint)]' : ''}`}>
                                             <td className="px-4 py-3 no-print">
                                                 <input type="checkbox" aria-label={`تحديد ${s.name}`}
                                                     checked={isRowSelected}
@@ -194,7 +194,7 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                        <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
+                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                             <td className="px-4 py-3">{globalIndex + 1}</td>
                                             <td className="px-4 py-3">
                                                 <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
@@ -228,7 +228,7 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                        <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
+                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                             <td className="px-4 py-3">{globalIndex + 1}</td>
                                             <td className="px-4 py-3">
                                                 <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
@@ -263,7 +263,7 @@ export const StaffListScreen = ({ ctx }) => {
 
 
         return (
-                                <tr key={s.id} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
+                                <tr key={s.id} data-search-hit={search ? '' : undefined} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
                                     <td className="px-4 py-3">{i + 1}</td>
                                     <td className="px-4 py-3">
                                         <div className="flex flex-col gap-0.5">

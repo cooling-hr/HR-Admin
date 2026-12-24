@@ -2,12 +2,10 @@ import React from 'react';
 import { HolidayAlerts } from '../holidays/HolidayAlerts';
 import { NAV_SECTIONS, tabHref } from '../shell/navSections';
 import { NavBadge } from '../shell/NavBadge';
-import { EmployeeFinder } from './EmployeeFinder';
 
 // الواجهة الرئيسية: تنبيهات، ثم خمسة صناديق في كل منها أسماء وظائفه.
 export const HomeScreen = ({ ctx }) => {
-    const { confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection, showBackupWarning, stats, upcomingHolidays,
-        staff, getEmployeeDailyStatus, openDailyFor, openEditModal, setSelectedEmployeeCard } = ctx;
+    const { confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection, showBackupWarning, stats, upcomingHolidays } = ctx;
     const filesLink = <a href={tabHref('files')} className="underline font-black">افتح استيراد وتصدير</a>;
     return (
         <div className="space-y-5">
@@ -25,8 +23,6 @@ export const HomeScreen = ({ ctx }) => {
                     </div>
                 )}
             </div>
-
-            {stats.total > 0 && <EmployeeFinder ctx={{ staff, getEmployeeDailyStatus, openDailyFor, openEditModal, setSelectedEmployeeCard }} />}
 
             <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 max-w-7xl mx-auto ${homeWave ? 'home-wave' : ''}`}>
                 {NAV_SECTIONS.map((section, i) => (

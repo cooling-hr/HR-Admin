@@ -30,7 +30,7 @@ export const SideRail = ({ ctx }) => {
                                 {item.dot && (
                                     <>
                                         <span aria-hidden="true" className="absolute top-0.5 start-2 w-3 h-3 rounded-full bg-[#FF7444] border-2 border-[color:var(--rail)]" />
-                                        <span className="sr-only">يحتاج عملاً</span>
+                                        <span className="sr-only">، يحتاج عملاً</span>
                                     </>
                                 )}
                             </a>

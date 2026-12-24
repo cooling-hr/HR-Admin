@@ -30,7 +30,7 @@ export const NAV_SECTIONS = [
         { id: 'water-memo', icon: '🖨️', label: 'استمارة التجهيز والمذكرة', view: 'maa', sub: 'memo', keys: 'ماء تجهيز مذكرة' }
     ] },
     { id: 'safety', icon: '🦺', label: 'السلامة', tabs: [
-        { id: 'safety', icon: '📃', label: 'قائمة التجهيز', view: 'safety', search: 'table', keys: 'سلامة بدلة حذاء' },
+        { id: 'safety', icon: '📃', label: 'قائمة التجهيز', view: 'safety', search: 'table', keys: 'تجهيزات السلامة بدلة حذاء' },
         { id: 'safety-sizes', icon: '📏', label: 'إحصاء المقاسات', view: 'safety', sub: 'sizes', keys: 'سلامة مقاسات' }
     ] },
     { id: 'data', icon: '💾', label: 'البيانات', tabs: [

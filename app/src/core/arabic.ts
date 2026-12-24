@@ -40,6 +40,15 @@ export const normalizeArabicForSearch = (text?: unknown): string => {
         .replace(/\s+/g, '');
 };
 
+// مطابقة أخف لأسماء الوظائف وحدها: بلا «ال» في أول الكلمة، وبلا «ين/ون/ات» في آخر كلمة يبقى منها ثلاثة
+// أحرف فأكثر، فيجد «المستبعدين» تبويب «المستبعَدون». الكلمات تبقى مفصولة بمسافة.
+export const looseArabic = (text?: unknown): string => String(text || '')
+    .split(/\s+/)
+    .map(word => normalizeArabicForSearch(word).replace(/^ال/, ''))
+    .map(word => (word.length >= 5 ? word.replace(/(ين|ون|ات)$/, '') : word))
+    .filter(Boolean)
+    .join(' ');
+
 export const normalizeJobNumber = (v?: unknown): string => String(v || '').trim()
     .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC_DIGITS.indexOf(d)))
     .replace(/[۰-۹]/g, (d) => String(EXTENDED_ARABIC_INDIC_DIGITS.indexOf(d)));

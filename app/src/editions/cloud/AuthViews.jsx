@@ -34,7 +34,8 @@ export const HeaderExtras = ({ ctx }) => {
             }`}
             title={`${detail}${savedNote} — اضغط لعرض تفاصيل المزامنة ورابط أجهزة الشعبة`}
         >
-            {!red && <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>}
+            {/* على الهاتف النقطة وحدها: ممتلئة = متصل، وحلقة مفرغة = غير متصل، فلا يُعتمد على اللون */}
+            {!red && <span aria-hidden="true" className={`w-3 h-3 rounded-full flex-shrink-0 ${connected ? 'bg-[#059669]' : 'border-[3px] border-[#D97706]'}`}></span>}
             <span className={red ? '' : 'sr-only md:not-sr-only'}>{label}</span>
         </button>
     );

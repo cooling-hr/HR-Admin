@@ -1,8 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { hasLatinLetters, latinKeysToArabic } from '../core/arabic';
 
-// مربع البحث الموحّد في الشريط العلوي: يستعمله تبويبات الوحدات وتبويبات الجدول المشترك
-// (الملاك، التقييم، الماء، السلامة)، فيتطابق شكلهما وثباتهما بالبناء لا بالنسخ.
+// أدوات البحث المشتركة (يستعملها صندوق الشريط العلوي features/shell/GlobalSearch)، وصندوق «البحث والاستعلام»
+// في «الاستعلام والإحصاءات».
 // لون مميّز والبحث فعّال: ما تحته مُصفّى، لا موظفون مفقودون.
 // الوضع الليلي: الحقل يبقى شفافاً ومؤشر التركيز يظهر بقاعدتين في القالبين (ابحث عن SearchBox هناك).
 
@@ -40,7 +40,7 @@ const scrollToFirstSearchHit = () => {
 };
 // كتابة بحروف إنجليزية: اقتراح النص نفسه بحروف لوحة العربية (طلب أسامة 2026-12-09). يُطبَّق بالنقر أو بـEnter
 // Escape يخفيه لمن يبحث بالإنجليزية عمداً (البريد الإلكتروني في الملاك)، فيعود Enter إلى عمله؛ ويعود مع أي تعديل للنص.
-// مشترك بين صندوق الشريط العلوي وصندوق «البحث والاستعلام» في الرئيسية، فكل حقل بحث جديد يستعمله لا ينسخه.
+// مشترك بين صندوق الشريط العلوي وصندوق «البحث والاستعلام»، فكل حقل بحث جديد يستعمله لا ينسخه.
 export const useArabicGuess = (value, onChange, inputRef) => {
     const [guessDismissed, setGuessDismissed] = useState(false);
     useEffect(() => { setGuessDismissed(false); }, [value]);
@@ -67,11 +67,13 @@ export const ArabicGuessHint = ({ guess, onApply }) => (
         <span className="sr-only" aria-live="polite">{guess ? 'لوحة المفاتيح على الإنجليزية، اضغط Enter للتحويل إلى العربية' : ''}</span>
     </>
 );
-// نافذة مفتوحة = أي طبقة fixed inset-0 (كل نوافذ المشروع تُرسم هكذا)، بما فيها غطاء قائمة الحساب (z-40)،
+// نافذة مفتوحة = أي طبقة fixed inset-0، بما فيها غطاء قائمة الحساب (z-40)، أو preview-overlay (ملف المنتسب والمعاينات)،
 // أو قائمة role="menu" مفتوحة (تُرسم قائمة الإجراءات عند فتحها فقط)، أو منتقٍ role="dialog" (الشهر والتاريخ)
-const isModalOpen = () => !!document.querySelector('.fixed.inset-0, [role="menu"], [role="dialog"]');
-const isFinePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
+export const isModalOpen = () => !!document.querySelector('.fixed.inset-0, .preview-overlay, [role="menu"], [role="dialog"]');
+export const isFinePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
 const mainSearchInput = () => document.querySelector('input[data-main-search]');
+// بعد زر يختفي بضغطه (مسح التصفية): لا يسقط التركيز إلى الصفحة. على اللمس لا تُفتح لوحة المفاتيح
+export const focusMainSearch = () => { if (isFinePointer()) mainSearchInput()?.focus({ preventScroll: true }); };
 // يعيد المؤشر إلى صندوق البحث الرئيسي ويحدّد نصه كله فتستبدله الكتابة التالية (طلب أسامة 2026-12-12).
 // بعد تغيير الموقف بالفأرة أو اللمس (لا بلوحة المفاتيح ولا قارئ الشاشة: يستدعيها المستدعي بعد فحص ذلك)، وبعد إغلاق نافذة
 // التوقيت التي فُتحت بالفأرة. لا يعمل على الهاتف (لا تُفتح لوحة المفاتيح)، ولا حين يكون الصندوق فارغاً.
@@ -144,7 +146,7 @@ if (typeof document !== 'undefined') {
     });
     document.addEventListener('keydown', () => { lastPointerType = ''; }, true);
 }
-// اختصار «/»: مستمع واحد على الوثيقة، يسجّله الصندوق الذي يحمل primary فقط (وصندوق الرئيسية)
+// اختصار «/»: مستمع واحد على الوثيقة، يسجّله صندوق الشريط العلوي
 export const useSlashShortcut = (enabled) => {
     useEffect(() => {
         if (!enabled) return undefined;
@@ -166,72 +168,51 @@ export const useSlashShortcut = (enabled) => {
         return () => document.removeEventListener('keydown', onKey);
     }, [enabled]);
 };
-// block: بعرض حاويته كلها (صندوق «البحث والاستعلام» في «الاستعلام والإحصاءات»)، وإلا موضع الشريط العلوي الثابت.
-export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block = false, placeholder = 'بحث بالاسم أو الرقم الوظيفي...' }) => {
+// يُنزل الصفحة إلى أول نتيجة بعد تصفية الجدول (طلب أسامة 2026-12-12: البطاقات العلوية في الموقف اليومي تُبقي
+// الاسم المطابق تحت حافة الشاشة). لا تمرير إن كانت النتيجة ظاهرة تحت الشريط الملتصق، ولا مع نافذة مفتوحة.
+// الحد السفلي من visualViewport: على الهاتف تغطي لوحة المفاتيح أسفل الشاشة ولا تنقص innerHeight في كل المتصفحات.
+// الصف الأطول من المساحة الظاهرة يُعدّ ظاهراً إن كان أعلاه عند الشريط، وإلا أُعيد التمرير والوميض (Antigravity).
+export const revealFirstSearchHit = () => {
+    if (isModalOpen()) return;
+    const hit = document.querySelector('[data-search-hit]');
+    if (!hit) return;
+    const box = hit.closest('[data-freeze-scroll]');
+    const boxRect = box && box.getBoundingClientRect();
+    const top = box ? Math.max(stickyOffset(hit), boxRect.top + frozenHeadHeight(hit)) : stickyOffset(hit);
+    const vv = window.visualViewport;
+    const viewportBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const visibleBottom = box ? Math.min(viewportBottom, boxRect.bottom) : viewportBottom;
+    const r = hit.getBoundingClientRect();
+    const fits = r.height <= visibleBottom - top;
+    if (r.top >= top && (fits ? r.bottom <= visibleBottom : r.top <= top + 24)) return;
+    scrollToFirstSearchHit();
+};
+// بعرض حاويته كلها. فارغاً: حدّ سميك وخلفية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
+export const SearchBox = ({ value, onChange, ariaLabel, placeholder = 'بحث بالاسم أو الرقم الوظيفي...' }) => {
     const inputRef = useRef(null);
     const { guess, apply, handleKey } = useArabicGuess(value, onChange, inputRef);
-    const [focused, setFocused] = useState(false);
-    const [finePointer] = useState(isFinePointer);
-    useSlashShortcut(primary);
-    // الانتقال إلى أول نتيجة وحده بعد توقف الكتابة، لا بـEnter فقط (طلب أسامة 2026-12-12: البطاقات العلوية في الموقف اليومي
-    // تُبقي الاسم المطابق تحت حافة الشاشة). لا تمرير إن كانت النتيجة ظاهرة تحت الشريط الملتصق، ولا مع نافذة مفتوحة.
-    // الحد السفلي من visualViewport: على الهاتف تغطي لوحة المفاتيح أسفل الشاشة ولا تنقص innerHeight في كل المتصفحات.
-    // الصف الأطول من المساحة الظاهرة يُعدّ ظاهراً إن كان أعلاه عند الشريط، وإلا أُعيد التمرير والوميض مع كل حرف (Antigravity).
-    const autoScrollTimer = useRef(null);
-    useEffect(() => {
-        if (!primary || !value.trim()) return undefined;
-        autoScrollTimer.current = setTimeout(() => {
-            autoScrollTimer.current = null;
-            if (isModalOpen()) return;
-            const hit = document.querySelector('[data-search-hit]');
-            if (!hit) return;
-            const box = hit.closest('[data-freeze-scroll]');
-            const boxRect = box && box.getBoundingClientRect();
-            const top = box ? Math.max(stickyOffset(hit), boxRect.top + frozenHeadHeight(hit)) : stickyOffset(hit);
-            const vv = window.visualViewport;
-            const viewportBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-            const visibleBottom = box ? Math.min(viewportBottom, boxRect.bottom) : viewportBottom;
-            const r = hit.getBoundingClientRect();
-            const fits = r.height <= visibleBottom - top;
-            if (r.top >= top && (fits ? r.bottom <= visibleBottom : r.top <= top + 24)) return;
-            scrollToFirstSearchHit();
-        }, 350);
-        return () => { clearTimeout(autoScrollTimer.current); autoScrollTimer.current = null; };
-    }, [value, primary]);
     const empty = !value.trim();
-    // المكان ثابت: آخر سطر التبويبات (ms-auto في RTL)، وضيّق كي يتسع سطر «الدوام» بتبويباته الخمسة عند 1366px؛ على الهاتف يملأ ما بقي من سطر «الرئيسية».
-    // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
     return (
-        <div className={`relative ${block ? 'w-full' : 'flex-1 min-w-[7.5rem] sm:min-w-[11rem] sm:max-w-xs ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-brand-500 ${empty ? 'border-2 border-brand-300 bg-brand-50/60' : 'border bg-amber-50 border-amber-300'}`}>
-            <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-brand-700' : 'text-slate-400'}`}>🔍</span>
+        <div className={`relative w-full flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-brand-500 ${empty ? 'border-2 border-brand-300 bg-brand-50/60' : 'border bg-amber-50 border-amber-300'}`}>
+            <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-brand-700' : 'text-[color:var(--ink-2)]'}`}>🔍</span>
             <input
                 ref={inputRef}
-                data-main-search=""
                 data-sticky-search=""
-                aria-keyshortcuts={primary ? '/' : undefined}
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
                 placeholder={placeholder}
                 aria-label={ariaLabel}
                 onKeyDown={(e) => {
                     if (handleKey(e)) return;
-                    // Enter يلغي التمرير التلقائي المنتظر، فلا يتكرر التمرير والوميض فوق تمريره (Antigravity)
-                    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(autoScrollTimer.current); autoScrollTimer.current = null; scrollToFirstSearchHit(); }
+                    if (e.key === 'Enter') { e.preventDefault(); scrollToFirstSearchHit(); }
                 }}
                 className="w-full min-w-0 outline-none font-bold text-slate-800 text-xs md:text-sm bg-transparent"
             />
-            {/* تلميح الاختصار: فارغ وغير مركّز وبمؤشر دقيق فقط (لا معنى للوحة مفاتيح على الهاتف) */}
-            {empty && !focused && finePointer && (
-                <kbd title="اضغط / للبحث" aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
-                    className="hidden sm:inline-block px-1.5 py-0.5 rounded-md border border-brand-200 bg-brand-200 text-brand-700 text-[11px] font-black leading-none">/</kbd>
-            )}
             {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
             {value && (
                 <button type="button" onClick={() => { onChange(''); inputRef.current?.focus(); }} title="مسح البحث" aria-label="مسح البحث"
-                    className="p-2.5 -m-2.5 text-slate-400 hover:text-slate-700 font-black text-sm leading-none cursor-pointer">✕</button>
+                    className="p-2.5 -m-2.5 text-[color:var(--ink-2)] hover:text-[color:var(--ink)] font-black text-sm leading-none cursor-pointer">✕</button>
             )}
             <ArabicGuessHint guess={guess} onApply={apply} />
         </div>

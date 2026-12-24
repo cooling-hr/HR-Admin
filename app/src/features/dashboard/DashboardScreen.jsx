@@ -251,9 +251,9 @@ export const DashboardScreen = ({ ctx }) => {
 
                             {/* حقل البحث */}
                             <div className="px-5 pt-4 pb-3 border-b border-[color:var(--border)]">
-                                {/* صندوق البحث نفسه الذي في كل التبويبات (أسامة 2026-12-19: «البحث يعمل بالآلية نفسها في كل مكان»):
-                                    يبحث أثناء الكتابة، وفيه ✕ واختصار «/» وتنبيه لوحة المفاتيح الإنجليزية وبقاء المؤشر. لا زر «بحث». */}
-                                <SearchBox primary block value={unifiedQuery} onChange={setUnifiedQuery}
+                                {/* صندوق هذه الشاشة وحدها، ويبقى صاحب المؤشر فيها (أسامة 2026-12-19: «البحث يعمل بالآلية نفسها في كل مكان»):
+                                    يبحث أثناء الكتابة، وفيه ✕ وتنبيه لوحة المفاتيح الإنجليزية وبقاء المؤشر. لا زر «بحث». */}
+                                <SearchBox value={unifiedQuery} onChange={setUnifiedQuery}
                                     placeholder="ابحث: اسم، رقم وظيفي، عنوان وظيفي..." ariaLabel="البحث والاستعلام في الملاك" />
                             </div>
 
