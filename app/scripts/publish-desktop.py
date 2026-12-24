@@ -7,8 +7,8 @@ if not os.path.isdir(DESK):
     DESK = os.path.join(os.path.expanduser("~"), "Desktop")
 
 JOBS = {
-    "offline": (os.path.join(APP, "dist", "offline", "hr-offline.html"), "نظام_ادارة_الملاك_تجريبي_جديد_أوفلاين.html"),
-    "cloud": (os.path.join(APP, "dist", "cloud", "hr-cloud.html"), "نظام_ادارة_الملاك_تجريبي_جديد_سحابي.html"),
+    "offline": (os.path.join(APP, "dist", "offline", "hr-offline.html"), "نظام_ادارة_الملاك_v11_تجريبي_أوفلاين.html"),
+    "cloud": (os.path.join(APP, "dist", "cloud", "hr-cloud.html"), "نظام_ادارة_الملاك_v11_تجريبي_سحابي.html"),
 }
 which = sys.argv[1] if len(sys.argv) > 1 else "offline"
 if which not in JOBS:

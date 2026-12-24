@@ -28,8 +28,8 @@ export const Segmented = ({ options, value, onChange, ariaLabel, stackBelow = 's
                         title={opt.title}
                         className={`seg-opt min-w-0 [overflow-wrap:anywhere] flex items-center justify-center text-center gap-1 px-3 ${oneRow ? 'py-2.5 sm:py-1.5 whitespace-nowrap' : 'py-2'} rounded-lg text-xs md:text-sm font-bold leading-snug transition-all duration-200 cursor-pointer ${
                             on
-                                ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-black/5'
-                                : 'text-slate-500 hover:text-slate-700'
+                                ? 'bg-white text-brand-700 shadow-sm ring-1 ring-black/5'
+                                : 'text-[color:var(--ink-2)] hover:text-slate-700'
                         }`}
                     >
                         {opt.icon ? <span>{opt.icon}</span> : null}{opt.label}

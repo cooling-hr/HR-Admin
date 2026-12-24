@@ -31,7 +31,7 @@ export const WaterMemoScreen = ({ ctx }) => {
                                 <div className="font-black text-[color:var(--ink)]">{g.label}</div>
                                 <div className="flex justify-between"><span>عدد المنتسبين:</span><span className="font-mono font-bold">{sum.headcount}</span></div>
                                 <div className="flex justify-between items-center gap-2">
-                                    <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-600 font-black" title="محسوبة تلقائياً من «الموقف اليومي» ودورة المناوبة">(تلقائي 🔄)</span>}{sum.estimated && <span id={`water-est-${g.key}`} className="block text-[10px] text-amber-700 font-bold">تقديري: الوجبات لم تُوزَّع بعد</span>}</span>
+                                    <span>أيام الدوام الفعلي: {sum.isAuto && <span className="text-emerald-700 font-black" title="محسوبة تلقائياً من «الموقف اليومي» ودورة المناوبة">(تلقائي 🔄)</span>}{sum.estimated && <span id={`water-est-${g.key}`} className="block text-[10px] text-amber-700 font-bold">تقديري: الوجبات لم تُوزَّع بعد</span>}</span>
                                     <div className="flex items-center gap-1">
                                         <input
                                             type="number"

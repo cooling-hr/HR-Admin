@@ -67,7 +67,7 @@ export const ShiftAssignmentModal = ({ ctx }) => {
     };
     const squadSelect = (value, onChange) => (
         <select value={value} onChange={(e) => onChange(e.target.value)}
-            className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-indigo-600">
+            className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-brand-600">
             <option value="">— الوجبة —</option>
             {DUTY_MEAL_SQUADS.map(q => <option key={q} value={q}>{q}</option>)}
         </select>
@@ -75,7 +75,7 @@ export const ShiftAssignmentModal = ({ ctx }) => {
     const choiceBtn = (e, val, label) => (
         <button type="button" onClick={() => setDecisions({ ...decisions, [e.id]: val })}
             aria-pressed={decisionOf(e) === val}
-            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
+            className={`px-2 py-1 rounded-lg text-[11px] font-black border transition cursor-pointer ${decisionOf(e) === val ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-brand-400'}`}>
             {label}
         </button>
     );

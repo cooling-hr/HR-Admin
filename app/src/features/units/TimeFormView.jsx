@@ -8,7 +8,7 @@ import { EmptySearch } from '../../ui/EmptySearch';
 
 // لون خانة الرمز حسب فئة الموقف اليومي نفسها (dailyStatusCategory)، بأصناف كاملة لا تُركَّب
 const CODE_CLASS_BY_CATEGORY = {
-    present: 'bg-emerald-100 text-emerald-800', leave: 'bg-rose-100 text-rose-800', course: 'bg-indigo-100 text-indigo-800',
+    present: 'bg-emerald-100 text-emerald-800', leave: 'bg-rose-100 text-rose-800', course: 'bg-brand-100 text-brand-800',
     mission: 'bg-purple-100 text-purple-800', detached: 'bg-teal-100 text-teal-800', rest: 'bg-slate-100 text-slate-500',
     excused: 'bg-sky-100 text-sky-800', absent: 'bg-red-100 text-red-800', suspended: 'bg-red-200 text-red-800', other: 'bg-slate-100 text-slate-700'
 };
@@ -80,7 +80,7 @@ export const TimeFormView = ({ ctx }) => {
                                 const isToday = dateStr === todayStr;
                                 return (
                                     <th key={day} scope="col" title={out ? undefined : getArabicDayName(dateStr)} aria-current={isToday ? 'date' : undefined}
-                                        className={`${CELL} ${HEAD} px-0 py-1 min-w-[26px] ${isToday ? 'bg-[var(--action)] text-white' : out ? 'bg-slate-200' : 'bg-slate-100'}`}>
+                                        className={`${CELL} ${HEAD} px-0 py-1 min-w-[26px] ${isToday ? 'bg-[var(--action)] text-[color:var(--on-action)]' : out ? 'bg-slate-200' : 'bg-slate-100'}`}>
                                         <div className="font-mono">{day}</div>
                                     </th>
                                 );
@@ -94,7 +94,7 @@ export const TimeFormView = ({ ctx }) => {
                                 <tr data-search-hit={searchActive ? '' : undefined}>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{idx + 1}</td>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1 font-mono`}>{row.employee.jobNumber}</td>
-                                    <td rowSpan={2} className={`${CELL} ${ROW_END} px-2 text-right font-bold leading-tight sm:whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-indigo-50 dark:group-hover:!bg-slate-700`}>{getTripleName(row.employee.name)}</td>
+                                    <td rowSpan={2} className={`${CELL} ${ROW_END} px-2 text-right font-bold leading-tight sm:whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-brand-50 dark:group-hover:!bg-slate-700`}>{getTripleName(row.employee.name)}</td>
                                     <td rowSpan={2} className={`${CELL} ${ROW_END} px-1`}></td>
                                     {row.cells.map(cell => {
                                         if (!cell.inMonth) return <td key={cell.day} className={`${CELL} bg-slate-200`}></td>;

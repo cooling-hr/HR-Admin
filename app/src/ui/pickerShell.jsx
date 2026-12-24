@@ -14,7 +14,7 @@ export const cellFocusCls = 'focus-visible:outline focus-visible:outline-2 focus
 // صنف خلية الشبكة (شهر أو يوم أو سنة) بحسب حالتها
 export const cellStateCls = (isSel, isNow) => (
     isSel
-        ? 'bg-[var(--action)] text-white'
+        ? 'bg-[var(--action)] text-[color:var(--on-action)]'
         : isNow
             ? 'border border-[color:var(--action-ink)] text-[color:var(--action-ink)] hover:bg-[var(--action-tint)]'
             : 'text-[color:var(--ink)] hover:bg-[var(--surface-muted)]'

@@ -35,7 +35,7 @@ export const ShiftEndModal = ({ ctx }) => {
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">📅 آخر يوم لمناوبتهم الحالية:</label>
                         <DateField value={shiftEndPick} min={todayStr} onChange={setShiftEndPick}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-brand-600" />
                     </div>
                     <div className="bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-xl p-3 text-xs font-bold text-[color:var(--ink)] leading-relaxed">
                         {shiftEndPick

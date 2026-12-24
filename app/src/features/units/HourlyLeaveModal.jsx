@@ -58,7 +58,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
     }
 
     // الألوان ألوان الاستمارتين الرسميتين: ورقة العمل برتقالية، والإجازة الزمنية خضراء
-    const pickedCls = isWorkPaper ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+    const pickedCls = isWorkPaper ? 'bg-amber-500 text-[#451a03] border-amber-500 shadow-sm' : 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
     return (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-fadeIn no-print">
             <div className="bg-[var(--surface)] rounded-xl shadow-xl border border-[color:var(--border)] max-w-md w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">

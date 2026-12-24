@@ -32,7 +32,7 @@ export const HomeScreen = ({ ctx }) => {
                 {NAV_SECTIONS.map((section, i) => (
                     <section key={section.id} data-section={section.id} style={{ '--i': i }} className={`home-card ${section.id === returnSection ? 'home-card-return' : ''} bg-[var(--surface)] border border-[color:var(--border)] rounded-2xl overflow-hidden`}>
                         <h2>
-                            <a href={tabHref(section.tabs[0].id)} className="press block bg-[#4338ca] hover:bg-[#3730a3] text-white text-center py-4 px-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
+                            <a href={tabHref(section.tabs[0].id)} className="press block bg-[var(--rail)] hover:bg-[var(--rail-on)] text-white text-center py-4 px-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
                                 <span aria-hidden="true" className="home-card-icon block text-4xl">{section.icon}</span>
                                 <span className="block text-lg font-black">{section.label}</span>
                             </a>

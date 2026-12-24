@@ -8,7 +8,7 @@ import { OFFICIAL_TIME_CODES, STATUS_TO_CODE_ID, linkedStatusesOf, normalizeTime
 // حالات لها معنى في النظام ولا تظهر في المصادر الثلاثة أدناه، فلا يُعاد استعمالها معنى لرمز مضاف
 const EXTRA_RESERVED_STATUSES = ['استراحة نهاية الأسبوع', 'حضور فعلي', 'دوام صباحي', 'إجازة زمنية', 'إجازة اعتيادية', 'ورقة عمل', 'مكلف بواجب'];
 
-const INPUT = 'px-2 py-1 border-2 border-slate-200 rounded-lg font-bold text-sm text-slate-800 focus:border-indigo-500 focus:outline-none';
+const INPUT = 'px-2 py-1 border-2 border-slate-200 rounded-lg font-bold text-sm text-slate-800 focus:border-brand-500 focus:outline-none';
 
 // نافذة «دليل الرموز» (المواصفة 4.4): كل رموز استمارة ضبط الوقت، وإضافة رمز يصير حالة يومية، وتعديل الحرف
 // والمعنى والحذف والاستعادة. الحالة في StaffSystem؛ هذا المكوّن يرسم ويحسب الكتابة ويستلم ما يحتاجه عبر ctx.

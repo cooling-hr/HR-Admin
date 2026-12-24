@@ -3996,7 +3996,7 @@ const BUILD_LABEL = (() => {
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v10.0 Enterprise Cloud Edition',
+                        version: 'v11.0 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -5817,7 +5817,7 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className={`min-h-screen bg-gray-50 ${(isOffline || justReconnected) ? 'net-bar-on pb-44 sm:pb-32' : ''}`}>
+                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected) ? 'net-bar-on pb-44 sm:pb-32' : ''}`}>
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
@@ -5925,9 +5925,9 @@ return (
                     
                     {showPrintForm && <NewEmployeeFormPrint ctx={{ org, setShowPrintForm }} />}
                     
-                    <footer className="bg-gray-800 text-white mt-12 py-6 text-center">
+                    <footer className="bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center">
                         <p>© 2026 {org.company} - {org.section}</p>
-                        <p className="text-xs text-blue-300 mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v10.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
+                        <p className="text-xs mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v11.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>
             );

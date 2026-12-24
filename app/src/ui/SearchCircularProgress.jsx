@@ -35,7 +35,7 @@ export const SearchCircularProgress = ({ percent, label, color = "text-sky-300",
                     <span className="text-[13px] font-black tracking-tight">{percent}%</span>
                 </div>
             </div>
-            <span className="text-[10px] font-extrabold text-blue-100 text-center leading-tight max-w-[85px] line-clamp-2">
+            <span className="text-[10px] font-extrabold text-[color:var(--rail-ink)] text-center leading-tight max-w-[85px] line-clamp-2">
                 {label}
             </span>
         </div>

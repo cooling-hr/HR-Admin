@@ -49,9 +49,9 @@ export const DAILY_STATUS_GROUPS = [
         { value: 'مكلف بواجب', label: '🛠️ مكلف بواجب', className: 'bg-white text-sky-700 font-bold' },
         // يوم يحضر فيه صاحب دورة إلكترونية امتحانها حضورياً (طلب أسامة 2026-12-13): كلمة «دورة» في اسمه تضعه في فئة الدورة
         // في العدّ وتقرير الفترة وألوان الشارة والصف، ورمزه في الاستمارة G (STATUS_TO_CODE_ID)
-        { value: 'امتحان دورة', label: '🎓 امتحان دورة', className: 'bg-white text-indigo-700 font-bold' },
+        { value: 'امتحان دورة', label: '🎓 امتحان دورة', className: 'bg-white text-brand-700 font-bold' },
         // ندوة أو ورشة عمل يُرشَّح لها الموظف (طلب أسامة 2026-12-16): كامتحان الدورة تماماً (isCourseLikeStatus في domain/dailyCounts)
-        { value: SEMINAR_STATUS, label: '🎤 ندوة أو ورشة عمل', className: 'bg-white text-indigo-700 font-bold' },
+        { value: SEMINAR_STATUS, label: '🎤 ندوة أو ورشة عمل', className: 'bg-white text-brand-700 font-bold' },
         // «أعمال لجنة» صارت نوع واجب داخل «مكلف بواجب» (2026-12-01)؛ ما حُفظ بها يبقى بشارته ويُحسب حاضراً
         { value: 'تعذر حضور', label: '🚧 تعذر حضور', className: 'bg-white text-amber-800 font-bold' },
         { value: 'استراحة ذوي الاحتياجات الخاصة', label: '♿ استراحة ذوي الاحتياجات الخاصة', className: 'bg-white text-teal-800 font-bold' },
@@ -81,8 +81,8 @@ const DAILY_COUNT_CHIPS = [
     { key: 'hourly', label: '⏰ منهم زمنية', className: 'bg-blue-50 text-blue-700 border-blue-200', always: true },
     { key: 'worksheet', label: '📝 منهم ورقة عمل', className: 'bg-orange-50 text-orange-700 border-orange-200', always: true },
     { key: 'leave', label: '🏖️ مجاز', className: 'bg-rose-50 text-rose-700 border-rose-200', always: true },
-    { key: 'course', label: '🎓 دورة', className: 'bg-indigo-50 text-indigo-700 border-indigo-200', always: true },
-    { key: 'mission', label: '✈️ إيفاد', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    { key: 'course', label: '🎓 دورة', className: 'bg-brand-50 text-brand-700 border-brand-200', always: true },
+    { key: 'mission', label: '✈️ إيفاد', className: 'bg-brand-50 text-brand-700 border-brand-200' },
     { key: 'detached', label: terms => `🏢 خارج ${terms.the}`, className: 'bg-teal-50 text-teal-700 border-teal-200' },
     { key: 'excused', label: '🚧 تعذر حضور', className: 'bg-amber-100 text-amber-900 border-amber-300' },
     { key: 'absent', label: '❌ غياب', className: 'bg-red-600 text-white border-red-600' },
@@ -114,7 +114,7 @@ const computeDailyShifts = (dateStr, anchorDate, threeShiftAnchorSquad, twoShift
 const ShiftPills = ({ shifts }) => (<>
     <span title="الوجبة العاملة 24 ساعة في تاريخ الموقف" className="bg-purple-600 text-white rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🕒 24س: {shifts.s24}</span>
     <span title="الوجبة الصباحية (12 ساعة) العاملة في تاريخ الموقف" className="bg-amber-400 text-black rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">☀️ صباحي {shifts.day12}</span>
-    <span title="الوجبة المسائية (12 ساعة) العاملة في تاريخ الموقف" className="bg-indigo-700 text-white rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🌙 مسائي {shifts.night12}</span>
+    <span title="الوجبة المسائية (12 ساعة) العاملة في تاريخ الموقف" className="bg-[var(--action)] text-[color:var(--on-action)] rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap">🌙 مسائي {shifts.night12}</span>
 </>);
 
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
@@ -197,7 +197,7 @@ export const UnitsScreen = ({ ctx }) => {
         }
         // خارج وضع الترشيح لا زر اختيار
         if (!nominatePeriod) {
-            return s.workType === 'مناوب' ? <span className="text-[10px] font-black text-indigo-700">مناوب حالياً{s.squad ? ' · ' + s.squad : ''}</span> : null;
+            return s.workType === 'مناوب' ? <span className="text-[10px] font-black text-brand-700">مناوب حالياً{s.squad ? ' · ' + s.squad : ''}</span> : null;
         }
         const inBasket = nominateBasket.includes(s.id);
         const toggleBasket = () => setNominateBasket(inBasket ? nominateBasket.filter(x => x !== s.id) : [...nominateBasket, s.id]);
@@ -212,14 +212,14 @@ export const UnitsScreen = ({ ctx }) => {
             });
             return (
                 <div className="flex flex-col items-start gap-1">
-                    <span className="text-[10px] font-black text-indigo-700">مناوب حالياً{s.squad ? ' · ' + s.squad : ''}</span>
+                    <span className="text-[10px] font-black text-brand-700">مناوب حالياً{s.squad ? ' · ' + s.squad : ''}</span>
                     {renewal ? (
                         <span className="text-xs font-bold text-slate-400">🔄 مُجدَّد من {renewal.from}</span>
                     ) : (
                         <button onClick={toggleBasket} aria-pressed={inBasket} title={inBasket ? 'مختار ولم يُحفظ بعد: احفظ من «✓ مراجعة وحفظ» في الشريط أسفل الشاشة' : undefined}
                             className={inBasket
                                 ? 'px-2.5 py-1 bg-amber-200 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'
-                                : 'px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
+                                : 'px-2.5 py-1 bg-brand-100 hover:bg-brand-200 text-brand-800 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer'}>
                             <span>{inBasket ? '✓ مختار' : '🔄 إعادة ترشيح'}</span>
                         </button>
                     )}
@@ -378,7 +378,7 @@ export const UnitsScreen = ({ ctx }) => {
                             <div id="dailySettingsPanel" className="p-4 bg-slate-50/50 border-b border-slate-100 space-y-3">
                                 <div className="space-y-1.5 max-w-sm">
                                     <label className="block text-xs font-black text-slate-800">👤 اسم منظم الموقف / مدخل البيانات:</label>
-                                    <div className="bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 shadow-sm flex items-center gap-2 focus-within:border-blue-500">
+                                    <div className="bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 shadow-sm flex items-center gap-2 focus-within:border-brand-500">
                                         <span className="text-slate-400 text-sm">✍️</span>
                                         <input
                                             type="text"
@@ -420,7 +420,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                         {isCurrentActive ? (
                                                             <span className="text-[9px] bg-purple-700/70 px-1 py-0 rounded mt-0.5 block font-bold">🕒 مستلمة (24س)</span>
                                                         ) : (
-                                                            <span className="text-[9px] text-slate-400 mt-0.5 block">🏖️ استراحة</span>
+                                                            <span className="text-[9px] text-[color:var(--ink-2)] mt-0.5 block">🏖️ استراحة</span>
                                                         )}
                                                     </button>
                                                 );
@@ -436,14 +436,14 @@ export const UnitsScreen = ({ ctx }) => {
                                                 const isNight = sq === dailyShifts.night12;
 
                                                 let btnStyle = 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100';
-                                                let badge = <span className="text-[9px] text-slate-400 mt-0.5 block">🏖️ استراحة</span>;
+                                                let badge = <span className="text-[9px] text-[color:var(--ink-2)] mt-0.5 block">🏖️ استراحة</span>;
 
                                                 if (isMorning) {
-                                                    btnStyle = 'bg-amber-500 border-amber-500 text-white shadow-sm font-black';
+                                                    btnStyle = 'bg-amber-500 border-amber-500 text-[#451a03] shadow-sm font-black';
                                                     badge = <span className="text-[9px] bg-amber-600/70 px-1 py-0 rounded mt-0.5 block font-bold">☀️ صباحي (12س)</span>;
                                                 } else if (isNight) {
-                                                    btnStyle = 'bg-indigo-700 border-indigo-700 text-white shadow-sm font-black';
-                                                    badge = <span className="text-[9px] bg-indigo-800/70 px-1 py-0 rounded mt-0.5 block font-bold">🌙 مسائي (12س)</span>;
+                                                    btnStyle = 'bg-[var(--action)] border-[color:var(--action)] text-[color:var(--on-action)] shadow-sm font-black';
+                                                    badge = <span className="text-[9px] bg-brand-800/70 px-1 py-0 rounded mt-0.5 block font-bold">🌙 مسائي (12س)</span>;
                                                 }
 
                                                 return (
@@ -627,7 +627,7 @@ export const UnitsScreen = ({ ctx }) => {
                             </div>
                         );
                         return (
-                            <div className="no-print bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 text-xs md:text-sm font-bold">
+                            <div className="no-print bg-brand-50 border border-brand-200 text-brand-900 rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 text-xs md:text-sm font-bold">
                                 <span>🔍 يُعرض {shown} موظف يطابق «{periodSearchQuery.trim()}» من كل الوحدات</span>
                                 <Button variant="secondary" size="sm" onClick={() => setPeriodSearchQuery('')}>
                                     ✕ مسح البحث
@@ -714,7 +714,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     let statusBadgeColor = 'bg-slate-100 text-slate-700 border-slate-200';
                                                     if (status === 'دوام صباحي') statusBadgeColor = 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
                                                     else if (status === 'دوام صباحي (12 ساعة)') statusBadgeColor = 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
-                                                    else if (status === 'دوام مسائي (12 ساعة)') statusBadgeColor = 'bg-indigo-900 text-indigo-100 border-indigo-900 hover:bg-indigo-800';
+                                                    else if (status === 'دوام مسائي (12 ساعة)') statusBadgeColor = 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)] hover:bg-[var(--action-hover)]';
                                                     else if (status === 'دوام 24 ساعة') statusBadgeColor = 'bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-200';
                                                     // الزمنية أزرق وورقة العمل برتقالي (طلب أسامة 2026-12-09)، قبل فحص «إجازة» و«استراحة»
                                                     else if (isHourlyLeaveStatus(status)) statusBadgeColor = 'bg-blue-600 text-white border-blue-600 font-bold'; // داكن ليتميز عن «دوام صباحي» الأزرق الفاتح (Antigravity)
@@ -725,7 +725,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'مكلف بواجب') statusBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100 font-bold';
                                                     else if (status === 'أعمال لجنة') statusBadgeColor = 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100 font-bold';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) statusBadgeColor = 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 font-bold';
-                                                    else if (isCourseLikeStatus(status)) statusBadgeColor = 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+                                                    else if (isCourseLikeStatus(status)) statusBadgeColor = 'bg-brand-50 text-brand-700 border-brand-200 hover:bg-brand-100';
                                                     else if (status === 'غياب') statusBadgeColor = 'bg-red-600 text-white border-red-600 hover:bg-red-700';
                                                     else if (status === 'سحب يد') statusBadgeColor = 'bg-red-800 text-white border-red-800 hover:bg-red-900';
                                                     
@@ -734,7 +734,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     let rowTone = 'bg-slate-100/70 border-r-slate-400';
                                                     if (status === 'دوام صباحي') rowTone = 'bg-blue-50/70 border-r-blue-400';
                                                     else if (status === 'دوام صباحي (12 ساعة)') rowTone = 'bg-amber-50/70 border-r-amber-400';
-                                                    else if (status === 'دوام مسائي (12 ساعة)') rowTone = 'bg-indigo-50/70 border-r-indigo-700';
+                                                    else if (status === 'دوام مسائي (12 ساعة)') rowTone = 'bg-brand-50/70 border-r-brand-700';
                                                     else if (status === 'دوام 24 ساعة') rowTone = 'bg-purple-50/70 border-r-purple-500';
                                                     else if (isHourlyLeaveStatus(status)) rowTone = 'bg-blue-50/70 border-r-blue-600';
                                                     else if (status === 'ورقة عمل') rowTone = 'bg-orange-50/70 border-r-orange-500';
@@ -744,7 +744,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                     else if (status === 'مكلف بواجب') rowTone = 'bg-sky-50/70 border-r-sky-500';
                                                     else if (status === 'أعمال لجنة') rowTone = 'bg-cyan-50/70 border-r-cyan-500';
                                                     else if (status.includes('تعذر') || status.includes('توقف موقع')) rowTone = 'bg-amber-100/70 border-r-amber-500';
-                                                    else if (isCourseLikeStatus(status)) rowTone = 'bg-indigo-50/70 border-r-indigo-500';
+                                                    else if (isCourseLikeStatus(status)) rowTone = 'bg-brand-50/70 border-r-brand-500';
                                                     else if (status === 'غياب') rowTone = 'bg-red-50/70 border-r-red-600';
                                                     else if (status === 'سحب يد') rowTone = 'bg-red-100/70 border-r-red-700';
 
@@ -769,7 +769,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                                         {getTripleName(emp.name)}
                                                                     </button>
                                                                     {missingFields.length > 0 && (
-                                                                        <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1.5 py-0.5 rounded-md">
+                                                                        <span className="text-[10px] text-red-700 font-bold self-start bg-red-50 border border-red-100 px-1.5 py-0.5 rounded-md">
                                                                             ⚠️ نواقص: {missingFields.join('، ')}
                                                                         </span>
                                                                     )}
@@ -886,7 +886,7 @@ export const UnitsScreen = ({ ctx }) => {
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-amber-900 font-black">ساعات الإضافي ⚡</th>
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-rose-700">إجازات</th>
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-purple-700">دورات</th>
-                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-indigo-700">إيفادات</th>
+                                        <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-brand-700">إيفادات</th>
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-teal-700">خارج {org.terms.the}</th>
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center text-red-700">غياب</th>
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center">سجل الأيام</th>
@@ -907,7 +907,7 @@ export const UnitsScreen = ({ ctx }) => {
                                             const isExpanded = expandedEmpPeriod === emp.id;
                                             return (
                                                 <React.Fragment key={emp.id}>
-                                                    <tr data-search-hit={periodSearchQuery.trim() ? '' : undefined} className={`border-b border-slate-100 hover:bg-indigo-50/40 transition ${isExpanded ? 'bg-indigo-50/60' : ''}`}>
+                                                    <tr data-search-hit={periodSearchQuery.trim() ? '' : undefined} className={`border-b border-slate-100 hover:bg-brand-50/40 transition ${isExpanded ? 'bg-brand-50/60' : ''}`}>
                                                         <td className="px-3 py-3 text-center text-slate-500 font-extrabold">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-black text-slate-900">
                                                             <button type="button" onClick={() => openEditModal(emp)} className="text-[color:var(--action-ink)] hover:underline text-right cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]">
@@ -930,12 +930,12 @@ export const UnitsScreen = ({ ctx }) => {
                                                                     ⚡ {item.monthlyOvertimeHoursSum}س
                                                                 </span>
                                                             ) : (
-                                                                <span className="text-slate-400 font-bold">0</span>
+                                                                <span className="text-[color:var(--ink-2)] font-bold">0</span>
                                                             )}
                                                         </td>
                                                         <td className="px-3 py-3 text-center font-black text-rose-700">{item.leaves > 0 ? `${item.leaves} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center font-black text-purple-700">{item.courses > 0 ? `${item.courses} يوم` : '0'}</td>
-                                                        <td className="px-3 py-3 text-center font-black text-indigo-700">{item.deputations > 0 ? `${item.deputations} يوم` : '0'}</td>
+                                                        <td className="px-3 py-3 text-center font-black text-brand-700">{item.deputations > 0 ? `${item.deputations} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center font-black text-teal-700">{item.detached > 0 ? `${item.detached} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center font-black text-red-700">{item.absence > 0 ? `${item.absence} يوم` : '0'}</td>
                                                         <td className="px-3 py-3 text-center">
@@ -1055,7 +1055,7 @@ export const UnitsScreen = ({ ctx }) => {
                             )}
                             {/* تعداد المناوبين اليوم والمرشحين لفترة قادمة (طلب أسامة 2026-11-17)؛ المجدَّد له مسبقاً يُعدّ في الاثنين */}
                             {!overtimeTab && sortedStaff.filter(s => s.workType === 'مناوب').length > 0 && (
-                                <span className="bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
+                                <span className="bg-brand-100 text-brand-800 font-bold px-2.5 py-0.5 rounded text-xs inline-flex items-center gap-1">
                                     <span>🔄 مناوبون حالياً:</span>
                                     <span>{sortedStaff.filter(s => s.workType === 'مناوب').length}</span>
                                 </span>
@@ -1161,7 +1161,7 @@ export const UnitsScreen = ({ ctx }) => {
                                         </thead>
                                         <tbody>
                                             {results.map((s, i) => (
-                                                <tr key={s.id} data-search-hit="" className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+                                                <tr key={s.id} data-search-hit="" className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-brand-50' : '')}`}>
                                                     <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                     <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                     <td className="px-4 py-3">
@@ -1242,7 +1242,7 @@ export const UnitsScreen = ({ ctx }) => {
                                         {sortedStaff.map((s, i) => {
                                             const missingFields = getMissingFields(s);
                                             return (
-<tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-indigo-50' : '')}`}>
+<tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-gray-50 transition ${overtimeTab && overtimeIds.includes(s.id) ? 'bg-emerald-100' : (s.workType === 'مناوب' ? 'bg-brand-50' : '')}`}>
                                                 <td className="px-4 py-3 text-gray-600">{i + 1}</td>
                                                 <td className="px-4 py-3 font-mono text-blue-600 font-semibold">{s.jobNumber}</td>
                                                 <td className="px-4 py-3 font-bold text-gray-800">
@@ -1251,7 +1251,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                             {s.name}
                                                         </button>
                                                         {missingFields.length > 0 && (
-                                                            <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1 py-0 rounded-md">
+                                                            <span className="text-[10px] text-red-700 font-bold self-start bg-red-50 border border-red-100 px-1 py-0 rounded-md">
                                                                 ⚠️ نواقص: {missingFields.join('، ')}
                                                             </span>
                                                         )}

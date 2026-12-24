@@ -8,7 +8,7 @@ import { Icon } from './Icon';
 // أكثر من عنصر meta بتنسيقين مختلفين (عدّاد + شارة ملوّنة)، فالمستدعي يغلّف بنفسه.
 // accent: لون التبويب (المواصفة §15.1) شريطاً رفيعاً فوق العنوان. الأصناف كاملة حرفياً ليولّدها Tailwind.
 const ACCENT_BARS = {
-    indigo: 'bg-indigo-500',
+    brand: 'bg-brand-500',
     blue: 'bg-blue-500',
     teal: 'bg-teal-500',
     amber: 'bg-amber-500',

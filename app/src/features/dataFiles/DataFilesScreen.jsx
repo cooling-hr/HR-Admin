@@ -8,7 +8,7 @@ export const DataFilesScreen = ({ ctx }) => {
     const { exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff } = ctx;
     return (
         <>
-            <PageHeader accent="indigo" icon="file-spreadsheet" title="استيراد وتصدير" />
+            <PageHeader accent="brand" icon="file-spreadsheet" title="استيراد وتصدير" />
             <div className={`bg-[var(--surface)] rounded-xl overflow-hidden border border-[color:var(--border)] ${staff.length > 0 ? '' : 'max-w-xl mx-auto w-full'}`}>
                 <div className="bg-[var(--surface)] border-b border-[color:var(--border)] px-5 py-4 flex items-center gap-3">
                     <div className="w-10 h-10 bg-[var(--surface-muted)] rounded-lg flex items-center justify-center text-xl flex-shrink-0">📊</div>
@@ -26,7 +26,7 @@ export const DataFilesScreen = ({ ctx }) => {
                     <div className={`p-4 space-y-2 ${staff.length > 0 ? 'lg:border-l border-[color:var(--border)]' : ''}`}>
                         <div className="text-xs font-bold text-gray-500">📥 استيراد</div>
                         <label className="w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right cursor-pointer focus-within:ring-2 focus-within:ring-[color:var(--action)]">
-                            <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
+                            <span className="w-9 h-9 bg-[var(--action)] text-[color:var(--on-action)] rounded-lg flex items-center justify-center flex-shrink-0 text-base">📂</span>
                             <div className="min-w-0">
                                 <div className="font-bold text-[color:var(--ink)] text-sm">
                                     {staff.length === 0 ? 'تحميل ملف Excel' : 'تحميل قاعدة بيانات جديدة'}
@@ -45,7 +45,7 @@ export const DataFilesScreen = ({ ctx }) => {
                         <div className="p-4 space-y-2 border-t lg:border-t-0 border-[color:var(--border)]">
                             <div className="text-xs font-bold text-gray-500">📤 تصدير</div>
                             <button onClick={exportBackupJSON} className={`w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right ${showBackupWarning ? 'ring-2 ring-[color:var(--warn)]' : ''}`}>
-                                <span className="w-9 h-9 bg-[var(--action)] text-white rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
+                                <span className="w-9 h-9 bg-[var(--action)] text-[color:var(--on-action)] rounded-lg flex items-center justify-center flex-shrink-0 text-base">💾</span>
                                 <div className="min-w-0">
                                     <div className="font-bold text-[color:var(--ink)] text-sm">تصدير نسخة احتياطية (JSON)</div>
                                     <div className={`text-xs ${showBackupWarning ? 'text-[color:var(--warn)]' : 'text-[color:var(--ink-2)]'}`}>{showBackupWarning ? 'لم تُؤخذ نسخة منذ أكثر من 7 أيام' : 'نسخة احتياطية كاملة لقاعدة البيانات'}</div>

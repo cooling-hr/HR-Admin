@@ -78,7 +78,7 @@ export const PreviewModal = ({ ctx }) => {
                         </div>
                     )}
 
-                    <table className="preview-table">
+                    <table className="preview-table paper-sheet">
                         <thead>
                             <tr>
                                 {previewData.length > 0 && previewData.find(d => d.type === 'data') && 

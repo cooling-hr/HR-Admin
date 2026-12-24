@@ -223,7 +223,7 @@ export const PinScreen = ({ ctx }) => {
                                 onClick={() => { setSelectedPinUid(l.uid); setPinInput(''); setPinError(''); setPinAttempts(0); }}
                                 className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-[color:var(--border-strong)] hover:border-[color:var(--action)] hover:bg-[var(--action-tint)] transition text-right cursor-pointer"
                             >
-                                <span className="w-9 h-9 rounded-full bg-[var(--action)] text-white flex items-center justify-center font-black">
+                                <span className="w-9 h-9 rounded-full bg-[var(--action)] text-[color:var(--on-action)] flex items-center justify-center font-black">
                                     {(l.name || '؟').trim().charAt(0)}
                                 </span>
                                 <span className="font-bold text-sm text-[color:var(--ink)]">{l.name || 'حساب بلا اسم'}</span>
@@ -512,7 +512,7 @@ export const LoginFields = ({ ctx }) => {
         </Button>
 
         <div className="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-            <span>الإصدار: <strong className="text-slate-600 font-mono">v10.0 Enterprise</strong></span>
+            <span>الإصدار: <strong className="text-slate-600 font-mono">v11.0 Enterprise</strong></span>
             <button
                 type="button"
                 onClick={() => {

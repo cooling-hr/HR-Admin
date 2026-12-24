@@ -240,10 +240,10 @@ export const DutyMealsScreen = ({ ctx }) => {
                                                 <td rowSpan={rows.length} className={cell}>{site.total}</td>
                                             </>}
                                             {site.triple
-                                                ? <td colSpan={2} className={cell}>{row.count} <span className="text-[10px] text-slate-500">(وجبة {row.squad || '—'} · 24 ساعة)</span></td>
+                                                ? <td colSpan={2} className={cell}>{row.count} <span className="text-[10px] text-slate-600">(وجبة {row.squad || '—'} · 24 ساعة)</span></td>
                                                 : <>
-                                                    <td className={cell}>{k === 0 ? <>{row.count} <span className="text-[10px] text-slate-500">({row.squad})</span></> : ''}</td>
-                                                    <td className={cell}>{k === 1 ? <>{row.count} <span className="text-[10px] text-slate-500">({row.squad})</span></> : ''}</td>
+                                                    <td className={cell}>{k === 0 ? <>{row.count} <span className="text-[10px] text-slate-600">({row.squad})</span></> : ''}</td>
+                                                    <td className={cell}>{k === 1 ? <>{row.count} <span className="text-[10px] text-slate-600">({row.squad})</span></> : ''}</td>
                                                 </>}
                                             <td className={cell}>
                                                 {row.main ? getTripleName(row.main.name) : ''}

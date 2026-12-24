@@ -63,7 +63,7 @@ export const NominateShiftModal = ({ ctx }) => {
     const choiceBtn = (val, label) => (
         <button type="button" onClick={() => setDuration(val)}
             aria-pressed={duration === val}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-indigo-400'}`}>
+            className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${duration === val ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] border-[color:var(--border-strong)] hover:border-brand-400'}`}>
             {label}
         </button>
     );
@@ -84,7 +84,7 @@ export const NominateShiftModal = ({ ctx }) => {
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">📅 بداية المناوبة:</label>
                         <DateField value={start} onChange={setStart}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-brand-600" />
                     </div>
                     <div className="space-y-1">
                         <label className="block text-xs font-black text-[color:var(--ink)]">⏳ مدة الفترة:</label>
@@ -95,7 +95,7 @@ export const NominateShiftModal = ({ ctx }) => {
                         </div>
                         {duration === 'manual' && (
                             <DateField value={manualEnd} min={start} onChange={setManualEnd}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600" />
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-brand-600" />
                         )}
                     </div>
                     </>}
@@ -113,11 +113,11 @@ export const NominateShiftModal = ({ ctx }) => {
                                         <div className="text-xs font-black text-[color:var(--ink)] truncate">{s.name}</div>
                                         <div className="text-[10px] font-bold text-[color:var(--ink-2)]">{s.unit || '—'}</div>
                                         {s.workType === 'مناوب' && (
-                                            <div className="text-[10px] font-black text-indigo-700">🔄 مناوب حالياً (وجبته: {s.squad || '—'}) — يُجدَّد له، وتُحدَّد وجبته عند التوزيع</div>
+                                            <div className="text-[10px] font-black text-brand-700">🔄 مناوب حالياً (وجبته: {s.squad || '—'}) — يُجدَّد له، وتُحدَّد وجبته عند التوزيع</div>
                                         )}
                                     </div>
                                     <select value={kindOf(s)} onChange={(e) => setKinds({ ...kinds, [s.id]: e.target.value })}
-                                        className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-indigo-600">
+                                        className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-brand-600">
                                         <option value="24h">ثلاثية (24 ساعة)</option>
                                         <option value="12h">ثنائية (12 ساعة)</option>
                                     </select>

@@ -1,0 +1,27 @@
+/* Readex Pro مضمَّن في الملف ولا يُحمَّل من الإنترنت (رخصته OFL في src/assets/fonts). */
+@font-face {
+  font-family: 'Readex Pro';
+  font-style: normal;
+  font-weight: 160 700;
+  font-display: swap;
+  src: url('../assets/fonts/readex-pro-ar.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'Readex Pro';
+  font-style: normal;
+  font-weight: 160 700;
+  font-display: swap;
+  src: url('../assets/fonts/readex-pro-la.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F;
+}
+
+/* للشاشة وحدها، وما صنفه ورقة (ومنه جدول المعاينة وبطاقة المنتسب) يبقى بخطه السابق كي لا يتغير عرض أعمدته.
+   والطباعة لا تصلها هذه القاعدة فلا يتغير عدد الصفحات. */
+@media screen {
+  html { font-family: 'Readex Pro', ui-sans-serif, system-ui, sans-serif; }
+  .paper-sheet, .card-print-root {
+    font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  }
+}

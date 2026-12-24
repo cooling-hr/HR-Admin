@@ -25,7 +25,7 @@ export const DashboardScreen = ({ ctx }) => {
     }, [unifiedQuery, unifiedFilters]);
     return (
         <>
-        <PageHeader accent="indigo" icon="sliders-color" title="الاستعلام والإحصاءات" />
+        <PageHeader accent="brand" icon="sliders-color" title="الاستعلام والإحصاءات" />
         {/* قاعدة فارغة: الشاشة بلا إحصاءات، فيُدلّ على مكان التحميل بدل بياضها */}
         {staff.length === 0 && (
             <div className="bg-[var(--action-tint)] p-4 rounded-xl border border-[color:var(--border)] text-sm font-bold text-[color:var(--ink)]">
@@ -39,10 +39,10 @@ export const DashboardScreen = ({ ctx }) => {
                 
                 {/* ملصق إحصائيات الشعبة التفاعلي */}
                 <div className="lg:col-span-1">
-                    <div className="bg-[#4338ca] text-white rounded-xl p-6 shadow-sm border border-white border-opacity-10 h-full flex flex-col justify-between">
+                    <div className="bg-[var(--rail)] text-white rounded-xl p-6 shadow-sm border border-white border-opacity-10 h-full flex flex-col justify-between">
                         <div>
                             <div className="flex justify-between items-center mb-4">
-                                <span className="text-xs bg-white/20 px-3 py-1.5 rounded-full text-blue-100 font-bold backdrop-blur-sm">
+                                <span className="text-xs bg-white/20 px-3 py-1.5 rounded-full text-[color:var(--rail-ink)] font-bold backdrop-blur-sm">
                                     {unifiedResults !== null ? 'نتائج الاستعلام النشط' : `إحصائيات ${org.terms.the}`}
                                 </span>
                                 <span className="text-2xl">{unifiedResults !== null ? '🔍' : '👥'}</span>
@@ -115,8 +115,8 @@ export const DashboardScreen = ({ ctx }) => {
                                 <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white border-opacity-10">
                                     {unifiedResults.length === 1 ? (
                                         <div className="flex flex-col items-center text-center py-2">
-                                            <div className="text-xs text-indigo-200 font-bold mb-3 self-start">👤 الموظف المطابق للبحث:</div>
-                                            <div className="w-24 h-24 rounded-full border-4 border-white border-opacity-30 overflow-hidden shadow-lg mb-3 bg-indigo-700 bg-opacity-40 flex items-center justify-center flex-shrink-0">
+                                            <div className="text-xs text-[color:var(--rail-ink)] font-bold mb-3 self-start">👤 الموظف المطابق للبحث:</div>
+                                            <div className="w-24 h-24 rounded-full border-4 border-white border-opacity-30 overflow-hidden shadow-lg mb-3 bg-[var(--rail-on)] flex items-center justify-center flex-shrink-0">
                                                 {unifiedResults[0].photo ? (
                                                     <img src={unifiedResults[0].photo} className="w-full h-full object-cover" alt={unifiedResults[0].name} />
                                                 ) : (
@@ -124,13 +124,13 @@ export const DashboardScreen = ({ ctx }) => {
                                                 )}
                                             </div>
                                             <div className="text-lg font-black text-white leading-tight mb-1">{unifiedResults[0].name}</div>
-                                            <div className="text-xs font-bold text-blue-200 mb-2">{unifiedResults[0].jobTitle || 'منتسب'}</div>
-                                            <div className="text-[11px] font-bold text-indigo-100 bg-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1 border border-white border-opacity-10 mb-3">
+                                            <div className="text-xs font-bold text-[color:var(--rail-ink)] mb-2">{unifiedResults[0].jobTitle || 'منتسب'}</div>
+                                            <div className="text-[11px] font-bold text-[color:var(--rail-ink)] bg-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1 border border-white border-opacity-10 mb-3">
                                                 📍 {unifiedResults[0].unit || unifiedResults[0].location || 'غير محدد'}
                                             </div>
                                             <button
                                                 onClick={() => setSelectedEmployeeCard(unifiedResults[0])}
-                                                className="w-full py-2 bg-white text-indigo-700 hover:bg-indigo-50 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                                className="w-full py-2 bg-[var(--surface)] text-brand-700 hover:bg-brand-50 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                             >
                                                 <span>📇</span>
                                                 <span>عرض المعاينة وبطاقة المنتسب</span>
@@ -138,7 +138,7 @@ export const DashboardScreen = ({ ctx }) => {
                                         </div>
                                     ) : (
                                         <div>
-                                            <div className="text-xs text-indigo-200 font-bold mb-2">📊 المطابق للبحث الحالي:</div>
+                                            <div className="text-xs text-[color:var(--rail-ink)] font-bold mb-2">📊 المطابق للبحث الحالي:</div>
                                             <div className="flex justify-between text-xs font-semibold">
                                                 <span>♂ {unifiedResults.filter(s => s.gender === 'ذكر').length} ذكور</span>
                                                 <span className="opacity-50">|</span>
@@ -153,7 +153,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                     const doubleCount = shWorkers.length - tripleCount;
                                                     return (
                                                         <div className="mt-3 pt-2.5 border-t border-white border-opacity-10 text-xs font-semibold">
-                                                            <div className="text-[10px] text-indigo-200 font-bold mb-1.5">⏰ تفصيل نوع المناوبة للمطابقين:</div>
+                                                            <div className="text-[10px] text-[color:var(--rail-ink)] font-bold mb-1.5">⏰ تفصيل نوع المناوبة للمطابقين:</div>
                                                             <div className="flex justify-between">
                                                                 <span className="text-purple-200">🔄 مناوبة ثلاثية: {tripleCount}</span>
                                                                 <span className="opacity-50">|</span>
@@ -167,7 +167,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                     return (
                                                         <div className="mt-3 pt-2.5 border-t border-white border-opacity-10 text-xs font-semibold">
                                                             <div className="flex justify-between items-center">
-                                                                <span className="text-[10px] text-indigo-200 font-bold">⏰ نظام المناوبة للموقع:</span>
+                                                                <span className="text-[10px] text-[color:var(--rail-ink)] font-bold">⏰ نظام المناوبة للموقع:</span>
                                                                 <span className={`${badgeColor} font-black`}>
                                                                     {shiftType === 'ثلاثية' ? '🔄 مناوبة ثلاثية' : '🔁 مناوبة ثنائية'}
                                                                 </span>
@@ -183,7 +183,7 @@ export const DashboardScreen = ({ ctx }) => {
 
                             {/* إحصائيات الملاك الكلي الثابتة */}
                             <div className="pt-4 border-t border-white border-opacity-10">
-                                <div className="text-xs text-blue-200 font-bold mb-2">🏢 إجمالي الملاك الكلي {org.terms.forThe}:</div>
+                                <div className="text-xs text-[color:var(--rail-ink)] font-bold mb-2">🏢 إجمالي الملاك الكلي {org.terms.forThe}:</div>
                                 <div className="flex justify-between items-center">
                                     <div className="flex items-center gap-1.5">
                                         <span className="w-5 h-5 rounded bg-blue-500 bg-opacity-30 flex items-center justify-center text-xs">♂</span>
@@ -263,7 +263,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📍 الموقع</label>
                                     <select value={unifiedFilters.location}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, location: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         {[...new Set(staff.map(s => s.location).filter(Boolean))].sort().map(loc => (
                                             <option key={loc} value={loc}>{loc}</option>
@@ -275,7 +275,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowUnitDropdown(!showUnitDropdown)}
-                                        className="w-full px-2.5 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white flex justify-between items-center font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition"
+                                        className="w-full px-2.5 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white flex justify-between items-center font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition"
                                     >
                                         <span className="truncate">
                                             {!unifiedFilters.selectedUnits || unifiedFilters.selectedUnits.length === 0 
@@ -307,7 +307,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                     <label 
                                                         key={u} 
                                                         className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition text-xs font-bold ${
-                                                            isChecked ? 'bg-indigo-50 text-indigo-900' : 'hover:bg-slate-50 text-slate-700'
+                                                            isChecked ? 'bg-brand-50 text-brand-900' : 'hover:bg-slate-50 text-slate-700'
                                                         }`}
                                                     >
                                                         <input
@@ -323,7 +323,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                                 }
                                                                 setUnifiedFilters({ ...unifiedFilters, selectedUnits: next, unit: '' });
                                                             }}
-                                                            className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                                                            className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 cursor-pointer"
                                                         />
                                                         <span>📍 {u}</span>
                                                     </label>
@@ -336,7 +336,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">⏰ طبيعة العمل</label>
                                     <select value={unifiedFilters.workType}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, workType: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="صباحي">صباحي</option>
                                         <option value="مناوب">مناوب</option>
@@ -347,7 +347,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">🎓 التحصيل الدراسي</label>
                                     <select value={unifiedFilters.education}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, education: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         {['بكالوريوس','ماجستير','دكتوراه','معهد نفط','معهد فني','إعدادية','متوسطة','ابتدائية'].map(e => (
                                             <option key={e} value={e}>{e}</option>
@@ -358,7 +358,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">👤 الجنس</label>
                                     <select value={unifiedFilters.gender}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, gender: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="ذكر">ذكور</option>
                                         <option value="أنثى">إناث</option>
@@ -368,7 +368,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📅 سنوات الخدمة</label>
                                     <select value={unifiedFilters.yearsOfService}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, yearsOfService: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white">
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white">
                                         <option value="">الكل</option>
                                         <option value="أقل من 5">أقل من 5 سنوات</option>
                                         <option value="5-10">5 – 10 سنوات</option>
@@ -381,17 +381,17 @@ export const DashboardScreen = ({ ctx }) => {
                                     <input type="text" placeholder="مثال: 2005"
                                         value={unifiedFilters.graduationYear}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, graduationYear: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white" />
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 mb-1">📋 سنة التعيين</label>
                                     <input type="text" placeholder="مثال: 2010"
                                         value={unifiedFilters.hireYear}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, hireYear: e.target.value})}
-                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-indigo-500 outline-none bg-white" />
+                                        className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-brand-500 outline-none bg-white" />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-red-500 mb-1">⚠️ نواقص البيانات</label>
+                                    <label className="block text-xs font-bold text-[color:var(--danger)] mb-1">⚠️ نواقص البيانات</label>
                                     <select value={unifiedFilters.hasMissingInfo}
                                         onChange={(e) => setUnifiedFilters({...unifiedFilters, hasMissingInfo: e.target.value})}
                                         className="w-full px-2 py-1.5 text-xs border rounded-lg focus:border-red-500 outline-none bg-white font-bold text-red-600">
@@ -419,7 +419,7 @@ export const DashboardScreen = ({ ctx }) => {
                     if (res.length === 0) return unifiedQuery.trim() ? (
                         <EmptySearch query={unifiedQuery} screen="الاستعلام والإحصاءات" onClear={() => setUnifiedQuery('')} />
                     ) : (
-                        <div className="text-center py-10 text-gray-400">
+                        <div className="text-center py-10 text-[color:var(--ink-2)]">
                             <div className="text-4xl mb-2">🔍</div>
                             <div className="font-bold">لا توجد نتائج مطابقة</div>
                         </div>
@@ -485,7 +485,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     <span className="text-2xl font-bold text-[color:var(--action-ink)]">{res.length}</span>
                                     <span className="text-sm text-gray-600">موظف</span>
                                     <span className="text-sm font-bold text-[color:var(--action-ink)] bg-[var(--action-tint)] px-2 py-0.5 rounded-full">{pct(res.length, total)}% من الإجمالي</span>
-                                    <span className="text-xs text-gray-400">({total} موظف)</span>
+                                    <span className="text-xs text-[color:var(--ink-2)]">({total} موظف)</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Button variant="secondary" disabled={res.length === 0} title="ملف Excel للنتائج مباشرة"
@@ -526,7 +526,7 @@ export const DashboardScreen = ({ ctx }) => {
                                                             {s.name}
                                                         </button>
                                                         {missingFields.length > 0 && (
-                                                            <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1 py-0.2 rounded-md">
+                                                            <span className="text-[10px] text-red-700 font-bold self-start bg-red-50 border border-red-100 px-1 py-0.2 rounded-md">
                                                                 ⚠️ نواقص: {missingFields.join('، ')}
                                                             </span>
                                                         )}
@@ -606,7 +606,7 @@ export const DashboardScreen = ({ ctx }) => {
                                 </svg>
                                 <div className="absolute flex flex-col items-center justify-center text-center">
                                     <span className="text-3xl font-black text-slate-800">{total}</span>
-                                    <span className="text-[10px] text-gray-400 font-bold">إجمالي الملاك</span>
+                                    <span className="text-[10px] text-[color:var(--ink-2)] font-bold">إجمالي الملاك</span>
                                 </div>
                             </div>
                             <div className="flex gap-6 mt-4 w-full justify-center text-xs font-bold">
@@ -616,7 +616,7 @@ export const DashboardScreen = ({ ctx }) => {
                                 </div>
                                 <div className="flex items-center gap-1.5 text-pink-500">
                                     <span className="w-3.5 h-3.5 rounded-full bg-pink-500"></span>
-                                    <span>إناث: {females} ({femalePct}%)</span>
+                                    <span className="text-pink-700 dark:text-pink-300">إناث: {females} ({femalePct}%)</span>
                                 </div>
                             </div>
                         </div>
@@ -659,7 +659,7 @@ export const DashboardScreen = ({ ctx }) => {
                                     );
                                 })}
                             </div>
-                            <div className="text-[10px] text-gray-400 font-bold mt-4 text-center">
+                            <div className="text-[10px] text-[color:var(--ink-2)] font-bold mt-4 text-center">
                                 * يمثل التوزيع النسبي لكادر {org.terms.the} الكلي عبر المواقع.
                             </div>
                         </div>

@@ -43,7 +43,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label htmlFor="edit-name" className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل{star}</label>
                                     <input type="text" {...fieldProps('name', true)} value={editingEmployee.name || ''}
                                         onChange={(e) => updateEditField('name', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                         placeholder="أدخل الاسم الكامل للموظف" />
                                     {fieldError('name')}
                                 </div>
@@ -52,7 +52,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label htmlFor="edit-jobNumber" className="block text-sm font-bold text-gray-700 mb-2">الرقم الوظيفي{star}</label>
                                     <input type="text" {...fieldProps('jobNumber', true)} value={editingEmployee.jobNumber || ''}
                                         onChange={(e) => updateEditField('jobNumber', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                         placeholder="أدخل الرقم الوظيفي" />
                                     {fieldError('jobNumber')}
                                 </div>
@@ -62,7 +62,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <input type="text" value={editingEmployee.jobTitle}
                                         onChange={(e) => updateEditField('jobTitle', e.target.value)}
                                         list="contractTitleSuggestions"
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                     {/* اقتراحات صنفَي العقود دون تقييد الحقل — بقية العناوين تُكتب بحرية */}
                                     <datalist id="contractTitleSuggestions">
                                         {CONTRACT_TITLES.map(t => <option key={t} value={t} />)}
@@ -92,7 +92,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الموقع</label>
                                     <select value={editingEmployee.location || ''}
                                         onChange={(e) => updateEditField('location', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         <option value="">-- اختر الموقع --</option>
                                         {org.locations.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
                                     </select>
@@ -102,7 +102,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label htmlFor="edit-unit" className="block text-sm font-bold text-gray-700 mb-2">الوحدة{unitRequired && star}</label>
                                     <select {...fieldProps('unit', unitRequired)} value={editingEmployee.unit || ''}
                                         onChange={(e) => updateEditField('unit', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         <option value="">-- اختر الوحدة --</option>
                                         {org.units.map(u => <option key={u.name} value={u.name}>{u.name}</option>)}
                                     </select>
@@ -113,7 +113,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">طبيعة العمل</label>
                                     <select value={editWork.workType}
                                         onChange={(e) => updateEditField('workType', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         <option value="صباحي">صباحي</option>
                                         <option value="مناوب">مناوب</option>
                                     </select>
@@ -140,7 +140,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                             <label className="block text-sm font-bold text-gray-700 mb-2">نوع المناوبة</label>
                                             <select value={editWork.shiftKind}
                                                 onChange={(e) => updateEditWork({ shiftKind: e.target.value || undefined })}
-                                                className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                                className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                                 <option value="">حسب الموقع</option>
                                                 <option value="24h">ثلاثية (24 ساعة)</option>
                                                 <option value="12h">ثنائية (12 ساعة)</option>
@@ -151,7 +151,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                             <DateField id="edit-workUntil" clearable
                                                 value={editWork.until}
                                                 onChange={(v) => updateEditWork({ until: v })}
-                                                className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                                className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                         </div>
                                     </>
                                 )}
@@ -162,7 +162,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         <DateField id="edit-workFrom" clearable
                                             value={editWorkFrom}
                                             onChange={(v) => setEditWorkFrom(v)}
-                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none bg-white" />
+                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none bg-white" />
                                     </div>
                                 )}
 
@@ -176,7 +176,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الجنس</label>
                                     <select value={editingEmployee.gender || ''}
                                         onChange={(e) => updateEditField('gender', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         {!editingEmployee.gender && <option value="">اختر</option>}
                                         <option value="ذكر">ذكر</option>
                                         <option value="أنثى">أنثى</option>
@@ -187,7 +187,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">هاتف العمل</label>
                                     <input type="text" value={editingEmployee.workPhone}
                                         onChange={(e) => updateEditField('workPhone', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
@@ -196,7 +196,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         placeholder="السنة-الشهر-اليوم (مثال: 1985-05-12)"
                                         value={editingEmployee.birthDate || ''}
                                         onChange={(v) => updateEditField('birthDate', v)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
@@ -205,28 +205,28 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         placeholder="السنة-الشهر-اليوم (مثال: 2010-09-15)"
                                         value={editingEmployee.hireDate || ''}
                                         onChange={(v) => updateEditField('hireDate', v)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">التحصيل الدراسي</label>
                                     <input type="text" value={editingEmployee.education}
                                         onChange={(e) => updateEditField('education', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">الاختصاص</label>
                                     <input type="text" value={editingEmployee.specialization}
                                         onChange={(e) => updateEditField('specialization', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">التوطين</label>
                                     <input type="text" value={editingEmployee.bank}
                                         onChange={(e) => updateEditField('bank', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                 </div>
 
                                 <div>
@@ -245,7 +245,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         pattern="^07[0-9]{9}$"
                                         placeholder="07XXXXXXXXX"
                                         title="يجب أن يبدأ الرقم بـ 07 ويتكون من 11 رقم"
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                         dir="ltr"
                                     />
                                     <div className="text-xs text-gray-500 mt-1">
@@ -266,7 +266,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                             }
                                         }}
                                         placeholder="07XXXXXXXXX"
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                         dir="ltr"
                                     />
                                     <div className="text-xs text-gray-500 mt-1">
@@ -281,7 +281,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         value={editingEmployee.email || ''}
                                         onChange={(e) => updateEditField('email', e.target.value)}
                                         placeholder="example@mail.com"
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                         dir="ltr"
                                     />
                                 </div>
@@ -293,7 +293,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         value={editingEmployee.address || ''}
                                         onChange={(e) => updateEditField('address', e.target.value)}
                                         placeholder="البصرة/الجبيلة"
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none"
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none"
                                     />
                                 </div>
 
@@ -308,7 +308,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">قياس البدلة</label>
                                     <select value={editingEmployee.uniformSize || ''}
                                         onChange={(e) => updateEditField('uniformSize', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         <option value="">-- اختر القياس --</option>
                                         <option value="S">S</option>
                                         <option value="M">M</option>
@@ -325,7 +325,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                     <label className="block text-sm font-bold text-gray-700 mb-2">قياس حذاء السلامة</label>
                                     <select value={editingEmployee.shoeSafetySize || ''}
                                         onChange={(e) => updateEditField('shoeSafetySize', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none">
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
                                         <option value="">-- اختر القياس --</option>
                                         <option value="38">38</option>
                                         <option value="39">39</option>
@@ -358,7 +358,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         <input type="number" value={editingEmployee.globalPriorityRank ?? ''}
                                             onChange={(e) => updateEditField('globalPriorityRank', e.target.value === '' ? undefined : Number(e.target.value))}
                                             placeholder="فارغ = بلا أولوية"
-                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                         <div className="text-xs text-gray-500 mt-1">الرقم الأصغر يظهر أولاً</div>
                                     </div>
                                     <div>
@@ -366,7 +366,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                         <input type="number" value={editingEmployee.unitPriorityRank ?? ''}
                                             onChange={(e) => updateEditField('unitPriorityRank', e.target.value === '' ? undefined : Number(e.target.value))}
                                             placeholder="فارغ = بلا أولوية"
-                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-blue-500 outline-none" />
+                                            className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
                                         <div className="text-xs text-gray-500 mt-1">الرقم الأصغر يظهر أولاً</div>
                                     </div>
                                     <div className="flex items-end pb-2">
@@ -462,7 +462,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                             <p className="text-[10px] text-slate-500 mb-3">يمكنك رفع عدة وثائق مثل البطاقة الموحدة، بطاقة السكن، العقود وغير ذلك (PDF وصور).</p>
 
                                             {/* زر رفع وثائق */}
-                                            <label className="w-full py-3 px-4 bg-white border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 rounded-xl transition text-center cursor-pointer font-bold text-slate-600 hover:text-indigo-700 text-sm flex items-center justify-center gap-2 mb-4">
+                                            <label className="w-full py-3 px-4 bg-[var(--surface)] border-2 border-dashed border-[color:var(--border-strong)] hover:border-brand-500 hover:bg-brand-50 rounded-xl transition text-center cursor-pointer font-bold text-[color:var(--ink-2)] hover:text-brand-700 text-sm flex items-center justify-center gap-2 mb-4">
                                                 <span>📎 إضافة وثائق رسمية جديدة</span>
                                                 <input type="file" multiple accept="image/*,.pdf" className="hidden"
                                                     onChange={(e) => {
@@ -498,7 +498,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                             </div>
                                                             <div className="flex gap-1.5 flex-shrink-0">
                                                                 <a href={doc.data} download={doc.name}
-                                                                    className="w-7 h-7 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg flex items-center justify-center font-bold transition shadow-sm" title="تحميل">
+                                                                    className="w-7 h-7 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg flex items-center justify-center font-bold transition shadow-sm" title="تحميل">
                                                                     📥
                                                                 </a>
                                                                 <Button variant="danger" size="sm" title="حذف" aria-label="حذف" onClick={() => {
@@ -513,7 +513,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                                 ) : (
                                                     <div className="h-full flex flex-col items-center justify-center py-6 text-slate-400">
                                                         <span className="text-3xl mb-1">📭</span>
-                                                        <span className="text-xs">لا توجد وثائق مرفوعة حالياً</span>
+                                                        <span className="text-xs text-[color:var(--ink-2)]">لا توجد وثائق مرفوعة حالياً</span>
                                                     </div>
                                                 )}
                                             </div>

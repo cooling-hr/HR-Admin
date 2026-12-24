@@ -6,7 +6,7 @@ import React from 'react';
 // Tailwind الداخلي، فتُهمَل بصمت. شكل جديد يُضاف درجةً أو مقاساً هنا، لا تجاوزاً في الاستعمال.
 const BUTTON_BASE = 'press inline-flex items-center justify-center gap-2 rounded-lg font-bold transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--action)]';
 const BUTTON_VARIANTS = {
-    primary: 'bg-[var(--action)] hover:bg-[var(--action-hover)] text-white shadow-sm',
+    primary: 'bg-[var(--action)] hover:bg-[var(--action-hover)] text-[color:var(--on-action)] shadow-sm',
     secondary: 'bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[color:var(--ink)] border border-[color:var(--border-strong)]',
     ghost: 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)] hover:bg-[var(--surface-muted)]',
     danger: 'bg-[var(--danger-tint)] text-[color:var(--danger)] border border-[color:var(--danger-border)]'

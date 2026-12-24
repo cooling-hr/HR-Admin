@@ -74,12 +74,12 @@ export const MergeModal = ({ ctx }) => {
                 <div className="max-h-44 overflow-y-auto space-y-0.5 text-[11px]">
                     {items.map(({ upd, ch, picked }) => (
                         <label key={upd.jobNumber} data-merge-shift={upd.jobNumber}
-                            className={`flex flex-col gap-0.5 cursor-pointer rounded px-1 py-1 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                            className={`flex flex-col gap-0.5 cursor-pointer rounded px-1 py-1 ${picked ? 'bg-brand-50/60' : ''}`}>
                             <span className="flex items-center gap-1.5 flex-wrap">
                                 <input type="checkbox" checked={picked}
                                     onChange={() => toggleMergeField(upd.jobNumber, 'workHistory')}
-                                    className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
-                                <span className={picked ? 'font-bold text-indigo-950' : 'text-slate-500'}>{upd.name} <span className="font-mono">({upd.jobNumber})</span></span>
+                                    className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
+                                <span className={picked ? 'font-bold text-brand-950' : 'text-slate-500'}>{upd.name} <span className="font-mono">({upd.jobNumber})</span></span>
                                 {!ch.wasEmpty && <StatusBadge tone="warn">تعارض</StatusBadge>}
                             </span>
                             <span className="pr-5 font-semibold">
@@ -105,8 +105,8 @@ export const MergeModal = ({ ctx }) => {
                     />
                     <div className="p-6 space-y-4 overflow-y-auto min-h-0 flex-1">
                         {/* تقرير المزامنة والدمج الذكي */}
-                        <div className="p-4 bg-indigo-50 bg-opacity-60 rounded-2xl border border-indigo-100 text-xs text-indigo-950 font-bold space-y-1.5 animate-fadeIn">
-                            <div className="text-sm font-black text-indigo-900 border-b border-indigo-100 pb-1 mb-2">📊 تقرير تحليل الفروقات قبل الدمج:</div>
+                        <div className="p-4 bg-brand-50 bg-opacity-60 rounded-2xl border border-brand-100 text-xs text-brand-950 font-bold space-y-1.5 animate-fadeIn">
+                            <div className="text-sm font-black text-brand-900 border-b border-brand-100 pb-1 mb-2">📊 تقرير تحليل الفروقات قبل الدمج:</div>
                             <div className="flex justify-between">
                                 <span>➕ عدد الموظفين الجدد للإضافة:</span>
                                 <span className="text-emerald-700">{analysis.added.length} موظف</span>
@@ -189,9 +189,9 @@ export const MergeModal = ({ ctx }) => {
                             )}
 
                             {analysis.added.length > 0 && (
-                                <div className="mt-2 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-1.5 text-right">
+                                <div className="mt-2 bg-white bg-opacity-80 p-3 rounded-xl border border-brand-100 font-normal space-y-1.5 text-right">
                                     <div className="flex justify-between items-center flex-wrap gap-1.5 border-b pb-1.5">
-                                        <span className="font-black text-indigo-950">من يُضاف من غير الموجودين لديك:</span>
+                                        <span className="font-black text-brand-950">من يُضاف من غير الموجودين لديك:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergeAddScope(true)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
@@ -206,11 +206,11 @@ export const MergeModal = ({ ctx }) => {
                                             const wasDeleted = (analysis.previouslyDeleted || {})[num];
                                             return (
                                                 <label key={num || aIdx} data-add-job={num}
-                                                    className={`flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                                                    className={`flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-brand-50/60' : ''}`}>
                                                     <input type="checkbox" checked={picked}
                                                         onChange={() => toggleMergeAdd(num)}
-                                                        className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
-                                                    <span className={picked ? 'text-indigo-950 font-bold' : 'text-slate-400'}>
+                                                        className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
+                                                    <span className={picked ? 'text-brand-950 font-bold' : 'text-slate-400'}>
                                                         {emp.name} <span className="font-mono">({num})</span>
                                                         {wasDeleted ? (
                                                             <span className="text-rose-700 font-bold"> — حذفتَه سابقاً{wasDeleted.at ? <React.Fragment> <bdi dir="ltr" className="whitespace-nowrap">{String(wasDeleted.at).slice(0, 10)}</bdi></React.Fragment> : null}؛ التأشير يُعيده</span>
@@ -220,16 +220,16 @@ export const MergeModal = ({ ctx }) => {
                                             );
                                         })}
                                     </div>
-                                    <div className="border-t pt-1.5 text-[11px] font-black text-indigo-900">
+                                    <div className="border-t pt-1.5 text-[11px] font-black text-brand-900">
                                         سيُضاف {mergeAddCount} من أصل {analysis.added.length}
                                     </div>
                                 </div>
                             )}
 
                             {restUpdated.length > 0 && (
-                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-2 text-right">
+                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-brand-100 font-normal space-y-2 text-right">
                                     <div className="flex justify-between items-center flex-wrap gap-1.5 border-b pb-1.5">
-                                        <span className="font-black text-indigo-950">{shiftItems.length > 0 ? 'بقية الحقول — اختر ما تريد تطبيقه:' : 'اختر ما تريد تطبيقه:'}</span>
+                                        <span className="font-black text-brand-950">{shiftItems.length > 0 ? 'بقية الحقول — اختر ما تريد تطبيقه:' : 'اختر ما تريد تطبيقه:'}</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setFieldsScope(restPairs(restUpdated), true)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">تحديد الكل</button>
@@ -243,10 +243,10 @@ export const MergeModal = ({ ctx }) => {
                                     </div>
                                     <div className="max-h-44 overflow-y-auto space-y-2 pl-1">
                                     {restUpdated.map((upd, uIdx) => (
-                                        <div key={upd.jobNumber || uIdx} className="border-b border-dashed border-indigo-100 pb-2 last:border-b-0 last:pb-0">
+                                        <div key={upd.jobNumber || uIdx} className="border-b border-dashed border-brand-100 pb-2 last:border-b-0 last:pb-0">
                                             {/* ثابت أثناء التمرير: بلا ذلك تُؤشِّر حقلاً وقد غاب اسم صاحبه عن الشاشة */}
                                             <div className="flex justify-between items-center gap-2 mb-1 sticky top-0 bg-white py-1 z-10">
-                                                <span className="font-bold text-indigo-900">👤 {upd.name} (رقم: {upd.jobNumber})</span>
+                                                <span className="font-bold text-brand-900">👤 {upd.name} (رقم: {upd.jobNumber})</span>
                                                 <span className="flex items-center gap-1 flex-shrink-0">
                                                     <button type="button" onClick={() => setFieldsScope(restPairs([upd]), true)}
                                                         className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
@@ -259,11 +259,11 @@ export const MergeModal = ({ ctx }) => {
                                                     const picked = !!mergeSelection[mergeKeyOf(upd.jobNumber, ch.field)];
                                                     return (
                                                         <label key={ch.field || cIdx}
-                                                            className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                                                            className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-brand-50/60' : ''}`}>
                                                             <span className="flex items-center gap-1.5 text-gray-600">
                                                                 <input type="checkbox" checked={picked}
                                                                     onChange={() => toggleMergeField(upd.jobNumber, ch.field)}
-                                                                    className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
+                                                                    className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
                                                                 <span>حقل {ch.fieldNameAr}:</span>
                                                                 {ch.cosmeticOnly
                                                                     ? <StatusBadge tone="action" title="نفس النص بصيغة كتابة مختلفة (مسافة أو همزة أو تاء مربوطة)">إملائي</StatusBadge>
@@ -302,16 +302,16 @@ export const MergeModal = ({ ctx }) => {
                                         </div>
                                     ))}
                                     </div>
-                                    <div className="border-t pt-1.5 text-[11px] font-black text-indigo-900">
+                                    <div className="border-t pt-1.5 text-[11px] font-black text-brand-900">
                                         سيُطبَّق {restPicked} حقلاً من أصل {restTotal}{shiftItems.length > 0 ? ' (سوى سجل المناوبة أعلاه)' : ''}
                                         {restPicked === 0 && <span className="text-slate-500 font-bold"> — لن يتغيّر أي حقل حالي</span>}
                                     </div>
                                 </div>
                             )}
                             {analysis.periods.length > 0 && (
-                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-2 text-right">
+                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-brand-100 font-normal space-y-2 text-right">
                                     <div className="flex justify-between items-center flex-wrap gap-1.5 border-b pb-1.5">
-                                        <span className="font-black text-indigo-950">📅 الفترات المؤرخة المختلفة:</span>
+                                        <span className="font-black text-brand-950">📅 الفترات المؤرخة المختلفة:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergePeriodScope(true)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">كل الفترات</button>
@@ -335,14 +335,14 @@ export const MergeModal = ({ ctx }) => {
                                             const calm = !item.deletedLocally && (item.kind === 'new' || item.gainOnly);
                                             const replacedClass = picked ? 'line-through text-rose-500 bg-rose-50 px-1 rounded' : 'text-slate-700 bg-slate-100 px-1 rounded';
                                             return (
-                                                <div key={item.key} className="border-b border-dashed border-indigo-100 pb-1.5 last:border-b-0 last:pb-0">
+                                                <div key={item.key} className="border-b border-dashed border-brand-100 pb-1.5 last:border-b-0 last:pb-0">
                                                     <label data-period-key={item.key}
-                                                        className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                                                        className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-brand-50/60' : ''}`}>
                                                         <span className="flex items-center flex-wrap gap-1.5 text-gray-600">
                                                             <input type="checkbox" checked={picked}
                                                                 onChange={() => toggleMergePeriod(item.key)}
-                                                                className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
-                                                            <span className="font-bold text-indigo-900">👤 {item.name} ({item.jobNumber})</span>
+                                                                className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
+                                                            <span className="font-bold text-brand-900">👤 {item.name} ({item.jobNumber})</span>
                                                             <span className={`text-[9px] font-bold px-1 rounded ${calm ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'}`}>{badge}</span>
                                                         </span>
                                                         <span className={`font-semibold px-1 rounded ${picked ? 'text-emerald-700 bg-emerald-50' : 'text-slate-700 bg-slate-100'}`}>
@@ -369,7 +369,7 @@ export const MergeModal = ({ ctx }) => {
                                                             className={`flex items-start gap-1.5 pr-6 mt-0.5 text-[10px] transition-opacity ${picked ? 'text-slate-600 cursor-pointer' : 'text-slate-600 opacity-50'}`}>
                                                             <input type="checkbox" checked={!!mergeClearDaysSelection[item.key]} disabled={!picked}
                                                                 onChange={() => toggleMergeClearDays(item.key)}
-                                                                className="w-3 h-3 mt-0.5 accent-indigo-600" />
+                                                                className="w-3 h-3 mt-0.5 accent-brand-600" />
                                                             <span>امسح {arabicManualDaysCount(item.days.length)} لديك داخل الفترة (<span className={picked && mergeClearDaysSelection[item.key] ? 'line-through text-rose-500' : ''}>{item.days.slice(0, 3).map((d, di) => <React.Fragment key={d.date}>{di > 0 ? '، ' : ''}<bdi dir="ltr" className="whitespace-nowrap">{d.date}</bdi> «{d.value}»</React.Fragment>)}{item.days.length > 3 ? ' وغيرها' : ''}</span>){picked && mergeClearDaysSelection[item.key] ? <span className="font-bold text-rose-700"> — ستُمسح عند التطبيق</span> : ' — بدونه تبقى تلك الأيام على حالها ولا تظهر الفترة فيها'}</span>
                                                         </label>
                                                     )}
@@ -377,7 +377,7 @@ export const MergeModal = ({ ctx }) => {
                                             );
                                         })}
                                     </div>
-                                    <div className="border-t pt-1.5 text-[11px] font-black text-indigo-900">
+                                    <div className="border-t pt-1.5 text-[11px] font-black text-brand-900">
                                         المؤشَّر للتطبيق: {mergePeriodCount} من {analysis.periods.length}
                                         {mergePeriodCount === 0 && <span className="text-slate-500 font-bold"> — لن تتغيّر أي فترة لديك</span>}
                                         {mergePendingPeriodWarnings > 0 && <span className="text-amber-700 font-bold"> — {mergePendingPeriodWarnings} عليها تنبيه وغير مؤشَّرة، فلن تُطبَّق ما لم تؤشّرها</span>}
@@ -386,8 +386,8 @@ export const MergeModal = ({ ctx }) => {
                             )}
 
                             {analysis.localOnlyPeriods.length > 0 && (
-                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-1 text-right text-[11px]">
-                                    <div className="font-black text-indigo-950 border-b pb-1.5">📌 تنبيه: فترات مؤرخة لديك غير موجودة في الملف — تبقى كما هي:</div>
+                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-brand-100 font-normal space-y-1 text-right text-[11px]">
+                                    <div className="font-black text-brand-950 border-b pb-1.5">📌 تنبيه: فترات مؤرخة لديك غير موجودة في الملف — تبقى كما هي:</div>
                                     <div className="max-h-28 overflow-y-auto space-y-0.5">
                                         {analysis.localOnlyPeriods.map(lo => (
                                             <div key={lo.key} data-local-only-key={lo.key} className="text-slate-600">
@@ -398,9 +398,9 @@ export const MergeModal = ({ ctx }) => {
                                 </div>
                             )}
                             {mergeAttendance && (mergeAttendance.items.length + mergeAttendance.holidays.length + mergeAttendance.codes.length + mergeAttendance.settings.length) > 0 && (
-                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-indigo-100 font-normal space-y-2 text-right">
+                                <div className="mt-3 bg-white bg-opacity-80 p-3 rounded-xl border border-brand-100 font-normal space-y-2 text-right">
                                     <div className="flex justify-between items-center flex-wrap gap-1.5 border-b pb-1.5">
-                                        <span className="font-black text-indigo-950">📋 المواقف اليومية والساعات الزمنية والإضافي:</span>
+                                        <span className="font-black text-brand-950">📋 المواقف اليومية والساعات الزمنية والإضافي:</span>
                                         <span className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setMergeAttendanceScope('all', true)}
                                                 className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">كل المواقف</button>
@@ -422,9 +422,9 @@ export const MergeModal = ({ ctx }) => {
                                         const dayItems = mergeAttendance.items.filter(item => item.date === date)
                                             .sort((a, b) => (a.kind === 'new' && !a.deletedLocally ? 1 : 0) - (b.kind === 'new' && !b.deletedLocally ? 1 : 0));
                                         return (
-                                            <div key={date} data-attendance-day={date} className="border-b border-dashed border-indigo-100 pb-1.5 last:border-b-0 last:pb-0">
+                                            <div key={date} data-attendance-day={date} className="border-b border-dashed border-brand-100 pb-1.5 last:border-b-0 last:pb-0">
                                                 <div className="flex justify-between items-center gap-2 mb-1">
-                                                    <span className="font-bold text-indigo-900 text-[11px]">🗓️ <bdi dir="ltr" className="whitespace-nowrap">{date}</bdi> ({dayItems.length})</span>
+                                                    <span className="font-bold text-brand-900 text-[11px]">🗓️ <bdi dir="ltr" className="whitespace-nowrap">{date}</bdi> ({dayItems.length})</span>
                                                     <span className="flex items-center gap-1 flex-shrink-0">
                                                         <button type="button" onClick={() => setMergeAttendanceScope(date, true)}
                                                             className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--action-tint)] text-[color:var(--action-ink)] hover:bg-[var(--border)]">الكل</button>
@@ -438,11 +438,11 @@ export const MergeModal = ({ ctx }) => {
                                                         const hasLocal = Object.keys(item.local).length > 0;
                                                         return (
                                                             <label key={item.key} data-attendance-key={item.key}
-                                                                className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                                                                className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-brand-50/60' : ''}`}>
                                                                 <span className="flex items-center flex-wrap gap-1.5 text-gray-600">
                                                                     <input type="checkbox" checked={picked} onChange={() => toggleMergeAttendance(item.key)}
-                                                                        className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
-                                                                    <span className="font-bold text-indigo-900">👤 {item.name} ({item.jobNumber})</span>
+                                                                        className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
+                                                                    <span className="font-bold text-brand-900">👤 {item.name} ({item.jobNumber})</span>
                                                                     {item.kind === 'period' && <span className="text-[9px] font-bold px-1 rounded text-amber-700 bg-amber-50">يخالف فترة مؤرخة لديك: «{item.period.type}»</span>}
                                                                     {item.deletedLocally && <span className="text-[9px] font-bold px-1 rounded text-amber-700 bg-amber-50">حذفته من جهازك</span>}
                                                                     {item.kind === 'different' && <span className="text-[9px] font-bold px-1 rounded text-amber-700 bg-amber-50">لديك قيمة أخرى</span>}
@@ -469,12 +469,12 @@ export const MergeModal = ({ ctx }) => {
                                     })}
                                     {mergeAttendance.holidays.length > 0 && (
                                         <div className="border-t pt-1.5 space-y-0.5 text-[11px]">
-                                            <div className="font-bold text-indigo-900">🏖️ عطل رسمية في الملف ليست لديك — تُضاف ولا يُحذف شيء:</div>
+                                            <div className="font-bold text-brand-900">🏖️ عطل رسمية في الملف ليست لديك — تُضاف ولا يُحذف شيء:</div>
                                             {mergeAttendance.holidays.map(h => (
                                                 <label key={h.key} data-setting-key={h.key}
-                                                    className={`inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 ml-2 ${mergeAttendanceSelection[h.key] ? 'bg-indigo-50/60' : ''}`}>
+                                                    className={`inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 ml-2 ${mergeAttendanceSelection[h.key] ? 'bg-brand-50/60' : ''}`}>
                                                     <input type="checkbox" checked={!!mergeAttendanceSelection[h.key]} onChange={() => toggleMergeAttendance(h.key)}
-                                                        className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
+                                                        className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
                                                     <bdi dir="ltr" className="whitespace-nowrap">{h.date}</bdi>
                                                 </label>
                                             ))}
@@ -482,12 +482,12 @@ export const MergeModal = ({ ctx }) => {
                                     )}
                                     {mergeAttendance.codes.length > 0 && (
                                         <div className="border-t pt-1.5 space-y-0.5 text-[11px]">
-                                            <div className="font-bold text-indigo-900">🔤 رموز مضافة في دليل الرموز بالملف وليست لديك — تُضاف ولا يُحذف شيء:</div>
+                                            <div className="font-bold text-brand-900">🔤 رموز مضافة في دليل الرموز بالملف وليست لديك — تُضاف ولا يُحذف شيء:</div>
                                             {mergeAttendance.codes.map(c => (
                                                 <label key={c.key} data-setting-key={c.key}
-                                                    className={`flex w-full items-center gap-1.5 cursor-pointer rounded px-1 py-1 ${mergeAttendanceSelection[c.key] ? 'bg-indigo-50/60' : ''}`}>
+                                                    className={`flex w-full items-center gap-1.5 cursor-pointer rounded px-1 py-1 ${mergeAttendanceSelection[c.key] ? 'bg-brand-50/60' : ''}`}>
                                                     <input type="checkbox" checked={!!mergeAttendanceSelection[c.key]} onChange={() => toggleMergeAttendance(c.key)}
-                                                        className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
+                                                        className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
                                                     <span>رمز «{c.code.letter}»: {c.code.meaning}</span>
                                                 </label>
                                             ))}
@@ -495,7 +495,7 @@ export const MergeModal = ({ ctx }) => {
                                     )}
                                     {mergeAttendance.settings.length > 0 && (
                                         <div className="border-t pt-1.5 space-y-0.5 text-[11px]">
-                                            <div className="font-bold text-indigo-900">⚙️ إعدادات عامة مختلفة — تمسّ حساب كل الجهاز، فلا تُطبَّق ما لم تؤشّرها:</div>
+                                            <div className="font-bold text-brand-900">⚙️ إعدادات عامة مختلفة — تمسّ حساب كل الجهاز، فلا تُطبَّق ما لم تؤشّرها:</div>
                                             {mergeAttendance.settings.map(s => {
                                                 const picked = !!mergeAttendanceSelection[s.key];
                                                 const anchorText = (a) => (
@@ -503,11 +503,11 @@ export const MergeModal = ({ ctx }) => {
                                                 );
                                                 return (
                                                     <label key={s.key} data-setting-key={s.key}
-                                                        className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-indigo-50/60' : ''}`}>
+                                                        className={`flex justify-between flex-wrap gap-1 items-center cursor-pointer rounded px-1 py-0.5 ${picked ? 'bg-brand-50/60' : ''}`}>
                                                         <span className="flex items-center gap-1.5 text-gray-600">
                                                             <input type="checkbox" checked={picked} onChange={() => toggleMergeAttendance(s.key)}
-                                                                className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer" />
-                                                            <span className="font-bold text-indigo-900">{s.kind === 'anchor' ? 'مرجع المناوبات' : 'اسم مُدخل البيانات'}</span>
+                                                                className="w-3.5 h-3.5 accent-brand-600 cursor-pointer" />
+                                                            <span className="font-bold text-brand-900">{s.kind === 'anchor' ? 'مرجع المناوبات' : 'اسم مُدخل البيانات'}</span>
                                                             <span className="text-[9px] font-bold px-1 rounded text-amber-700 bg-amber-50">يمسّ كل الجهاز</span>
                                                         </span>
                                                         <span className="font-semibold flex flex-wrap items-center gap-1">
@@ -521,7 +521,7 @@ export const MergeModal = ({ ctx }) => {
                                             })}
                                         </div>
                                     )}
-                                    <div className="border-t pt-1.5 text-[11px] font-black text-indigo-900">
+                                    <div className="border-t pt-1.5 text-[11px] font-black text-brand-900">
                                         المؤشَّر للتطبيق: {mergeAttendanceCount} من {mergeAttendance.items.length + mergeAttendance.holidays.length + mergeAttendance.codes.length + mergeAttendance.settings.length}
                                         {mergeAttendancePending > 0 && <span className="text-amber-700 font-bold"> — {mergeAttendancePending} عليها تنبيه وغير مؤشَّرة، فلن تُطبَّق ما لم تؤشّرها</span>}
                                     </div>
@@ -536,11 +536,11 @@ export const MergeModal = ({ ctx }) => {
                             const nothingToDo = mergeSelectedCount === 0 && mergeAddCount === 0 && mergePeriodCount === 0 && mergeAttendanceCount === 0 && mergeDeleteCount === 0 && !mergeTimingFillCount;
                             return (
                         <div className={`w-full text-right p-4 rounded-2xl border-2 flex gap-4 items-start ${
-                                nothingToDo ? 'border-slate-100 opacity-50' : 'border-indigo-100 bg-indigo-50/10'
+                                nothingToDo ? 'border-slate-100 opacity-50' : 'border-brand-100 bg-brand-50/10'
                             }`}>
-                            <div className="text-2xl p-2.5 bg-indigo-50 rounded-xl">🔄</div>
+                            <div className="text-2xl p-2.5 bg-brand-50 rounded-xl">🔄</div>
                             <div>
-                                <h4 className="font-bold text-indigo-900 text-sm">تطبيق ما اخترته (موصى به)</h4>
+                                <h4 className="font-bold text-brand-900 text-sm">تطبيق ما اخترته (موصى به)</h4>
                                 <p className="text-slate-500 text-[11px] mt-1 leading-relaxed">
                                     {nothingToDo
                                         ? 'لم تختر شيئاً بعد — أشِّر ما تريد نقله من الملف أعلاه.'

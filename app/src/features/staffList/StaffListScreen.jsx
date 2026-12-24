@@ -89,7 +89,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     setSelectedSafetyIds([]);
                                                 }
                                             }}
-                                            className="accent-indigo-600 w-4 h-4 cursor-pointer" />
+                                            className="accent-brand-600 w-4 h-4 cursor-pointer" />
                                     </th>
                                     <th className={`${HEAD_CELL} px-4 py-3 text-right`}>ت</th>
                                     <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الرقم الوظيفي</th>
@@ -117,7 +117,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                             setSelectedSafetyIds(selectedSafetyIds.filter(id => id !== s.id));
                                                         }
                                                     }}
-                                                    className="accent-indigo-600 w-4 h-4 cursor-pointer" />
+                                                    className="accent-brand-600 w-4 h-4 cursor-pointer" />
                                             </td>
                                             <td className="px-4 py-3">{i + 1}</td>
                                             <td className="px-4 py-3 font-mono text-[color:var(--ink)] font-semibold">{s.jobNumber}</td>
@@ -306,7 +306,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                 const missing = getMissingFields(s);
                                                 if (missing.length > 0) {
                                                     return (
-                                                        <span className="text-[10px] text-red-600 font-bold self-start bg-red-50 border border-red-100 px-1 py-0.2 rounded-md">
+                                                        <span className="text-[10px] text-red-700 font-bold self-start bg-red-50 border border-red-100 px-1 py-0.2 rounded-md">
                                                             ⚠️ نواقص: {missing.join('، ')}
                                                         </span>
                                                     );
@@ -390,7 +390,7 @@ export const StaffListScreen = ({ ctx }) => {
                                                     type="button"
                                                     onClick={() => setPeriodHistoryEmpId(s.id)}
                                                     title="عرض سجل الفترات المؤرخة لهذا المنتسب"
-                                                    className="mt-1 mx-auto block text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:underline cursor-pointer"
+                                                    className="mt-1 mx-auto block text-[11px] font-bold text-[color:var(--ink-2)] hover:text-brand-700 hover:underline cursor-pointer"
                                                 >
                                                     📅 {periodSpanJsx(activeNow)}
                                                 </button>

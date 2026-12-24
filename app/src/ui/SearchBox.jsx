@@ -60,8 +60,8 @@ export const ArabicGuessHint = ({ guess, onApply }) => (
     <>
         {guess && (
             <button type="button" onClick={onApply} title="لوحة المفاتيح على الإنجليزية: Enter للتحويل، Esc للإخفاء"
-                className="absolute top-full right-0 mt-1 z-50 max-w-full text-right whitespace-normal leading-snug bg-white border border-amber-300 rounded-lg shadow-md px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 cursor-pointer">
-                <span aria-hidden="true">⌨️ </span>هل تقصد: <span className="font-black text-indigo-700">{guess}</span>؟
+                className="absolute top-full right-0 mt-1 z-50 max-w-full text-right whitespace-normal leading-snug bg-[var(--surface)] border border-amber-300 rounded-lg shadow-md px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-brand-50 cursor-pointer">
+                <span aria-hidden="true">⌨️ </span>هل تقصد: <span className="font-black text-brand-700">{guess}</span>؟
             </button>
         )}
         <span className="sr-only" aria-live="polite">{guess ? 'لوحة المفاتيح على الإنجليزية، اضغط Enter للتحويل إلى العربية' : ''}</span>
@@ -202,8 +202,8 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block =
     // المكان ثابت: آخر سطر التبويبات (ms-auto في RTL)، وضيّق كي يتسع سطر «الدوام» بتبويباته الخمسة عند 1366px؛ على الهاتف يملأ ما بقي من سطر «الرئيسية».
     // فارغاً: حدّ نيلي سميك وخلفية نيلية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
     return (
-        <div className={`relative ${block ? 'w-full' : 'flex-1 min-w-[7.5rem] sm:min-w-[11rem] sm:max-w-xs ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-indigo-500 ${empty ? 'border-2 border-indigo-300 bg-indigo-50/60' : 'border bg-amber-50 border-amber-300'}`}>
-            <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-indigo-700' : 'text-slate-400'}`}>🔍</span>
+        <div className={`relative ${block ? 'w-full' : 'flex-1 min-w-[7.5rem] sm:min-w-[11rem] sm:max-w-xs ms-auto'} flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-brand-500 ${empty ? 'border-2 border-brand-300 bg-brand-50/60' : 'border bg-amber-50 border-amber-300'}`}>
+            <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-brand-700' : 'text-slate-400'}`}>🔍</span>
             <input
                 ref={inputRef}
                 data-main-search=""
@@ -226,7 +226,7 @@ export const SearchBox = ({ value, onChange, ariaLabel, primary = false, block =
             {/* تلميح الاختصار: فارغ وغير مركّز وبمؤشر دقيق فقط (لا معنى للوحة مفاتيح على الهاتف) */}
             {empty && !focused && finePointer && (
                 <kbd title="اضغط / للبحث" aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
-                    className="hidden sm:inline-block px-1.5 py-0.5 rounded-md border border-indigo-200 bg-indigo-200 text-indigo-700 text-[11px] font-black leading-none">/</kbd>
+                    className="hidden sm:inline-block px-1.5 py-0.5 rounded-md border border-brand-200 bg-brand-200 text-brand-700 text-[11px] font-black leading-none">/</kbd>
             )}
             {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
             {value && (

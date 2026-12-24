@@ -20,7 +20,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                             <label htmlFor="quickPeriodType" className="block text-xs font-black text-[color:var(--ink)]">نوع الفترة:</label>
                             <select id="quickPeriodType" value={quickPeriod.category}
                                 onChange={(e) => setQuickPeriod({ ...quickPeriod, category: e.target.value })}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-indigo-600">
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-brand-600">
                                 {STATUS_BUTTON_GROUPS.filter(g => g.label !== null).map(g => (
                                     <optgroup key={g.label} label={g.label}>
                                         {g.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -57,7 +57,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                         <DateField
                             value={quickPeriod.from}
                             onChange={(v) => setQuickPeriod({ ...quickPeriod, from: v })}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600"
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-brand-600"
                         />
                     </div>
 
@@ -70,12 +70,12 @@ export const QuickPeriodModal = ({ ctx }) => {
                                 <div className="flex gap-2">
                                     <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, mode: 'duration' })}
                                         aria-pressed={quickPeriod.mode === 'duration'}
-                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'duration' ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'duration' ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)]' : 'bg-white text-slate-600 border-[color:var(--border-strong)] hover:border-brand-400'}`}>
                                         تحديد بالمدة
                                     </button>
                                     <button type="button" onClick={() => setQuickPeriod({ ...quickPeriod, mode: 'date' })}
                                         aria-pressed={quickPeriod.mode === 'date'}
-                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'date' ? 'bg-[var(--action)] text-white border-[color:var(--action)]' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}`}>
+                                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-black border transition cursor-pointer ${quickPeriod.mode === 'date' ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)]' : 'bg-white text-slate-600 border-[color:var(--border-strong)] hover:border-brand-400'}`}>
                                         تحديد بتاريخ النهاية
                                     </button>
                                 </div>
@@ -91,13 +91,13 @@ export const QuickPeriodModal = ({ ctx }) => {
                                             value={quickPeriod.count}
                                             onChange={(e) => setQuickPeriod({ ...quickPeriod, count: e.target.value })}
                                             placeholder="مثال: 5"
-                                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-indigo-600"
+                                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-brand-600"
                                         />
                                     </div>
                                     <select
                                         value={quickPeriod.unit}
                                         onChange={(e) => setQuickPeriod({ ...quickPeriod, unit: e.target.value })}
-                                        className="border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-indigo-600"
+                                        className="border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-brand-600"
                                     >
                                         <option value="days">يوم</option>
                                         <option value="months">شهر</option>
@@ -110,7 +110,7 @@ export const QuickPeriodModal = ({ ctx }) => {
                                         value={quickPeriod.to}
                                         min={quickPeriod.from}
                                         onChange={(v) => setQuickPeriod({ ...quickPeriod, to: v })}
-                                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-indigo-600"
+                                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:border-brand-600"
                                     />
                                 </div>
                             )}
