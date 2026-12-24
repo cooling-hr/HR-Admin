@@ -23,6 +23,9 @@ import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
+import { WaterExcludedScreen } from '../features/water/WaterExcludedScreen';
+import { WaterMemoScreen } from '../features/water/WaterMemoScreen';
+import { SafetySizesScreen } from '../features/safety/SafetySizesScreen';
 import { UnitsScreen } from '../features/units/UnitsScreen';
 import { NominateShiftModal } from '../features/shifts/NominateShiftModal';
 import { ShiftEndModal } from '../features/shifts/ShiftEndModal';
@@ -176,7 +179,6 @@ const BUILD_LABEL = (() => {
             //   • يُنزع الصنف فور انتهاء الحركة، فلا يبقى العنصر سياق تكديس بعدها.
             // كسرَ إغفالُ هذا تسجيلَ الدخول كلياً قبل أن يلتقطه اختبار المتصفح.
             const mainContentRef = React.useRef(null);
-            const tableWrapperRef = React.useRef(null);
             const isFirstViewRenderRef = React.useRef(true);
             // طبقة تمرير منفصلة بـuseLayoutEffect لا useEffect: التمرير نافذة (window) لا حاوية
             // داخلية، والتبديل بين التبويبات لم يكن يُعيده للأعلى تلقائياً — فمن كان قد مرّر لأسفل
@@ -2401,7 +2403,6 @@ const BUILD_LABEL = (() => {
             // ===== المزامنة والنسخ الاحتياطي ومؤشرات الأمان =====
             const [lastBackupDate, setLastBackupDate] = useState(() => safeStorage.getItem('lastBackupDate'));
             const [safetyFilter, setSafetyFilter] = useState('all'); // 'all' | 'renewal' | 'never'
-            const [showSizeDetails, setShowSizeDetails] = useState(false);
             const [showMergeModal, setShowMergeModal] = useState(false);
             const [incomingStaff, setIncomingStaff] = useState([]);
             const [incomingBundle, setIncomingBundle] = useState(null);
@@ -5751,8 +5752,14 @@ return (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
                             <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, exportDailyReportExcel, exportPeriodReportExcel, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, setPreviewData, setPreviewTitle, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowPreview, setShowSquadSchedule, setUnitBulkStatus, openTab, setVisiblePreviewColumns, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                        ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
+                            <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
+                        ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
+                            <WaterMemoScreen ctx={{ waterMonth, setWaterMonth, getWaterGroupSummary, setWaterGroupDays, resetWaterGroupDaysToAuto, setWaterMemoGroup }} />
+                        ) : view === 'safety' && activeNav.tab.sub === 'sizes' ? (
+                            <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : (
-                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, excludedWaterIds, setWaterAdjust, staffWater, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, getWaterGroupSummary, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, resetWaterGroupDaysToAuto, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setShowSizeDetails, setStaff, setWaterGroupDays, setWaterMemoGroup, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, showSizeDetails, staff: staffToday, staffRaw: staff, stats, tableWrapperRef, undoSafetyDate, updateTombstones, view, waterMonth }} />
+                            <StaffListScreen ctx={{ applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, preparePreview, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth }} />
                                                 )}
                         </div>
                     </main>
