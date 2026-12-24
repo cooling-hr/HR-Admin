@@ -22,6 +22,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { useHomeStats } from '../features/home/useHomeStats';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
 import { WaterExcludedScreen } from '../features/water/WaterExcludedScreen';
@@ -169,6 +170,8 @@ const BUILD_LABEL = (() => {
                 catch (e) { window.location.hash = tabHref('home'); }
                 setNavTab('home');
             };
+            // أعداد الرئيسية وفلاترها: هنا لا في الشاشة، فتبقى بعد الخروج منها
+            const home = useHomeStats({ staff: staffToday, org });
 
             // حركة فتح التبويب: تُعاد بضبط الصنف يدوياً لا بـ key={view}.
             // key كان سيُجبر React على إعادة تركيب الشجرة كاملة عند كل تنقّل،
@@ -185,7 +188,6 @@ const BUILD_LABEL = (() => {
             const mainContentRef = React.useRef(null);
             const isFirstViewRenderRef = React.useRef(true);
             const prevNavTabRef = React.useRef(navTab); // التبويب السابق: لجهة دخول المحتوى ولإعادة التركيز
-            const lastTabRef = React.useRef(null); // آخر تبويب غير الرئيسية: صندوق قسمه ينبض عند العودة
             // طبقة تمرير منفصلة بـuseLayoutEffect لا useEffect: التمرير نافذة (window) لا حاوية
             // داخلية، والتبديل بين التبويبات لم يكن يُعيده للأعلى تلقائياً — فمن كان قد مرّر لأسفل
             // في تبويب يرى التالي يبدأ من منتصفه أو نهايته. useEffect العادي ينفّذ بعد الرسم على
@@ -221,8 +223,8 @@ const BUILD_LABEL = (() => {
                 const t = setTimeout(() => el.classList.remove('tab-enter'), 400);
                 return () => { clearTimeout(t); el.removeEventListener('animationend', onEnd); };
             }, [navTab, view]);
-            // الرابط المنقور يختفي مع تبدّل الشاشة فيضيع تركيز لوحة المفاتيح: يُعاد إلى سطر التبويب الذي
-            // خرج منه المستخدم في الرئيسية، أو إلى التبويب المفتوح في القسم
+            // الرابط المنقور يختفي مع تبدّل الشاشة فيضيع تركيز لوحة المفاتيح: يُعاد إلى عنوان الرئيسية،
+            // أو إلى التبويب المفتوح في القسم
             React.useEffect(() => {
                 const prev = prevNavTabRef.current;
                 prevNavTabRef.current = navTab;
@@ -230,12 +232,9 @@ const BUILD_LABEL = (() => {
                 const focused = document.activeElement;
                 if (focused && focused !== document.body) return;
                 // قسم التبويب الواحد بلا صف تبويبات، فيعود التركيز إلى عنصره في الشريط الجانبي
-                const target = navTab === 'home' ? document.querySelector(`[data-nav-tab="${prev}"]`)
+                const target = navTab === 'home' ? document.querySelector('main [data-home-title]')
                     : document.querySelector('[data-section-tabs] [aria-current="page"]') || document.querySelector('[data-rail] [aria-current="page"]');
                 if (target) target.focus({ preventScroll: true });
-            }, [navTab]);
-            React.useEffect(() => {
-                if (navTab !== 'home') lastTabRef.current = navTab;
             }, [navTab]);
             const [showUserMenu, setShowUserMenu] = useState(false);
             // ارتفاع الشريط الملتصق الحيّ في متغيّر CSS على <html> (--nav-h). يتغيّر بين سطر وسطرين
@@ -926,17 +925,12 @@ const BUILD_LABEL = (() => {
                 return () => window.removeEventListener('keydown', onKeyDown);
             }, [showWelcome, showLoginModal, showPinScreen]);
             // بعد كل دخول ناجح يبدأ النظام من الرئيسية (تحديث الصفحة وتبديل المستخدم كذلك)
-            const [homeWave, setHomeWave] = useState(false); // موجة الرئيسية بعد كل دخول، مرة
             React.useLayoutEffect(() => {
-                if (showWelcome) { setHomeWave(false); return; }
+                if (showWelcome) return;
                 goHome();
-                lastTabRef.current = null;
-                setHomeWave(true);
-                const t = setTimeout(() => setHomeWave(false), 1600);
-                return () => clearTimeout(t);
+                home.clearFilters(); // فلاتر من خرج لا تبقى لمن دخل بعده
+                home.closeAll();
             }, [showWelcome]);
-            // من فتح قسماً قبل انتهاء الموجة لا تُعاد عليه عند رجوعه، بل ينبض صندوق قسمه
-            React.useEffect(() => { if (navTab !== 'home') setHomeWave(false); }, [navTab]);
             // شاشة الترحيب تبقى 380ms بعد الدخول لتنسحب بنعومة
             const [splashGone, setSplashGone] = useState(false);
             React.useLayoutEffect(() => {
@@ -960,7 +954,7 @@ const BUILD_LABEL = (() => {
                 'قياس البدلة', 'قياس حذاء السلامة', 'تاريخ آخر تجهيز', 'البريد الإلكتروني', 'هاتف احد ذوي الموظف', 'عنوان السكن'
             ];
             const fileInputRef = useRef(null);
-            const isCustomizable = ['all', 'units', 'dashboard'].includes(view);
+            const isCustomizable = ['all', 'units', 'dashboard', 'home'].includes(view);
 
 
             // الوجبات المستلمة في يوم ما من دورة المناوبة المعتمدة وحدها — بلا إجازات ولا تعديلات فردية.
@@ -5449,7 +5443,7 @@ const BUILD_LABEL = (() => {
                 let text = '';
 
                 // حالة بطاقة البحث والاستعلام (تخصيص الأعمدة المؤشرة فقط بدون حشو)
-                if (view === 'dashboard' || isCustomizable) {
+                if (view === 'dashboard' || view === 'home' || isCustomizable) {
                     const activeCols = visiblePreviewColumns || [];
                     const count = previewData.filter(d => d.type === 'data').length;
                     
@@ -5549,7 +5543,7 @@ const BUILD_LABEL = (() => {
                 const fileMonth = view === 'evaluation' ? evalMonth : ['maa', 'maaMorning', 'maaShift'].includes(view) ? waterMonth : '';
                 const wb = XLSX.utils.book_new();
                 const exportData = sourceRows.filter(d => d.type === 'data').map(({type, isFirst, location, locationSize, startRow, endRow, rowIndex, ...rest}) => {
-                    const isCustom = ['all', 'units', 'dashboard'].includes(view) && !title;
+                    const isCustom = isCustomizable && !title;
                     if (!isCustom) return rest;
 
                     const filtered = {};
@@ -5940,7 +5934,7 @@ return (
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
-                            <HomeScreen ctx={{ confirmHijriHolidayStart, homeWave, navBadges, pendingHijri, returnSection: homeWave ? null : (findTab(lastTabRef.current)?.section.id ?? null), showBackupWarning, stats, upcomingHolidays }} />
+                            <HomeScreen ctx={{ clearFilters: home.clearFilters, closeZoom: home.closeZoom, filters: home.filters, openReport, openZoom: home.openZoom, org, setFilters: home.setFilters, stats: home.stats, trail: home.trail }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'dashboard' ? (
@@ -5998,7 +5992,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHolidaysModal && <HolidaysModal ctx={{ pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
+            {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, pendingHourlyLeave, setPendingHourlyLeave }} />}
             {pendingShiftConfirm && <ShiftConfirmModal ctx={{ anchorDate, timeFormCodeEdits, dailyReportDate, dailyStatusOverrides, dataEntryOperator, hourlyLeaveRecords, hourlyLeaveTimings, mealAuthorizations, officialHolidays, overtimeHoursRecords, overtimeIds, pendingDeletionRequest, pendingShiftConfirm, pushDataToCloud, safeStorage, setAnchorDate, setPendingShiftConfirm, setThreeShiftAnchorSquad, setTwoShiftAnchorSquad, showCustomAlert, staff, systemUsers, threeShiftAnchorSquad, twoShiftAnchorSquad }} />}
@@ -6022,8 +6016,9 @@ return (
                     
                     {showPrintForm && <NewEmployeeFormPrint ctx={{ org, setShowPrintForm }} />}
                     
-                    <footer className="bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center">
-                        <p>© 2026 {org.company} - {org.section}</p>
+                    {/* تذييل الرئيسية سطر واحد (home.css): الجهة والشعبة ظاهرتان في شريطها */}
+                    <footer className={navTab === 'home' ? 'hm-foot' : 'bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center'}>
+                        {navTab !== 'home' && <p>© 2026 {org.company} - {org.section}</p>}
                         <p className="text-xs mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v11.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>

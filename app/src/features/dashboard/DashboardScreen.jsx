@@ -5,10 +5,10 @@ import { SearchCircularProgress } from '../../ui/SearchCircularProgress';
 import { SearchBox } from '../../ui/SearchBox';
 import { EmptySearch } from '../../ui/EmptySearch';
 import { tabHref } from '../shell/navSections';
-import { getJobRank } from '../../domain/sorting';
 import { getMissingFields } from '../../domain/employees';
-import { normalizeArabic, getThreeName, formatMobileNumber } from '../../core/arabic';
+import { normalizeArabic, formatMobileNumber } from '../../core/arabic';
 import { locationNames, unitNames } from '../../domain/org';
+import { exportRows, resSorted } from '../home/namesDoc';
 
 // شاشة الاستعلام والإحصاءات. الحالة والمنطق كلها في StaffSystem؛ هذه الشاشة ترسم فقط
 // وتستلم ما تحتاجه عبر ctx صريح — اسمٌ يسقط من ctx يكشفه tsc برمز TS18004/TS2304.
@@ -425,53 +425,12 @@ export const DashboardScreen = ({ ctx }) => {
                         </div>
                     );
 
-                    const resSorted = [...res].sort((a, b) => {
-                        const ap = a.globalPriorityRank, bp = b.globalPriorityRank;
-                        if (ap != null && bp != null) {
-                            if (ap !== bp) return ap - bp;
-                            return (parseInt(String(a.jobNumber || '').replace(/\D/g, '')) || 999999) - (parseInt(String(b.jobNumber || '').replace(/\D/g, '')) || 999999);
-                        }
-                        if (ap != null) return -1;
-                        if (bp != null) return 1;
-                        return getJobRank(b.jobTitle) - getJobRank(a.jobTitle);
-                    });
+                    const sorted = resSorted(res);
 
                     const isEduSearch = !!unifiedFilters.education || !!unifiedFilters.graduationYear;
 
-                    const exportRows = resSorted.map((s,i) => ({
-                        type: 'data',
-                        'ت': i + 1,
-                        'الاسم الكامل': getThreeName(s.name),
-                        'الرقم الوظيفي': s.jobNumber || '',
-                        'العنوان الوظيفي': s.jobTitle || '',
-                        'القسم': s.department || '',
-                        'الشعبة': s.section || '',
-                        'الموقع': s.location || '',
-                        'الوحدة': s.unit || '',
-                        'طبيعة العمل': s.workType || '',
-                        'الوجبة': s.squad || '',
-                        'هاتف العمل': s.workPhone || '',
-                        'التولد': s.birthDate || '',
-                        'رقم العمل': s.workNumber || '',
-                        'تاريخ التعيين': s.hireDate || '',
-                        'التحصيل الدراسي': s.education || '',
-                        'سنة التخرج': s.graduationYear || '',
-                        'الاختصاص': s.specialization || '',
-                        'الجنس': s.gender || '',
-                        'التوطين': s.bank || '',
-                        'النقال': s.mobile || '',
-                        'الحالة': s.status || '',
-                        'أيام الإجازة': s.vacationDays || '',
-                        'قياس البدلة': s.uniformSize || '',
-                        'قياس حذاء السلامة': s.shoeSafetySize || '',
-                        'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
-                        'البريد الإلكتروني': s.email || '',
-                        'هاتف احد ذوي الموظف': s.relativePhone || '',
-                        'عنوان السكن': s.address || ''
-                    }));
-
                     const buildResultsDoc = () => ({
-                        rows: exportRows,
+                        rows: exportRows(sorted),
                         columns: isEduSearch
                             ? ['الرقم الوظيفي', 'العنوان الوظيفي', 'سنة التخرج', 'الاختصاص']
                             : ['الرقم الوظيفي', 'العنوان الوظيفي'],
@@ -515,7 +474,7 @@ export const DashboardScreen = ({ ctx }) => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {resSorted.map((s, i) => {
+                                        {sorted.map((s, i) => {
                                             const missingFields = getMissingFields(s);
                                             return (
                                             <tr key={s.id || i} className="hover:bg-[var(--surface-muted)]">

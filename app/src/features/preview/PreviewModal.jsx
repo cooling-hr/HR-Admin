@@ -20,7 +20,7 @@ export const PreviewModal = ({ ctx }) => {
                               view === 'maaShift' ? `ماء مناوبين - ${waterMonth}` :
                               view === 'evaluation' ? `جدول التقييم - ${evalMonth}` : 
                               view === 'units' && selectedUnit ? `منتسبو ${selectedUnit.name}` :
-                              view === 'dashboard' ? 'نتائج البحث والاستعلام' :
+                              view === 'dashboard' || view === 'home' ? 'نتائج البحث والاستعلام' :
                               'الملاك الكامل')}
                         </h2>
                         <p className="text-xs mt-1 text-[color:var(--ink-2)]">
@@ -34,7 +34,7 @@ export const PreviewModal = ({ ctx }) => {
 
                 <div className="preview-body">
                     {/* لوحة تخصيص الأعمدة التفاعلية */}
-                    {(view === 'dashboard') && (
+                    {(view === 'dashboard' || view === 'home') && (
                         <div className="no-print mb-6 p-4 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
                             <div className="flex justify-between items-center flex-wrap gap-2 mb-3">
                                 <h4 className="text-sm font-bold text-[color:var(--ink)] flex items-center gap-1.5">

@@ -8,7 +8,7 @@ import { fixedHolidayName } from '../../domain/holidays';
 // نافذة إدارة العطل الرسمية والأعياد. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const HolidaysModal = ({ ctx }) => {
-    const { pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate } = ctx;
+    const { upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate } = ctx;
     // اسم العطلة الثابتة لتاريخ الموقف إن كان في القائمة فعلاً (تاريخ بعد مدى withFixedHolidays ليس عطلة في الحسابات بعد)، Codex 2026-12-16
     const currentFixedName = officialHolidays.includes(dailyReportDate) ? fixedHolidayName(dailyReportDate) : '';
     return (
@@ -20,7 +20,7 @@ export const HolidaysModal = ({ ctx }) => {
                 {/* محتوى النافذة القابل للتمرير */}
                 <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-[var(--surface-muted)]">
 
-                    <HolidayAlerts ctx={{ pendingHijri, confirmHijriHolidayStart }} onlyHijri />
+                    <HolidayAlerts ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart }} />
 
                     {/* قسم 1: التحكم بتاريخ الموقف المحدد حالياً */}
                     <div className="bg-[var(--surface)] p-4 rounded-xl border border-[color:var(--border)] space-y-3">

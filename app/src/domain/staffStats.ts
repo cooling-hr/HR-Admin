@@ -157,3 +157,5 @@ export const describeFilters = (f: StatFilters, org: Org): string => [
 // «ال» وعلامة الجمع تُقصّ إن بقيت بعدها ثلاثة أحرف فأكثر، فتبقى «فني» كما هي. و«معاون» ليست جمعاً
 const cutAffixes = (word: string): string => word.replace(/^ال(?=.{3})/, '').replace(/(?<=.{3})(?<!معا)(ين|ون|ات)$/, '');
 export const titleStem = (value: string): string => cutAffixes(normalizeArabic(value));
+// الكلمة المكتوبة كما تُعرض على زر الفلتر: بهمزاتها
+export const titleWord = (value: string): string => cutAffixes(value.trim());
