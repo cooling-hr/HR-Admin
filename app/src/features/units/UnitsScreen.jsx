@@ -1318,6 +1318,11 @@ export const UnitsScreen = ({ ctx }) => {
                                                     🛒 مشمولو الإضافي: {unitStaff.filter(s => overtimeIds.includes(s.id)).length}
                                                 </div>
                                             )}
+                                            {nominateTab && unitStaff.filter(s => nominateBasket.includes(s.id)).length > 0 && (
+                                                <div className="mt-2 font-bold text-xs bg-[var(--danger-tint)] text-[color:var(--danger)] rounded px-2.5 py-1 inline-block">
+                                                    ⏳ مختارون لم يُحفظوا: {unitStaff.filter(s => nominateBasket.includes(s.id)).length}
+                                                </div>
+                                            )}
                                         </div>
                                         <div className="mt-4 text-sm font-bold text-[color:var(--action-ink)]">
                                             ← اضغط للعرض

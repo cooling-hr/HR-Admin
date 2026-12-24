@@ -1,7 +1,7 @@
 import React from 'react';
 import { MonthPicker } from '../../ui/MonthPicker';
 
-export const WATER_EXCLUSION_NOTE = 'يُستبعد من كان في دورة أو إيفاد في الشهر السابق مهما قصر، ومن بلغت أيام إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر.';
+export const WATER_EXCLUSION_NOTE = 'يُستبعد من كان في دورة أو إيفاد في الشهر السابق مهما قصر، ومن بلغت أيام إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر، ومن استُثني دائماً.';
 
 // منتقي شهر الماء، مشترك بين تبويبات الماء الثلاثة (الشهر واحد بينها).
 export const WaterMonthBar = ({ waterMonth, setWaterMonth, note }) => (

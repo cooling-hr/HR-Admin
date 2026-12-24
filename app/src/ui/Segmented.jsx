@@ -13,7 +13,7 @@ export const Segmented = ({ options, value, onChange, ariaLabel, stackBelow = 's
         ? (equal ? 'grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr' : 'grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-auto')
         : (equal ? 'grid-cols-1 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr' : 'grid-cols-1 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-auto');
     return (
-        <div className={`seg-track grid ${stackClass} gap-1 p-1 bg-slate-100 rounded-xl ${fill ? 'sm:w-full' : 'sm:w-fit'} sm:max-w-full`} aria-label={ariaLabel}>
+        <div className={`seg-track grid ${stackClass} gap-1 p-1 bg-slate-100 rounded-xl ${fill ? 'sm:w-full' : 'sm:w-fit'} sm:max-w-full`} role="group" aria-label={ariaLabel}>
             {options.map(opt => {
                 const on = value === opt.value;
                 return (

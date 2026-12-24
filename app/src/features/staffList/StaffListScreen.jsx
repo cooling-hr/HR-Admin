@@ -30,7 +30,6 @@ export const StaffListScreen = ({ ctx }) => {
                     icon={{ all: 'users', morning: 'users', shift: 'users', contract: 'users', evaluation: 'star', maa: 'droplet', maaMorning: 'droplet', maaShift: 'droplet', safety: 'shield-check' }[view]}
                     title={{ all: 'الملاك', morning: 'الملاك', shift: 'الملاك', contract: 'الملاك', evaluation: 'التقييم', maa: 'الماء', maaMorning: 'الماء', maaShift: 'الماء', safety: 'تجهيزات السلامة' }[view]}
                     description={
-                        (view === 'maa' && 'استبعاد من كان في دورة أو إيفاد الشهر السابق، ومن بلغت إجازته أو غيابه نصف أيام العمل الفعلية في الشهر فأكثر، ومن استُثني دائماً') ||
                         (view === 'evaluation' && 'حذف من لم يحضر في الشهر بسبب إجازة طويلة، وتأشير من له إجازة طويلة فيه') ||
                         (view === 'morning' && 'الاسم الثلاثي فقط') ||
                         (view === 'contract' && `عقود 315: ${stats.contract315} · عقود المحافظة: ${stats.contractGov}${stats.contractUnclassified ? ` · غير مصنّف: ${stats.contractUnclassified}` : ''}`) ||
@@ -197,7 +196,7 @@ export const StaffListScreen = ({ ctx }) => {
                             <thead className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
                                 <tr>
                                     <th className="px-4 py-3 text-right w-12 no-print">
-                                        <input type="checkbox" 
+                                        <input type="checkbox" aria-label="تحديد كل المعروضين"
                                             checked={current.length > 0 && current.every(s => selectedSafetyIds.includes(s.id))}
                                             onChange={(e) => {
                                                 if (e.target.checked) {
@@ -225,7 +224,7 @@ export const StaffListScreen = ({ ctx }) => {
                                     return (
                                         <tr key={s.id} className={`border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)] transition ${isRowSelected ? 'bg-[var(--action-tint)]' : ''}`}>
                                             <td className="px-4 py-3 no-print">
-                                                <input type="checkbox"
+                                                <input type="checkbox" aria-label={`تحديد ${s.name}`}
                                                     checked={isRowSelected}
                                                     onChange={(e) => {
                                                         if (e.target.checked) {

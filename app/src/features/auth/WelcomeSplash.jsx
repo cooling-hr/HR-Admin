@@ -34,8 +34,10 @@ export const WelcomeSplash = ({ ctx }) => {
                 {/* عنوان النظام */}
                 <div className="splash-in" style={{ '--i': 2 }}>
                     <div className="inline-block px-5 py-2.5 bg-white bg-opacity-10 backdrop-blur-lg rounded-xl mb-2 border border-white/10 shadow-lg">
-                        <h2 className="text-xl font-bold bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 bg-clip-text text-transparent">
-                            📊 نظام إدارة الملاك المتكامل
+                        <h2 className="text-xl font-bold flex items-center justify-center gap-2">
+                            {/* الأيقونة خارج النص المتدرّج: داخله تُرسم مربعاً أبيض */}
+                            <span aria-hidden="true">📊</span>
+                            <span className="bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 bg-clip-text text-transparent">نظام إدارة الملاك المتكامل</span>
                         </h2>
                     </div>
                     <div className="flex items-center justify-center gap-3 text-xs text-blue-300 mt-3 font-semibold">

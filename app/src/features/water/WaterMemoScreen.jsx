@@ -40,7 +40,7 @@ export const WaterMemoScreen = ({ ctx }) => {
                                             className={`w-16 border rounded px-1 py-0.5 text-center font-mono font-bold outline-none focus:border-[color:var(--action)] ${sum.isAuto ? 'border-emerald-300 bg-emerald-50' : 'border-[color:var(--border-strong)]'}`}
                                         />
                                         {!sum.isAuto && (
-                                            <Button variant="ghost" size="sm" onClick={() => resetWaterGroupDaysToAuto(g.key, waterMonth)} title="إعادة للحساب التلقائي" aria-label="إعادة للحساب التلقائي">↺</Button>
+                                            <Button variant="ghost" size="sm" onClick={() => resetWaterGroupDaysToAuto(g.key, waterMonth)} title="إعادة للحساب التلقائي" aria-label={`إعادة أيام الدوام للحساب التلقائي — ${g.label}`}>↺</Button>
                                         )}
                                     </div>
                                 </div>

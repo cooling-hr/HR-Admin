@@ -2,13 +2,16 @@ import React from 'react';
 import { SAFETY_BOOT_IMG, SAFETY_VEST_IMG } from '../../ui/Icon';
 import { PageHeader } from '../../ui/PageHeader';
 
+// قيمة من مسافات فقط ليست مقاساً، كما في التجميع أدناه
+const hasSize = (v) => { const t = v ? String(v).trim() : ''; return t !== '' && t !== '—'; };
+
 // إحصاء مقاسات البدلات والأحذية. roster كل المشمولين بالتجهيز بلا بحث ولا تصفية: تصفية متروكة
 // في «قائمة التجهيز» كانت ستنقص الأعداد بصمت.
 export const SafetySizesScreen = ({ ctx }) => {
     const { roster } = ctx;
     const total = roster.length;
-    const withUniform = roster.filter(s => s.uniformSize && s.uniformSize !== '—' && s.uniformSize !== '').length;
-    const withShoe = roster.filter(s => s.shoeSafetySize && s.shoeSafetySize !== '—' && s.shoeSafetySize !== '').length;
+    const withUniform = roster.filter(s => hasSize(s.uniformSize)).length;
+    const withShoe = roster.filter(s => hasSize(s.shoeSafetySize)).length;
 
     // حساب وتجميع مقاسات البدلات ديناميكياً
     const uniformCounts = {};
@@ -169,7 +172,7 @@ export const SafetySizesScreen = ({ ctx }) => {
                                                         {size}
                                                     </span>
                                                     <span className="text-xs text-[color:var(--ink-2)] font-bold">
-                                                        ({count} {count > 10 ? 'منتسبين' : 'منتسب'})
+                                                        ({count} {count >= 3 && count <= 10 ? 'منتسبين' : 'منتسب'})
                                                     </span>
                                                 </div>
                                                 <span className="text-xs font-black text-[color:var(--ink)]">{pct}%</span>
@@ -216,7 +219,7 @@ export const SafetySizesScreen = ({ ctx }) => {
                                                         {size}
                                                     </span>
                                                     <span className="text-xs text-[color:var(--ink-2)] font-bold">
-                                                        ({count} {count > 10 ? 'منتسبين' : 'منتسب'})
+                                                        ({count} {count >= 3 && count <= 10 ? 'منتسبين' : 'منتسب'})
                                                     </span>
                                                 </div>
                                                 <span className="text-xs font-black text-[color:var(--ink)]">{pct}%</span>

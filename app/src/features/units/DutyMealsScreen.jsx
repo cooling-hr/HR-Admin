@@ -191,7 +191,7 @@ export const DutyMealsScreen = ({ ctx }) => {
                                                 <div key={squad} className="grid grid-cols-[2.5rem_1fr_1fr] gap-2 items-center">
                                                     <span className="text-center font-black text-slate-700 bg-slate-100 rounded-lg py-1.5 text-sm">{squad}</span>
                                                     {['main', 'alt'].map(field => (
-                                                        <select key={field} value={pick[field] || ''} disabled={members.length === 0}
+                                                        <select key={field} aria-label={`${field === 'main' ? 'المخول' : 'البديل'} — ${dutyMealSiteLabel(org, unit)}، الوجبة ${squad}`} value={pick[field] || ''} disabled={members.length === 0}
                                                             onChange={e => setPick(unit, squad, field, e.target.value)}
                                                             className="w-full min-w-0 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white disabled:opacity-50">
                                                             <option value="">{members.length === 0 ? 'لا مناوبين' : field === 'main' ? '— المخول —' : '— البديل —'}</option>

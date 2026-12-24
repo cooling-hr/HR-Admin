@@ -649,7 +649,7 @@ export const DashboardScreen = ({ ctx }) => {
                                 })}
                             </div>
                             <div className="text-[10px] text-gray-400 font-bold mt-4 text-center">
-                                * يمثل التوزيع النسبي لكادر الشعبة الكلي عبر المواقع الأربعة.
+                                * يمثل التوزيع النسبي لكادر {org.terms.the} الكلي عبر المواقع.
                             </div>
                         </div>
                     );
