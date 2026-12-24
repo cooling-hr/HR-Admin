@@ -196,10 +196,11 @@ const BUILD_LABEL = (() => {
                 const el = mainContentRef.current;
                 if (!el) return;
                 if (isFirstViewRenderRef.current) { isFirstViewRenderRef.current = false; return; }
-                // نافذة مفتوحة داخل الحاوية لحظة التبديل: تُترك بلا حركة بدل حبسها في سياق تكديس.
-                // هذه الحالة الوحيدة القابلة للحدوث فعلاً — بقية النوافذ تُفتح بنقرة المستخدم،
-                // ولا نقرة ممكنة خلال 220ms التي تلي نقرته على التبويب.
-                if (el.querySelector('.fixed.inset-0')) return;
+                el.classList.remove('tab-enter');
+                // عنصر مثبّت على الشاشة داخل الحاوية لحظة التبديل (نافذة، أو شريط حفظ الترشيح): تُترك بلا
+                // حركة، لأن transform يحبس النافذة في سياق تكديس وينقل الشريط إلى أسفل الصفحة ثم يقفز.
+                // بقية النوافذ تُفتح بنقرة المستخدم، ولا نقرة ممكنة خلال 220ms التي تلي نقرته على التبويب.
+                if (el.querySelector('.fixed')) return;
 
                 // داخل القسم يدخل المحتوى من جهة التبويب الجديد، وفيما عداه من أسفل
                 const from = findTab(prevNavTabRef.current), to = findTab(navTab);
@@ -207,7 +208,6 @@ const BUILD_LABEL = (() => {
                 el.style.setProperty('--enter-x', sideways ? (to.index > from.index ? '-12px' : '12px') : '0px');
                 el.style.setProperty('--enter-y', sideways ? '0px' : '8px');
 
-                el.classList.remove('tab-enter');
                 void el.offsetWidth; // قراءة إجبارية تُنهي الحركة السابقة، وبدونها لا تُعاد
                 el.classList.add('tab-enter');
 
@@ -922,6 +922,8 @@ const BUILD_LABEL = (() => {
                 const t = setTimeout(() => setHomeWave(false), 1600);
                 return () => clearTimeout(t);
             }, [showWelcome]);
+            // من فتح قسماً قبل انتهاء الموجة لا تُعاد عليه عند رجوعه، بل ينبض صندوق قسمه
+            React.useEffect(() => { if (navTab !== 'home') setHomeWave(false); }, [navTab]);
             // شاشة الترحيب تبقى 380ms بعد الدخول لتنسحب بنعومة
             const [splashGone, setSplashGone] = useState(false);
             React.useLayoutEffect(() => {
