@@ -556,6 +556,8 @@ const BUILD_LABEL = (() => {
             const [periodView, setPeriodView] = useState('summary');
             const [timeFormKind, setTimeFormKind] = useState('staff');
             const [showSquadSchedule, setShowSquadSchedule] = useState(false);
+            // شهر جدول توزيع الوجبات: خاص بنافذته، فلا يتبع فترة تبويب ضبط الوقت
+            const [squadMonth, setSquadMonth] = useState(() => localDateStr().slice(0, 7));
             // ترشيح المناوبين: سلة المعرّفات ونافذة الترشيح/تعديل الدورة (null أو {mode:'new'|'edit', start, until})
             const [nominateBasket, setNominateBasket] = useState([]);
             const [nominateModal, setNominateModal] = useState(null);
@@ -965,7 +967,7 @@ const BUILD_LABEL = (() => {
                 return { triple, morning: doubleByDay[cycleDay][0], evening: doubleByDay[cycleDay][1] };
             };
 
-            // ورقة تعريفية بأفراد كل وجبة — من هم بالاسم، اليوم، لا مرتبطة بفترة معينة. الوجبة A في
+            // ورقة تعريفية بأفراد كل وجبة، كما هي في أول يوم من شهر الجدول. الوجبة A في
             // نهر بن عمر (ثلاثية) مجموعة أشخاص مختلفة تماماً عن الوجبة A في بقية الوحدات (ثنائية)،
             // فتُحسَب المجموعتان منفصلتين رغم تطابق حرف الوجبة.
             // المناوبة الثنائية تجمع أكثر من وحدة تنظيمية (باب الزبير، المركز الثقافي، المكينة)،
@@ -974,11 +976,12 @@ const BUILD_LABEL = (() => {
             const squadRosters = useMemo(() => {
                 const mk = () => ({ A: [], B: [], C: [], D: [] });
                 const triple = mk(), doubleFlat = mk();
+                const monthStart = squadMonth + '-01';
                 staff.forEach(raw => {
-                    // الحالة بتاريخ بداية الفترة (نوع الدوام والوجبة ونوع المناوبة)
-                    const s = employeeOn(raw, periodStartDate);
+                    // نوع الدوام والوجبة ونوع المناوبة بتاريخ أول الشهر المختار
+                    const s = employeeOn(raw, monthStart);
                     if (s.workType !== 'مناوب' || statusOn(raw, todayStr) !== 'نشط') return;
-                    const bucket = isThreeShiftOn(raw, periodStartDate) ? triple : doubleFlat;
+                    const bucket = isThreeShiftOn(raw, monthStart) ? triple : doubleFlat;
                     if (bucket[s.squad]) bucket[s.squad].push({ id: s.id, name: s.name, unit: String(s.unit || '').trim() || 'غير محدد' });
                 });
                 Object.values(triple).forEach(arr => arr.sort((a, b) => a.name.localeCompare(b.name, 'ar')));
@@ -996,7 +999,7 @@ const BUILD_LABEL = (() => {
                     double[q] = orderedUnits.map(u => ({ unit: u, employees: byUnit[u] }));
                 });
                 return { triple, double };
-            }, [staff, periodStartDate, todayStr]);
+            }, [staff, squadMonth, todayStr]);
 
 
 
@@ -5847,7 +5850,7 @@ return (
             {nominateModal && <NominateShiftModal ctx={{ nominateModal, setNominateModal, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, staff: staffToday, nominationCycles, nominateEmployees, editNominationCycle, org }} />}
             {shiftEndOpen && <ShiftEndModal ctx={{ staff: staffToday, todayStr, setCurrentShiftEnd, setShiftEndOpen }} />}
 
-            {showSquadSchedule && <SquadScheduleModal ctx={{ org, BOC_LOGO_DATA_URI, getSquadsOnDuty, periodEndDate, periodReportData, periodStartDate, setShowSquadSchedule, squadRosters }} />}
+            {showSquadSchedule && <SquadScheduleModal ctx={{ org, BOC_LOGO_DATA_URI, getSquadsOnDuty, setShowSquadSchedule, setSquadMonth, squadMonth, squadRosters }} />}
 
             {showEditModal && editingEmployee && <EditEmployeeModal ctx={{ org, canEdit, cancelEdit, capturePhoto, editingEmployee, editWork, editWorkFrom, setEditWorkFrom, updateEditWork, saveEmployeeEdit, showCamera, staff, startCamera, stopCamera, updateEditField, videoRef }} />}
                     

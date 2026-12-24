@@ -947,16 +947,6 @@ export const UnitsScreen = ({ ctx }) => {
                                 <div className="no-print">
                                     <Segmented ariaLabel="طريقة العرض" value={periodView} options={[{ value: 'summary', icon: '📊', label: 'إجمالي' }, { value: 'timeForm', icon: '📋', label: 'استمارة ضبط الوقت' }]} onChange={v => v === 'summary' ? setPeriodView('summary') : showTimeForm()} />
                                 </div>
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => setShowSquadSchedule(true)}
-                                    disabled={periodReportData.datesList.length === 0}
-                                    className="no-print"
-                                    title="جدول الوجبات المستلمة لكل يوم في الفترة وفق دورة المناوبة، بغض النظر عن الإجازات"
-                                >
-                                    🔄 توزيع الوجبات
-                                </Button>
                                 <span className="bg-indigo-100 text-indigo-800 font-extrabold px-3 py-1 rounded-full text-xs">
                                     {periodReportData.employees.length} منتسب
                                 </span>
@@ -1165,6 +1155,8 @@ export const UnitsScreen = ({ ctx }) => {
                         ) : (
                             <Button variant="primary" size="sm" onClick={() => setNominateModal({ mode: 'period' })}>🎯 بدء ترشيح جديد</Button>
                         )}
+                        <Button variant="secondary" size="sm" onClick={() => setShowSquadSchedule(true)}
+                            title="الوجبات المستلمة لكل يوم من الشهر وفق دورة المناوبة، وكشف بأسماء أفراد كل وجبة">🔄 جدول توزيع الوجبات</Button>
                     </div>
                     {nominationCycles.map(c => (
                         <div key={c.start + '|' + c.until} className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs font-black text-amber-900 flex flex-wrap items-center justify-between gap-2">

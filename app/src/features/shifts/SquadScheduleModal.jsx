@@ -1,23 +1,31 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
-import { getArabicDayName } from '../../core/dates';
+import { MonthPicker } from '../../ui/MonthPicker';
+import { daysInMonth, getArabicDayName } from '../../core/dates';
 
-// جدول الوجبات. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
+// جدول الوجبات لشهر يُختار من رأس النافذة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const SquadScheduleModal = ({ ctx }) => {
-    const { BOC_LOGO_DATA_URI, org, getSquadsOnDuty, periodEndDate, periodReportData, periodStartDate, setShowSquadSchedule, squadRosters } = ctx;
+    const { BOC_LOGO_DATA_URI, org, getSquadsOnDuty, setShowSquadSchedule, setSquadMonth, squadMonth, squadRosters } = ctx;
+    const dates = Array.from({ length: daysInMonth(squadMonth) }, (_, i) => `${squadMonth}-${String(i + 1).padStart(2, '0')}`);
     return (
         <div className="preview-overlay">
             <div className="preview-container" style={{maxWidth: '850px', width: '100%'}}>
-                <div className="preview-header no-print">
+                {/* الإخفاء على غلاف: قاعدة الطباعة لـpreview-header تفرض display:block فتغلب no-print عليه نفسه */}
+                <div className="no-print">
+                <div className="preview-header">
                     <div>
                         <h2 className="text-base md:text-lg font-black">🔄 توزيع وجبات المناوبين</h2>
-                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">وفق دورة الوجبات المعتمدة — لا يتضمن الإجازات أو التبديلات الفردية</p>
+                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">وفق دورة الوجبات المعتمدة — لا يتضمن الإجازات أو التبديلات الفردية. وأسماء الأفراد كما هي في أول يوم من الشهر.</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold">📅 الشهر:</span>
+                        <MonthPicker value={squadMonth} onChange={setSquadMonth} ariaLabel="شهر جدول توزيع الوجبات"
+                            className="bg-[var(--surface)] text-[color:var(--ink)] border border-[color:var(--border-strong)] rounded-lg px-3 py-1.5 text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--action)]" />
                         <Button variant="primary" onClick={() => window.print()}>🖨️ طباعة</Button>
                         <Button variant="ghost" onClick={() => setShowSquadSchedule(false)}>✕ إغلاق</Button>
                     </div>
+                </div>
                 </div>
 
                 <div className="preview-body paper-sheet p-8 bg-white text-black font-sans" style={{maxHeight: '75vh', overflowY: 'auto'}} dir="rtl">
@@ -35,7 +43,7 @@ export const SquadScheduleModal = ({ ctx }) => {
                     <div className="text-center mt-4 mb-1">
                         <span className="font-black text-base underline">م/جدول توزيع وجبات المناوبين</span>
                     </div>
-                    <p className="text-center font-bold text-sm mb-3">للفترة من {periodStartDate} إلى {periodEndDate}</p>
+                    <p className="text-center font-bold text-sm mb-3">للفترة من {dates[0]} إلى {dates[dates.length - 1]}</p>
 
                     <table className="w-full border-collapse border border-black text-[11px] text-center">
                         <thead>
@@ -52,7 +60,7 @@ export const SquadScheduleModal = ({ ctx }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {periodReportData.datesList.map(d => {
+                            {dates.map(d => {
                                 const s = getSquadsOnDuty(d);
                                 return (
                                     <tr key={d} data-squad-date={d}>
