@@ -20,7 +20,7 @@ export const BulkBar = ({ ctx }) => {
         const last = ids[ids.length - 1];
         setTimeout(() => {
             const box = document.getElementById('dailyRow-' + last)?.querySelector('.dy-ck') || document.querySelector('.dy-row .dy-ck');
-            box?.focus({ preventScroll: true });
+            box?.focus();
         });
     };
     const apply = (status, byKeyboard) => setManyDailyStatus(ids, dateStr, status, (done) => {
