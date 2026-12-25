@@ -50,7 +50,7 @@ export const PreviewModal = ({ ctx }) => {
                         </p>
                     )}
                     <Button variant="ghost" size="md" className={names ? 'nm-close' : ''} onClick={close}>
-                        ✕ إغلاق
+                        <span><span aria-hidden="true">✕</span> إغلاق</span>
                     </Button>
                 </div>
 
@@ -61,8 +61,8 @@ export const PreviewModal = ({ ctx }) => {
                             <div className="nm-wh">
                                 <h3><span aria-hidden="true">⚙️</span> أعمدة الجدول والتصدير</h3>
                                 <p>اضغط أي خانة في الجدول لتعديلها قبل الطباعة أو التصدير، ولا يتغير شيء في السجلات.</p>
-                                <button type="button" onClick={() => pickNameColumns(ALL_CUSTOM_COLUMNS)}>✓ تحديد الكل</button>
-                                <button type="button" onClick={() => pickNameColumns([])}>✕ إلغاء الكل</button>
+                                <button type="button" onClick={() => pickNameColumns(ALL_CUSTOM_COLUMNS)}><span aria-hidden="true">✓</span> تحديد الكل</button>
+                                <button type="button" onClick={() => pickNameColumns([])}><span aria-hidden="true">✕</span> إلغاء الكل</button>
                             </div>
                             <div className="nm-ch">
                                 {ALL_CUSTOM_COLUMNS.map((col) => (
@@ -149,7 +149,7 @@ export const PreviewModal = ({ ctx }) => {
                                                             <span className="font-bold text-gray-700">{value}</span>
                                                         ) : (
                                                             // الملاحظات: الحقل يتسع لنصه (العرض الافتراضي ~20 حرفاً كان يقصّ «إجازة ذوي الاحتياجات الخاصة»)
-                                                            <input type="text" value={value || ''}
+                                                            <input type="text" value={value || ''} aria-label={key}
                                                                 size={key === 'الملاحظات' ? Math.max(20, String(value || '').length + 2) : undefined}
                                                                 onChange={(e) => updateCell(idx, key, e.target.value)}
                                                                 className="editable-cell" />
@@ -199,9 +199,9 @@ export const PreviewModal = ({ ctx }) => {
 
                 <div className="preview-footer">
                     {names ? (
-                        <div className="nm-edits">
+                        <div className="nm-edits" tabIndex={-1}>
                             <span aria-live="polite">{edited > 0 && <><b>عُدّل {editedWord(edited)}</b> في هذه الورقة وحدها</>}</span>
-                            {edited > 0 && <button type="button" onClick={cancelNameEdits}>إلغاء التعديل</button>}
+                            {edited > 0 && <button type="button" onClick={(e) => { e.currentTarget.parentElement.focus(); cancelNameEdits(); }}>إلغاء التعديل</button>}
                         </div>
                     ) : (
                         <Button variant="secondary" onClick={close}>

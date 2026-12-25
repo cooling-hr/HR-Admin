@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arch, Ring } from './Ring';
-import { CompleteCard, PARTS, SplitCard } from './OrgTree';
+import { CompleteCard, PARTS, SplitCard, doneText, lackText } from './OrgTree';
 import { zoomKey } from './useHomeStats';
 import { useFitBars } from './useFitBars';
 import { ANY_MISSING, completeness, describeFilters, fixedValues, hasFilters, peopleWord, percent, percentExact, wordFor, NO_UNIT, UNSET } from '../../domain/staffStats';
@@ -18,7 +18,6 @@ const FACETS = {
     edu: ['🎓', 'التحصيل'], gender: ['👫', 'الجنس'], service: ['📅', 'سنوات الخدمة'], missing: ['🧾', 'المعلومة الناقصة']
 };
 const colorOf = (dim, value) => PARTS[dim].find(x => x[0] === value)?.[1] || 'var(--c-unset)';
-const lackOf = (n) => (n === 0 ? 'لا نواقص' : n === 1 ? 'سجل ناقص واحد' : n === 2 ? 'سجلان ناقصان' : <><b>{n}</b> {n < 11 ? 'سجلات ناقصة' : 'سجلاً ناقصاً'}</>);
 
 // الصفوف: القيم الثابتة كلها وإن صفرت، وغيرها الموجود فقط
 const rowsOf = (stats, org, facet, list) => {
@@ -124,7 +123,7 @@ const Table = ({ ctx }) => {
             {missing && (
                 <div className="hm-zs">
                     <Arch percent={percentAll} />
-                    <small>{list.length - lacking.length} سجلاً مكتملاً</small>
+                    <small>{doneText(list.length - lacking.length)}</small>
                 </div>
             )}
             <div ref={wrapRef} className="hm-zw">
@@ -315,7 +314,7 @@ export const ZoomPanel = ({ ctx }) => {
 
     const share = () => {
         const n = list.length;
-        if (dim === 'missing') return <>{lackOf(completeness(list).missing)} من {n}</>;
+        if (dim === 'missing' && n) return <>{lackText(completeness(list).missing)} من {n}</>;
         if ((dim && at.length) || (!at.length && !on)) return <><b>{n}</b> {peopleWord(n)}</>;
         const base = at.slice(0, -1);
         const whole = !at.length || (!base.length && !on);

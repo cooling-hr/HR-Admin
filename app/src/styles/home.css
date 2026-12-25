@@ -179,10 +179,12 @@
 
   /* الساكنة: البطاقات عمودية بدوائر تكبر مع ارتفاع الشاشة */
   .hm:not(.hm-flt) { --cr: clamp(76px, calc((100dvh - 430px) * .72), 178px); }
-  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; --rg: var(--cr); padding: 13px 14px 14px; row-gap: 11px; }
-  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-ut { font-size: 16px; max-width: 100%; }
+  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; container-type: inline-size; padding: 13px 14px 14px; row-gap: 11px; }
+  /* والدائرة ورقمها لا يتجاوزان عرض بطاقتهما: سبع وحدات أو شاشة عالية ضيقة */
+  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc .hm-rw { --rg: min(var(--cr), 100cqw); }
+  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-ut { font-size: clamp(12.5px, 10.6cqw, 16px); padding-inline: 0; max-width: 100%; }
   .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc :is(.hm-tr, .hm-sl, .hm-fa) { stroke-width: 4.9; }
-  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc .hm-rw b { font-size: calc(var(--cr) * .31); }
+  .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-uc .hm-rw b { font-size: calc(var(--rg) * .31); }
   .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-ul { width: 100%; max-width: 158px; font-size: 14.5px; }
   .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-ul > span { line-height: 1.7; }
   .hm:not(.hm-flt) .hm-br:not(.hm-list) .hm-ul b { font-size: 16px; }
@@ -564,7 +566,7 @@
 }
 
 @media screen and (max-width: 360px) {
-  .hm-zp .hm-sx:not(.hm-gx) .hm-rw { display: none; }
+  .hm-zp .hm-sx:not(.hm-gx, :first-child:nth-last-child(2)) .hm-rw { display: none; }
   .hm-zh h1 { font-size: 17.5px; }
   .hm .hm-zh .hm-btn { padding-inline: 9px; }
   .hm .hm-za { width: 38px; }

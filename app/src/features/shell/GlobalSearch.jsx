@@ -282,7 +282,7 @@ export const GlobalSearch = ({ ctx }) => {
                 )}
             </div>
             <ArabicGuessHint guess={guess} onApply={apply} />
-            <span className="sr-only" role="status">{!listOpen ? '' : items.length === 0 ? 'لا منتسب ولا وظيفة بهذا النص' : `${found} نتيجة، المختارة: ${items[chosen].name}${items[chosen].share ? `، ${items[chosen].share}` : ''}`}</span>
+            <span className="sr-only" role="status">{!listOpen ? '' : items.length === 0 ? 'لا منتسب ولا وظيفة بهذا النص' : `${found ? `${found} نتيجة، ` : ''}المختارة: ${items[chosen].name}${items[chosen].share ? `، ${items[chosen].share}` : ''}`}</span>
             {listOpen && (
                 <div style={listPlace || undefined} className="absolute top-full mt-1 z-50 max-h-[min(430px,62vh)] overflow-y-auto rounded-xl shadow-xl bg-[var(--surface)] border border-[color:var(--border-strong)] text-right">
                     {items.length === 0 ? (

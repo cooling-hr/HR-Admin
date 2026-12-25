@@ -11,8 +11,15 @@ export const PARTS = {
 };
 
 const unitsWord = (n) => (n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : n < 11 ? `${n} وحدات` : `${n} وحدة`);
-const lackText = (n) => (n === 0 ? 'لا نواقص' : n === 1 ? 'سجل ناقص واحد' : n === 2 ? 'سجلان ناقصان'
-    : <><b>{n}</b> {n < 11 ? 'سجلات ناقصة' : 'سجلاً ناقصاً'}</>);
+// عدد السجلات بمعدودها: لا شيء، وواحد، واثنان، ثم 3–10، و11–99، وما بعد المئة
+const LACK = ['لا نواقص', 'سجل ناقص واحد', 'سجلان ناقصان', 'سجلات ناقصة', 'سجلاً ناقصاً', 'سجل ناقص'];
+const DONE = ['لا سجل مكتمل', 'سجل مكتمل واحد', 'سجلان مكتملان', 'سجلات مكتملة', 'سجلاً مكتملاً', 'سجل مكتمل'];
+const recordsText = (n, words) => {
+    const r = n % 100;
+    return n < 3 ? words[n] : <><b>{n}</b> {words[r >= 3 && r <= 10 ? 3 : r >= 11 ? 4 : 5]}</>;
+};
+export const lackText = (n) => recordsText(n, LACK);
+export const doneText = (n) => recordsText(n, DONE);
 
 const useWide = () => {
     const query = '(min-width: 1181px)';
@@ -59,7 +66,7 @@ export const CompleteCard = ({ list, at = [], openZoom }) => {
         <section className={list.length ? 'hm-sx hm-gx' : 'hm-sx hm-gx hm-z'}>
             <h2><button type="button" className="hm-ob" {...open(openZoom, { at, dim: 'missing' })}>اكتمال البيانات</button></h2>
             <Arch percent={list.length ? full.percent : null} />
-            <p className={full.missing ? 'hm-hot' : undefined}>{lackText(full.missing)}</p>
+            <p className={full.missing ? 'hm-hot' : undefined}>{list.length > 0 && lackText(full.missing)}</p>
         </section>
     );
 };

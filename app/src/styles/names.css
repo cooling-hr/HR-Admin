@@ -83,7 +83,7 @@
   .nm-win .nm-table :is(th, td) { height: 42px; }
   .nm-win .nm-table :is(th, td):first-child { width: 32px; min-width: 32px; }
   .nm-win .nm-table :is(th, td):nth-child(2) { inset-inline-start: 32px; }
-  .nm-win .nm-table .nm-file { position: static; }
+  .nm-win .nm-table .nm-file { inset-inline-end: auto; }
   .nm-win .preview-signatures-row, .nm-win .preview-page-footer { padding-inline: 16px; }
   .nm-win .preview-footer { padding: 8px 12px; justify-content: stretch; }
   .nm-edits { flex: 1 1 100%; }
