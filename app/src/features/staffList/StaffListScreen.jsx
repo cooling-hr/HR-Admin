@@ -1,33 +1,24 @@
 import React from 'react';
-import { getThreeName, matchesStaffSearch } from '../../core/arabic';
+import { getThreeName } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import { getMissingFields } from '../../domain/employees';
 import { STATUS_BUTTON_GROUPS, STATUS_BUTTON_VALUES, statusButtonLabelWithIcon, statusButtonLabel, statusStyle, getActivePeriod, periodsOf } from '../../domain/periods';
-import { getSafetyStatus } from '../../domain/safety';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { Button } from '../../ui/Button';
 import { EmptySearch } from '../../ui/EmptySearch';
-import { tabHref } from '../shell/navSections';
 import { PageHeader } from '../../ui/PageHeader';
 import { StickyBar } from '../../ui/StickyBar';
 import { FreezePane } from '../../ui/FreezePane';
 import { HEAD_CELL } from '../../ui/toolbarStyles';
 import { StaffToolbar } from './StaffToolbar';
-import { WaterRowAdjust } from './WaterAdjustPanel';
-import { WATER_EXCLUSION_NOTE, waterAdjustOf } from '../../domain/water';
 
-// الجدول المشترك لتبويبات الملاك (الكل، الصباحي، المناوبين، العقود، التقييم، الماء، السلامة):
+// الجدول المشترك لتبويبات الملاك (الكل، الصباحي، المناوبين، العقود، التقييم):
 // جدول واحد تتبدّل أعمدته وفلاتره بشرط view. الحالة والمنطق في StaffSystem؛ هذا المكوّن
 // يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 export const StaffListScreen = ({ ctx }) => {
-    const { staffFilter, setStaffFilter, openNewEmployee, applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds } = ctx;
+    const { staffFilter, setStaffFilter, openNewEmployee, authorizeEmployeeDelete, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setShowPrintForm, setStaff, setEvalMonth, evalMonth, evaluationInfo, staff, staffRaw, stats, updateTombstones, view, search, setSearch } = ctx;
     const emptySearch = !!search && current.length === 0;
-    const screenName = view.startsWith('maa') ? 'قائمة الماء'
-        : ({ evaluation: 'التقييم', safety: 'تجهيزات السلامة', morning: 'الملاك الصباحي', shift: 'المناوبين', contract: 'العقود' }[view] || 'الملاك');
-    // من يطابق البحث لكنه مستبعَد من ماء الشهر: يُذكر وسببه، فلا يظنه المستخدم مفقوداً
-    const excludedMatches = emptySearch && view.startsWith('maa')
-        ? staffWater.filter(s => excludedWaterIds.has(s.id) && matchesStaffSearch(s, search))
-        : [];
+    const screenName = { evaluation: 'التقييم', morning: 'الملاك الصباحي', shift: 'المناوبين', contract: 'العقود' }[view] || 'الملاك';
     return (
         <div className="space-y-4">
             {/* البحث في الشريط العلوي (TopBar + features/shell/GlobalSearch)، لا هنا: يبقى ظاهراً مع التمرير كبحث الوحدات. */}
@@ -37,12 +28,11 @@ export const StaffListScreen = ({ ctx }) => {
                 <div className="px-4 pt-3">
                 <PageHeader
                     compact
-                    accent={{ evaluation: 'amber', maa: 'sky', maaMorning: 'sky', maaShift: 'sky', safety: 'orange' }[view] || 'blue'}
-                    icon={{ all: 'users', morning: 'users', shift: 'users', contract: 'users', evaluation: 'star', maa: 'droplet', maaMorning: 'droplet', maaShift: 'droplet', safety: 'shield-check' }[view]}
-                    title={{ all: 'الملاك', morning: 'الملاك', shift: 'الملاك', contract: 'الملاك', evaluation: 'التقييم', maa: 'الماء', maaMorning: 'الماء', maaShift: 'الماء', safety: 'تجهيزات السلامة' }[view]}
+                    accent={view === 'evaluation' ? 'amber' : 'blue'}
+                    icon={view === 'evaluation' ? 'star' : 'users'}
+                    title={view === 'evaluation' ? 'التقييم' : 'الملاك'}
                     description={
                         (view === 'evaluation' && 'يُحذف من غطّت إجازته الطويلة كل أيام الدوام في الشهر، ومن حضر ولو يوماً يظهر واسمه مؤشَّر.') ||
-                        (view.startsWith('maa') && WATER_EXCLUSION_NOTE) ||
                         (view === 'morning' && 'الاسم الثلاثي فقط') ||
                         (view === 'contract' && `عقود 315: ${stats.contract315} · عقود المحافظة: ${stats.contractGov}${stats.contractUnclassified ? ` · غير مصنّف: ${stats.contractUnclassified}` : ''}`) ||
                         (view === 'shift' && 'مرتب حسب الوحدات') ||
@@ -52,104 +42,13 @@ export const StaffListScreen = ({ ctx }) => {
                 </div>
 
                 <StickyBar>
-                    <StaffToolbar ctx={{ staffFilter, setStaffFilter, openNewEmployee, stats, view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth, waterMonth, setWaterMonth, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, bulkSafetyDate, setBulkSafetyDate, canEdit, selectedSafetyIds, setSelectedSafetyIds, safetyUndo, setSafetyUndo, undoSafetyDate }} />
+                    <StaffToolbar ctx={{ staffFilter, setStaffFilter, openNewEmployee, stats, view, current, setShowPrintForm, exportStandardExcel, openStaffPreview, downloadStaffExcel, evalMonth, setEvalMonth }} />
                 </StickyBar>
 
-                {/* لكل جدول key: FreezePane يقيس الجدول الذي وجده عند التركيب، والشاشة لا تُعاد مع تبديل التبويب */}
                 {emptySearch ? (
-                    <EmptySearch query={search} screen={screenName} onClear={() => setSearch('')}>
-                        {excludedMatches.length > 0 && (
-                            <div className="text-xs font-bold text-[color:var(--ink-2)] space-y-1">
-                                {excludedMatches.map(s => {
-                                    const adj = waterAdjustOf(s, waterMonth);
-                                    return (
-                                        <p key={s.id}>
-                                            <span className="text-[color:var(--ink)]">{getThreeName(s.name)}</span> مستبعَد من ماء هذا الشهر ({adj && adj.action === 'exclude' ? `يدوي: ${adj.reason}` : `تلقائي: ${autoWaterExclusionReason(s, waterMonth) || '—'}`})
-                                        </p>
-                                    );
-                                })}
-                                <a href={tabHref('water-excluded')} className="underline font-black text-[color:var(--action-ink)]">افتح «المستبعَدون»</a>
-                            </div>
-                        )}
-                    </EmptySearch>
+                    <EmptySearch query={search} screen={screenName} onClear={() => setSearch('')} />
                 ) : (
-                <FreezePane key={view === 'safety' ? 'safety' : 'list'} label={view === 'safety' ? 'جدول تجهيزات السلامة' : 'جدول المنتسبين'}>
-                    {view === 'safety' ? (
-                        // جدول خاص لتجهيزات السلامة - 8 أعمدة مطور بالكامل للـ V5 - 8 أعمدة مطور بالكامل للـ V5
-                        <table className="w-full">
-                            <thead data-freeze-head="" className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
-                                <tr>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right w-12 no-print`}>
-                                        <input type="checkbox" aria-label="تحديد كل المعروضين"
-                                            checked={current.length > 0 && current.every(s => selectedSafetyIds.includes(s.id))}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setSelectedSafetyIds(current.map(s => s.id));
-                                                } else {
-                                                    setSelectedSafetyIds([]);
-                                                }
-                                            }}
-                                            className="accent-brand-600 w-4 h-4 cursor-pointer" />
-                                    </th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>ت</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الرقم الوظيفي</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الأسم الثلاثي</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>العنوان الوظيفي</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>قياس البدله</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>قياس حذاء السلامة</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>تاريخ آخر تجهيز</th>
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>حالة التجديد والفعالية</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {current.map((s, i) => {
-                                    const safetyStatus = getSafetyStatus(s.lastSafetyDelivery);
-                                    const isRowSelected = selectedSafetyIds.includes(s.id);
-                                    return (
-                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className={`border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)] transition ${isRowSelected ? 'bg-[var(--action-tint)]' : ''}`}>
-                                            <td className="px-4 py-3 no-print">
-                                                <input type="checkbox" aria-label={`تحديد ${s.name}`}
-                                                    checked={isRowSelected}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            setSelectedSafetyIds([...selectedSafetyIds, s.id]);
-                                                        } else {
-                                                            setSelectedSafetyIds(selectedSafetyIds.filter(id => id !== s.id));
-                                                        }
-                                                    }}
-                                                    className="accent-brand-600 w-4 h-4 cursor-pointer" />
-                                            </td>
-                                            <td className="px-4 py-3">{i + 1}</td>
-                                            <td className="px-4 py-3 font-mono text-[color:var(--ink)] font-semibold">{s.jobNumber}</td>
-                                            <td className="px-4 py-3">
-                                                <span className="font-bold text-[color:var(--ink)]">{getThreeName(s.name)}</span>
-                                            </td>
-                                            <td className="px-4 py-3 text-[color:var(--ink-2)]">{s.jobTitle}</td>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-bold">
-                                                    {s.uniformSize || '—'}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-bold">
-                                                    {s.shoeSafetySize || '—'}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 font-semibold text-[color:var(--ink-2)]">
-                                                {s.lastSafetyDelivery || '—'}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className={`px-2.5 py-1 border rounded-lg text-xs font-black shadow-sm ${safetyStatus.color}`}>
-                                                    {safetyStatus.label}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    ) : (
-                        // الجدول العام لبقية التبويبات
+                <FreezePane label="جدول المنتسبين">
                     <table className="w-full">
                         <thead data-freeze-head="" className="bg-[var(--surface-muted)] text-[color:var(--ink-2)] text-xs font-bold">
                             <tr>
@@ -157,108 +56,17 @@ export const StaffListScreen = ({ ctx }) => {
                                 <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الاسم</th>
                                 <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الرقم</th>
                                 <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الوظيفة</th>
-                                {view === 'safety' && (
-                                    <>
-                                        <th className={`${HEAD_CELL} px-4 py-3 text-right`}>قياس البدله</th>
-                                        <th className={`${HEAD_CELL} px-4 py-3 text-right`}>قياس حذاء السلامة</th>
-                                    </>
-                                )}
-                                {view === 'maa' && (
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>نوع المناوبة</th>
-                                )}
-
                                 {view === 'shift' && (
                                     <th className={`${HEAD_CELL} px-4 py-3 text-right`}>نوع المناوبة</th>
                                 )}
-                                {view !== 'safety' && (
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الحالة</th>
-                                )}
-                                {view.startsWith('maa') && (
-                                    <th className={`${HEAD_CELL} px-4 py-3 text-right no-print`}>تعديل القائمة</th>
-                                )}
+                                <th className={`${HEAD_CELL} px-4 py-3 text-right`}>الحالة</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {view === 'maa' ? (
-                                <>
-                                {/* الصباحي */}
-                                {current.filter(s => s.workType === 'صباحي').length > 0 && (
-                                    <>
-                                    <tr className="bg-[var(--surface-muted)]">
-                                        <td colSpan="7" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
-                                            ━━━ صباحي ━━━
-                                        </td>
-                                    </tr>
-                                    {current.filter(s => s.workType === 'صباحي').map((s, idx) => {
-                                        const globalIndex = current.indexOf(s);
-
-
-        return (
-                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
-                                            <td className="px-4 py-3">{globalIndex + 1}</td>
-                                            <td className="px-4 py-3">
-                                                <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
-                                            </td>
-                                            <td className="px-4 py-3">{s.jobNumber}</td>
-                                            <td className="px-4 py-3">{s.jobTitle}</td>
-                                            <td className="px-4 py-3"></td>
-                                            <td className="px-4 py-3">
-                                                <span className="px-3 py-1 rounded-full text-sm font-bold bg-green-100 text-green-800">
-                                                    {s.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
-                                        </tr>
-                                        );
-                                    })}
-                                    </>
-                                )}
-
-                                {/* المناوبين */}
-                                {current.filter(s => s.workType === 'مناوب').length > 0 && (
-                                    <>
-                                    <tr className="bg-[var(--surface-muted)]">
-                                        <td colSpan="7" className="px-4 py-2 font-bold text-center text-[color:var(--ink)]">
-                                            ━━━ مناوبين ━━━
-                                        </td>
-                                    </tr>
-                                    {current.filter(s => s.workType === 'مناوب').map((s, idx) => {
-                                        const globalIndex = current.indexOf(s);
-                                        const shiftType = isThreeShiftOn(s, waterMonth + '-01') ? 'ثلاثية' : 'ثنائية';
-
-
-        return (
-                                        <tr key={s.id} data-search-hit={search ? '' : undefined} className="border-b border-[color:var(--border)] hover:bg-[var(--surface-muted)]">
-                                            <td className="px-4 py-3">{globalIndex + 1}</td>
-                                            <td className="px-4 py-3">
-                                                <span className="font-bold text-[color:var(--action-ink)]">{getThreeName(s.name)}</span>
-                                            </td>
-                                            <td className="px-4 py-3">{s.jobNumber}</td>
-                                            <td className="px-4 py-3">{s.jobTitle}</td>
-                                            <td className="px-4 py-3">
-                                                <span className={`px-3 py-1 rounded-full text-sm font-bold ${
-                                                    shiftType === 'ثلاثية' ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700'
-                                                }`}>
-                                                    {shiftType}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className="px-3 py-1 rounded-full text-sm font-bold bg-green-100 text-green-800">
-                                                    {s.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
-                                        </tr>
-                                        );
-                                    })}
-                                    </>
-                                )}
-                                </>
-                            ) : (
-                                current.map((s, i) => {
+                            {current.map((s, i) => {
                                 // حساب نوع المناوبة
                                 const shiftType = s.workType === 'مناوب' ? 
-                                    (isThreeShiftOn(s, view.startsWith('maa') ? waterMonth + '-01' : localDateStr()) ? 'ثلاثية' : 'ثنائية') 
+                                    (isThreeShiftOn(s, localDateStr()) ? 'ثلاثية' : 'ثنائية') 
                                     : '';
 
 
@@ -326,21 +134,6 @@ export const StaffListScreen = ({ ctx }) => {
                                     </td>
                                     <td className="px-4 py-3">{s.jobNumber}</td>
                                     <td className="px-4 py-3">{s.jobTitle}</td>
-                                    {view === 'safety' && (
-                                        <>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-semibold">
-                                                    {s.uniformSize || '-'}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className="px-2 py-1 bg-[var(--surface-muted)] text-[color:var(--ink)] rounded font-semibold">
-                                                    {s.shoeSafetySize || '-'}
-                                                </span>
-                                            </td>
-                                        </>
-                                    )}
-
                                     {view === 'shift' && (
                                         <td className="px-4 py-3 text-center">
                                             <span className={`px-3 py-1 rounded-full text-sm font-bold ${
@@ -352,7 +145,6 @@ export const StaffListScreen = ({ ctx }) => {
                                             </span>
                                         </td>
                                     )}
-                                    {view !== 'safety' && (
                                     <td className="px-4 py-3">
                                         {(() => {
                                             // الحالة المعروضة يجب أن تعكس الفترة الفعلية السارية اليوم، لا حقل
@@ -397,17 +189,11 @@ export const StaffListScreen = ({ ctx }) => {
                                             );
                                         })()}
                                     </td>
-                                    )}
-                                    {view.startsWith('maa') && (
-                                        <td className="px-4 py-3 no-print"><WaterRowAdjust emp={s} waterMonth={waterMonth} setWaterAdjust={setWaterAdjust} canAdjust={canEdit('staffMaster')} autoWaterExclusionReason={autoWaterExclusionReason} /></td>
-                                    )}
                                 </tr>
                             );
-                            })
-                            )}
+                            })}
                         </tbody>
                     </table>
-                    )}
                 </FreezePane>
                 )}
             </div>

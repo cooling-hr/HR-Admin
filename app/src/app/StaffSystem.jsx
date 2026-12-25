@@ -26,7 +26,8 @@ import { BULK_STATUSES, buildBoard, bulkSummary, peopleCountLabel, planBulkStatu
 import { buildNamesDoc, namesQuestion, refreshRows } from '../features/home/namesDoc';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
-import { WaterExcludedScreen } from '../features/water/WaterExcludedScreen';
+import { WaterListScreen } from '../features/water/WaterListScreen';
+import { SafetyListScreen } from '../features/safety/SafetyListScreen';
 import { WaterMemoScreen } from '../features/water/WaterMemoScreen';
 import { SafetySizesScreen } from '../features/safety/SafetySizesScreen';
 import { UnitsScreen } from '../features/units/UnitsScreen';
@@ -1469,16 +1470,19 @@ const BUILD_LABEL = (() => {
 
             // تعديل يدوي لقائمة ماء شهر لموظف واحد: استبعاد أو إعادة بسبب ظاهر، أو null لحذف التعديل.
             // يُكتب في سجل الموظف الخام (staff لا staffToday) فيُزامَن كبقية حقوله.
-            const setWaterAdjust = (empId, monthStr, adjustOrNull) => {
+            // ولعدة موظفين معاً (شريط التحديد): adjustOf(سجله) يعطي تعديله، بتحديث حالة واحد وبثّ واحد وقيد لكل منهم
+            const setManyWaterAdjust = (ids, monthStr, adjustOf) => {
                 if (!canEdit('staffMaster')) {
                     alert('⛔ عذراً، ليس لديك صلاحية تعديل بيانات الملاك!');
                     return false;
                 }
                 const nowIso = new Date().toISOString();
-                const target = (staff || []).find(s => s.id === empId);
-                if (!target) return false;
+                const idSet = new Set(ids);
+                const done = [];
                 const updated = (staff || []).map(s => {
-                    if (s.id !== empId) return s;
+                    if (!idSet.has(s.id)) return s;
+                    const adjustOrNull = adjustOf(s);
+                    done.push([s, adjustOrNull]);
                     const map = { ...(s.waterAdjust || {}) };
                     if (adjustOrNull) map[monthStr] = { action: adjustOrNull.action, reason: adjustOrNull.reason, at: nowIso, ...(currentUserName ? { by: currentUserName } : {}) };
                     else delete map[monthStr];
@@ -1486,12 +1490,14 @@ const BUILD_LABEL = (() => {
                     if (Object.keys(map).length > 0) next.waterAdjust = map; else delete next.waterAdjust;
                     return next;
                 });
+                if (!done.length) return false;
                 setStaff(updated);
                 safeStorage.setItem('staffData', JSON.stringify(updated));
                 pushDataToCloud(buildCloudBundle({ staffData: updated }));
-                logAuditEvent('water_' + (adjustOrNull ? adjustOrNull.action : 'clear') + ':' + monthStr + ':' + (target.jobNumber || target.id), currentUserName);
+                done.forEach(([target, adjustOrNull]) => logAuditEvent('water_' + (adjustOrNull ? adjustOrNull.action : 'clear') + ':' + monthStr + ':' + (target.jobNumber || target.id), currentUserName));
                 return true;
             };
+            const setWaterAdjust = (empId, monthStr, adjustOrNull) => setManyWaterAdjust([empId], monthStr, () => adjustOrNull);
 
 
             // المبلغ هنا دائماً عدد سيتات (أعداد صحيحة بعد التقريب للأقل أعلاه) × 1000 — نحوّل
@@ -2549,6 +2555,30 @@ const BUILD_LABEL = (() => {
                 safeStorage.setItem('staffData', JSON.stringify(updatedStaff));
                 setSafetyUndo({ prev, applied: dateVal, count: Object.keys(prev).length });
             };
+
+            // مقاسا البدلة والحذاء من صف قائمة التجهيز؛ الكتابة كما في applySafetyDate
+            const setSafetySizes = (id, { uniformSize, shoeSafetySize }) => {
+                if (!canEdit('safety')) {
+                    alert('⛔ عذراً، ليس لديك صلاحية تعديل بيانات وتجهيزات السلامة المهنية!');
+                    return false;
+                }
+                const target = staff.find(emp => emp.id === id);
+                if (!target) return false;
+                if (String(target.uniformSize || '') === uniformSize && String(target.shoeSafetySize || '') === shoeSafetySize) return true;
+                const nowIso = new Date().toISOString();
+                const updatedStaff = staff.map(emp => (emp.id === id ? { ...emp, uniformSize, shoeSafetySize, lastModified: nowIso } : emp));
+                setStaff(updatedStaff);
+                safeStorage.setItem('staffData', JSON.stringify(updatedStaff));
+                logAuditEvent('safety_sizes:' + (target.jobNumber || target.id), currentUserName);
+                return true;
+            };
+
+            // التحديد والصف المفتوح لقوائم الماء والسلامة، نسخة لكل شاشة. المفتاح يصفّر التحديد عند تغيّر
+            // الشهر أو الفلتر أو البحث أو مغادرة التبويب
+            const listUnitName = selectedUnit ? selectedUnit.name : null;
+            const waterView = useDailyView({ dateStr: navTab === 'water' ? `${waterMonth}|${search}` : '', unitName: listUnitName });
+            const excludedView = useDailyView({ dateStr: navTab === 'water-excluded' ? waterMonth : '', unitName: listUnitName });
+            const safetyView = useDailyView({ dateStr: navTab === 'safety' ? `${safetyFilter}|${search}` : '', unitName: listUnitName });
 
             const undoSafetyDate = () => {
                 if (!safetyUndo) return;
@@ -4142,8 +4172,7 @@ const BUILD_LABEL = (() => {
             // ===== البحث الواحد (features/shell/GlobalSearch) =====
             // فتح جدول لأجل منتسب واحد: يُكتب رقمه في بحث الجداول، ويعود النص السابق عند المغادرة ما لم يغيّره المستخدم
             const listJumpRef = React.useRef(null);
-            const openListFor = (tabId, emp) => {
-                const query = emp.jobNumber || emp.name || '';
+            const openListFor = (tabId, query) => {
                 const jump = listJumpRef.current;
                 const before = jump && search === jump.query ? jump.before : search;
                 listJumpRef.current = { tabId, query, before, arrived: navTab === tabId };
@@ -4159,12 +4188,35 @@ const BUILD_LABEL = (() => {
                 listJumpRef.current = null;
                 setSearch(value => (value === jump.query ? jump.before : value));
             }, [navTab]);
+            // قفزة إلى صف في قوائم الماء والسلامة: وحدته وصفّه المفتوح، والبحث فارغ كي لا يُخفي جيرانه
+            const openListRow = (view, tabId, emp) => {
+                const unit = org.units.find(u => u.name === emp.unit);
+                setSelectedUnit(unit ? { name: unit.name, icon: unit.cardIcon, accent: unit.cardAccent } : null);
+                view.setFilter('', !unit);
+                view.jumpTo(emp.id, unit ? unit.name : null);
+                openListFor(tabId, '');
+                // بعد تمرير التبويب إلى أعلاه
+                setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
+            };
             const openEmployeeIn = (place, emp) => {
                 if (place === 'file') openEditModal(emp);
                 else if (place === 'card') setSelectedEmployeeCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
-                else openListFor(place, emp); // الماء أو السلامة
+                else {
+                    // من ليس في القائمة يُكتب رقمه في البحث فيظهر سببه
+                    const query = emp.jobNumber || emp.name || '';
+                    if (place === 'water') {
+                        const entry = staffWater.find(s => s.id === emp.id);
+                        if (excludedWaterIds.has(emp.id)) openListRow(excludedView, 'water-excluded', entry);
+                        else if (entry && (entry.workType === 'صباحي' || entry.workType === 'مناوب')) openListRow(waterView, 'water', entry);
+                        else openListFor('water', query);
+                    } else {
+                        const entry = staffToday.find(s => s.id === emp.id);
+                        if (entry && isInSafetyRoster(entry)) openListRow(safetyView, 'safety', entry);
+                        else openListFor('safety', query);
+                    }
+                }
             };
             // ===== البحث والرئيسية: المجموعات وعناصر الرئيسية وسطر «في سجلهم» =====
             const openHome = () => { if (navTab === 'home') home.closeAll(); else openTab('home'); };
@@ -5887,13 +5939,17 @@ return (
                         ) : view === 'units' ? (
                             <UnitsScreen ctx={{ periodAlerts, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit, setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
-                            <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
+                            <WaterListScreen key="excluded" ctx={{ org, excludedTab: true, people: staffWater.filter(s => excludedWaterIds.has(s.id)), current, staffWater, excludedWaterIds, waterMonth, setWaterMonth, search, setSearch, setWaterAdjust, setManyWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster'), selectedUnit, setSelectedUnit, view: excludedView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
                             <WaterMemoScreen ctx={{ waterMonth, setWaterMonth, getWaterGroupSummary, setWaterGroupDays, resetWaterGroupDaysToAuto, setWaterMemoGroup }} />
+                        ) : view === 'maa' ? (
+                            <WaterListScreen key="list" ctx={{ org, excludedTab: false, people: search ? rowsFor('') : current, current, staffWater, excludedWaterIds, waterMonth, setWaterMonth, search, setSearch, setWaterAdjust, setManyWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster'), selectedUnit, setSelectedUnit, view: waterView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : view === 'safety' && activeNav.tab.sub === 'sizes' ? (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
+                        ) : view === 'safety' ? (
+                            <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : (
-                            <StaffListScreen ctx={{ staffFilter, setStaffFilter, openNewEmployee, applySafetyDate, authorizeEmployeeDelete, autoWaterExclusionReason, setWaterAdjust, bulkSafetyDate, canEdit, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, safetyFilter, safetyGroupCounts, safetyUndo, selectedSafetyIds, setBulkSafetyDate, setPeriodHistoryEmpId, setSafetyFilter, setSafetyUndo, setSelectedSafetyIds, setShowPrintForm, setStaff, setWaterMonth, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, undoSafetyDate, updateTombstones, view, waterMonth, search, setSearch, staffWater, excludedWaterIds }} />
+                            <StaffListScreen ctx={{ staffFilter, setStaffFilter, openNewEmployee, authorizeEmployeeDelete, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setShowPrintForm, setStaff, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, updateTombstones, view, search, setSearch }} />
                                                 )}
                         </div>
                     </main>

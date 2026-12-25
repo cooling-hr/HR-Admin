@@ -311,3 +311,33 @@
 @media screen and (min-width: 768px) and (max-width: 940px) {
   .dy-strip { grid-template-columns: repeat(16, minmax(0, 1fr)); }
 }
+
+/* ===== قوائم الماء والسلامة: صف الموقف اليومي نفسه، بأعمدة تناسب شاراتها ===== */
+@media screen and (min-width: 941px) {
+  .dy-water .dy-row { grid-template-columns: 30px minmax(150px, 1fr) 210px minmax(110px, auto); }
+  .dy-excluded .dy-row { grid-template-columns: 30px minmax(150px, 1fr) 270px minmax(150px, auto); }
+}
+@media screen {
+  .dy-list .dy-chip bdi, .dy-list .dy-on bdi { unicode-bidi: isolate; }
+  .dy-pick { display: flex; justify-content: flex-end; min-width: 0; padding-block: 4px; }
+  .dy-row .dy-acts button[aria-expanded="true"] { background: var(--surface); border-color: var(--action); color: var(--ink); }
+  .dy .dy-acts button:disabled { cursor: default; }
+  /* رأس البطاقة أول ما فيها ليس دائماً: شريط التراجع قبله */
+  .dy-undo { position: sticky; top: calc(var(--nav-h, 54px) + var(--bar-h, 58px)); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 7px 16px; background: var(--warn-tint); border-bottom: 1px solid var(--warn); border-radius: 13px 13px 0 0; font-weight: 600; }
+  .dy .dy-undo button { padding: 2px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); }
+  p.dy-ft { padding-inline: 8px; }
+  .dy.dy-bulk button { color: var(--surface); }
+  .dy.dy-bulk [data-picking] select { height: 34px; }
+  .dy.dy-bulk [data-picking] button:disabled { opacity: .5; }
+  .dy-sizes { display: flex; flex-direction: column; gap: 9px; }
+  .dy-size { display: flex; flex-direction: column; gap: 3px; font-weight: 500; }
+  .dy-size select { height: 36px; padding-inline: 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+  .dy-sizes > div { display: flex; gap: 8px; }
+  .dy-sizes button { padding: 6px 16px; border-radius: 8px; border: 1px solid var(--border-strong); }
+  .dy-sizes button.go { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+}
+@media screen and (max-width: 767px) {
+  .dy-pick { grid-column: 1 / -1; justify-content: flex-start; }
+  .dy-excluded .dy-state { max-width: 160px; }
+  .dy .dy-undo button { min-height: 36px; }
+}

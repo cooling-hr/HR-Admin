@@ -27,7 +27,7 @@ const addDaysStr = (v, n) => {
 };
 const daysIn = (y, mo) => new Date(y, mo + 1, 0).getDate();
 
-export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, className = '', clearable = false, disabled = false, required = false, placeholder = 'YYYY-MM-DD', trigger = null }) => {
+export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, className = '', clearable = false, clearLabel, disabled = false, required = false, placeholder = 'YYYY-MM-DD', trigger = null }) => {
     const sel = parseDay(value);
     const todayStr = localDateStr();
     const today = parseDay(todayStr);
@@ -261,6 +261,7 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                 nowDisabled={!inRange(todayStr)}
                 onNow={() => pickDay(todayStr)}
                 showClear={clearable && !!value}
+                clearLabel={clearLabel}
                 onClear={() => { setText(null); onChange(''); close(true); }}
                 onClose={() => close(true)}
             />

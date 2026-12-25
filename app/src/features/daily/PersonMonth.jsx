@@ -6,6 +6,7 @@ import { dailyStatusCategory, isOvertimeStatus } from '../../domain/dailyCounts'
 import { periodsOf, statusButtonLabelWithIcon } from '../../domain/periods';
 import { UNKNOWN_CODE, resolveCodeTable } from '../../domain/timeForm';
 import { workOn } from '../../domain/workHistory';
+import { PlaceLinks } from '../../ui/PlaceLinks';
 import { statusChip } from './statuses';
 
 // ما تحت اسم المنتسب: شهر يوم الموقف بأعداده وحروف الاستمارة، ثم فتراته. يقرأ السجل الخام لأن الحذف والتعديل بمرجع الفترة الحي
@@ -38,11 +39,7 @@ export const PersonMonth = ({ ctx }) => {
                 <b>{ARABIC_MONTH_NAMES[month - 1]} {year}</b>
                 <span>{Object.entries(counts).map(([label, n]) => `${label} ${n}`).join('، ')}</span>
                 <span className="dy-sp" />
-                <span className="dy-links">
-                    {[['file', '🧑‍💼', 'الملف'], ['water', '💧', 'الماء'], ['safety', '🦺', 'السلامة']].map(([place, icon, label]) => (
-                        <button key={place} type="button" onClick={() => openEmployeeIn(place, emp)}><span aria-hidden="true">{icon}</span> <span className="dy-ul">{label}</span></button>
-                    ))}
-                </span>
+                <PlaceLinks places={['file', 'water', 'safety']} emp={emp} openEmployeeIn={openEmployeeIn} />
             </div>
             <div className="dy-strip" dir="ltr">
                 {days.map(d => {

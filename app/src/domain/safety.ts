@@ -48,3 +48,10 @@ export const safetyFilterGroup = (s: Employee): 'ok' | 'never' | 'renewal' => {
     const type = getSafetyStatus(s.lastSafetyDelivery).type;
     return type === 'ok' ? 'ok' : type === 'due-never' ? 'never' : 'renewal';
 };
+
+// لماذا ليس في قائمة التجهيز: شروط isInSafetyRoster وحدها بترتيبها، وnull لمن فيها
+export const safetyExclusionReason = (s: Employee): string | null => {
+    if (s.gender !== 'ذكر') return s.gender === 'أنثى' ? 'القائمة للذكور' : 'جنسه غير مسجَّل في ملفه';
+    if (s.status !== 'نشط') return `موقفه الآن: ${s.status || 'غير مسجَّل'}`;
+    return s.safetyRosterExempt ? 'مستثنى من قائمة السلامة في ملفه' : null;
+};

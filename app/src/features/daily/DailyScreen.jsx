@@ -2,13 +2,14 @@ import React from 'react';
 import { BulkBar } from './BulkBar';
 import { DailyBar } from './DailyBar';
 import { UnitSheet } from './UnitSheet';
-import { UnitNav } from './UnitNav';
+import { UnitNav } from '../../ui/UnitNav';
 import { DailyRow } from './DailyRow';
 import { dailyStatusGroups } from './statuses';
 import { EmptySearch } from '../../ui/EmptySearch';
-import { isModalOpen } from '../../ui/SearchBox';
+import { CheckAll } from '../../ui/RowHead';
+import { useEscapeSteps } from '../../ui/useEscapeSteps';
 import { MoreMenu } from '../../ui/MoreMenu';
-import { getTripleName, hasLatinLetters, matchesStaffSearch } from '../../core/arabic';
+import { getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import { NO_UNIT_ROW, boardColumns, boardKeysOf, isOnDuty, peopleCountLabel } from '../../domain/dailyBoard';
 import { isLongOrMaternityLeave } from '../../domain/periods';
@@ -90,6 +91,10 @@ export const DailyScreen = ({ ctx }) => {
         dailyView.setFilter(key, isNoUnit);
         window.scrollTo(0, 0);
     };
+    const navItems = [
+        { key: '', icon: '👥', label: 'كل الوحدات', row: dailyBoard.total, current: !unitName && !noUnit },
+        ...org.units.map(u => ({ key: u.name, icon: unitIcon(u), label: u.shortName, row: dailyBoard.rows.find(r => r.unit === u.name), current: unitName === u.name })),
+    ].map(item => ({ ...item, count: `${item.row.counts.onDuty}/${item.row.total}`, title: 'في الدوام من المجموع' }));
     const toggleFilter = (key) => dailyView.setFilter(filter === key ? '' : key, noUnit);
 
     const views = unitName || noUnit
@@ -109,36 +114,18 @@ export const DailyScreen = ({ ctx }) => {
         </div>
     );
 
-    // Esc خطوة في كل ضغطة: القائمة أو النافذة (تتولاه بنفسها)، ثم التحديد، ثم السجل، ثم الفلتر.
-    // في طور الالتقاط ليسبق مسح البحث
-    const escRef = React.useRef(null);
-    escRef.current = () => {
+    // القائمة أو النافذة أولاً، ثم التحديد، ثم السجل، ثم الفلتر
+    useEscapeSteps(() => {
         if (dailyView.selected.length) dailyView.clearSelected();
         else if (dailyView.openId != null) dailyView.setOpenId(null);
         else if (!searching && filter && !(noUnit && filter === 'names')) dailyView.setFilter(noUnit ? 'names' : '', noUnit);
         else return false;
         return true;
-    };
-    React.useEffect(() => {
-        const onKey = (e) => {
-            if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || isModalOpen()) return;
-            const el = document.activeElement;
-            // صندوق البحث الرئيسي يعود إليه التركيز بعد كل نقرة فلا يوقف Esc، إلا بحروف لاتينية: Esc يخفي اقتراحها
-            const inSearch = !!el && el.matches('[data-main-search]') && !hasLatinLetters(el.value);
-            if (el && !inSearch && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
-            if (escRef.current()) e.preventDefault();
-        };
-        document.addEventListener('keydown', onKey, true);
-        return () => document.removeEventListener('keydown', onKey, true);
-    }, []);
+    });
 
     // المعروضون بترتيب الشاشة، لمربع الرأس ولمدى Shift
     const shownIds = grouped.flatMap(g => g.people.map(s => s.id));
-    const allChecked = shownIds.length > 0 && shownIds.every(id => dailyView.selected.includes(id));
-    const checkAll = shownIds.length > 0 && (
-        <button type="button" className="dy-ck" aria-pressed={allChecked} aria-label="تحديد كل المعروضين" title="تحديد كل المعروضين"
-            onClick={() => dailyView.setSelected(allChecked ? [] : shownIds)}>{allChecked ? '✓' : ''}</button>
-    );
+    const checkAll = <CheckAll shownIds={shownIds} view={dailyView} />;
 
     const rows = grouped.map(g => (
         <React.Fragment key={g.unit}>
@@ -184,7 +171,7 @@ export const DailyScreen = ({ ctx }) => {
                 </div>
             ) : (
                 <div className="dy-day">
-                    <UnitNav ctx={{ org, board: dailyBoard, unitName, noUnit, onPick: pickUnit }} />
+                    <UnitNav items={navItems} onPick={pickUnit} />
                     <section className="dy-card">
                         <header>
                             {checkAll}

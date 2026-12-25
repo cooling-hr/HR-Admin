@@ -99,7 +99,7 @@ export const PickerPopover = ({ popRef, id, label, pos, children }) => ReactDOM.
 );
 
 // تذييل المنتقي: زر أول (اليوم/هذا الشهر)، ومسح اختياري، وإغلاق
-export const PickerFooter = ({ nowLabel, onNow, nowDisabled, showClear, onClear, onClose }) => (
+export const PickerFooter = ({ nowLabel, onNow, nowDisabled, showClear, clearLabel = 'مسح', onClear, onClose }) => (
     <div className="flex justify-between items-center mt-2 pt-2 border-t border-[color:var(--border)]">
         <button type="button" onClick={onNow} disabled={nowDisabled}
             className={`${footBtnCls} text-[color:var(--action-ink)] disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed`}>
@@ -107,7 +107,7 @@ export const PickerFooter = ({ nowLabel, onNow, nowDisabled, showClear, onClear,
         </button>
         {showClear && (
             <button type="button" onClick={onClear} className={`${footBtnCls} text-[color:var(--danger)]`}>
-                مسح
+                {clearLabel}
             </button>
         )}
         <button type="button" onClick={onClose} className={`${footBtnCls} text-[color:var(--ink-2)]`}>
