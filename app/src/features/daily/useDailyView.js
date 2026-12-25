@@ -7,7 +7,8 @@ export const useDailyView = ({ dateStr, unitName }) => {
     const [view, setView] = useState({ filter: '', noUnit: false });
     const { filter } = view;
     const noUnit = view.noUnit && !unitName;
-    const setFilter = (next, onlyNoUnit = false) => setView({ filter: next, noUnit: onlyNoUnit });
+    // تغيير الفلتر يغلق الصف المفتوح (القفزة تفتحه بعده)
+    const setFilter = (next, onlyNoUnit = false) => { setView({ filter: next, noUnit: onlyNoUnit }); setOpen(null); };
     const [selected, setSelected] = useState([]);
     const [touched, setTouched] = useState([]); // من سُجّل له الآن: يبقى ظاهراً ولو خرج من الفلتر
     // الصف المفتوح ووحدة الشاشة حين فُتح

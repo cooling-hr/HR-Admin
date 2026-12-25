@@ -6,6 +6,7 @@ import { PickerPopover, usePickerShell } from '../../ui/pickerShell';
 export const PeriodAlerts = ({ ctx }) => {
     const { periodAlerts } = ctx;
     const [open, setOpen] = React.useState(false);
+    const popId = React.useId();
     const buttonRef = React.useRef(null);
     const close = (refocus) => {
         setOpen(false);
@@ -16,12 +17,12 @@ export const PeriodAlerts = ({ ctx }) => {
     const title = `تنتهي فترتهم خلال ثلاثة أيام (${items.length})`;
     return (
         <>
-            <button ref={buttonRef} type="button" className="dy-soon" aria-haspopup="dialog" aria-expanded={open} title={items.join(' · ')}
+            <button ref={buttonRef} type="button" className="dy-soon" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popId : undefined} title={items.join(' · ')}
                 onClick={() => (open ? close(true) : setOpen(true))}>
-                <span><b>🟡 {title}:</b> {items.join(' · ')}</span>
+                <span><b><span aria-hidden="true">🟡</span> {title}:</b> {items.join(' · ')}</span>
             </button>
             {open && (
-                <PickerPopover popRef={popRef} pos={pos} label={title}>
+                <PickerPopover popRef={popRef} id={popId} pos={pos} label={title}>
                     <div className="dy">
                         <h2 className="text-sm font-black">{title}</h2>
                         <ul className="mt-2 space-y-1 text-xs font-bold">

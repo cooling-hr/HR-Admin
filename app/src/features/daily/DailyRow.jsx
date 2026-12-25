@@ -4,12 +4,13 @@ import { EARLY_LEAVE_KINDS } from '../../domain/hourlyLeave';
 import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRest';
 import { workOn } from '../../domain/workHistory';
 import { refocusMainSearch } from '../../ui/SearchBox';
+import { PersonMonth } from './PersonMonth';
 import { StatusMenu } from './StatusMenu';
 import { QUICK_DAILY_STATUSES, isPlainDuty, statusChip } from './statuses';
 
 // صف المنتسب في الموقف اليومي: مربع التحديد، والاسم، والموقف، وأزرار التسجيل. يرسم فقط.
 export const DailyRow = ({ ctx }) => {
-    const { emp, dateStr, groups, knownValues, notReturned, searchHit, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit } = ctx;
+    const { emp, shownIds, dateStr, groups, knownValues, notReturned, searchHit, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId, record: recordCtx } = ctx;
     const name = getTripleName(emp.name);
     const status = getEmployeeDailyStatus(emp, dateStr);
     const isOverride = !!(dailyStatusOverrides[dateStr] && dailyStatusOverrides[dateStr][emp.id]);
@@ -33,18 +34,34 @@ export const DailyRow = ({ ctx }) => {
         setEmployeeDailyStatusOverride(emp.id, dateStr, value);
     };
 
+    // Shift: ما بين آخر صف محدد وهذا الصف بترتيب الظهور على الشاشة
+    const select = (e) => {
+        const last = dailyView.selected[dailyView.selected.length - 1];
+        // المعرّفات من البيانات لا من DOM: معرّف المضاف يدوياً رقم، ونصه لا يطابق أحداً
+        const from = shownIds.indexOf(last);
+        if (!e.shiftKey || from < 0) { dailyView.toggleSelected(emp.id); return; }
+        const to = shownIds.indexOf(emp.id);
+        const between = shownIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+        // الصف المنقور آخر القائمة ليبدأ منه المدى التالي
+        dailyView.setSelected(prev => [...new Set([...prev, ...between])].filter(id => id !== emp.id).concat(emp.id));
+    };
+
     return (
+        <>
         <div id={'dailyRow-' + emp.id} data-search-hit={searchHit ? '' : undefined}
             className={`dy-row${open ? ' op' : ''}${checked ? ' sel' : ''}${isOverride ? ` mod dy-t-${statusChip(status).tone}` : ''}`}>
             {isOverride && <span className="sr-only">معدَّل</span>}
             <button type="button" className="dy-ck" aria-pressed={checked} aria-label={`تحديد ${name}`}
-                onClick={() => dailyView.toggleSelected(emp.id)}>{checked ? '✓' : ''}</button>
+                onClick={select}>{checked ? '✓' : ''}</button>
             <div className="dy-who">
                 <button type="button" className="dy-nm" aria-expanded={open}
                     onClick={() => dailyView.setOpenId(open ? null : emp.id)}>{name}</button>
                 <small>{emp.jobTitle}{work.workType === 'مناوب' ? `${emp.jobTitle ? '، ' : ''}مناوب ${work.squad || ''}` : ''}</small>
             </div>
             <div className="dy-state">
+                {notReturned && canEdit('staffMaster') && (
+                    <button type="button" className="dy-back" aria-label={`تأكيد مباشرة ${name}`} onClick={() => { dailyView.markTouched(emp.id); setAskReturnId(emp.id); }}>باشر</button>
+                )}
                 {chip
                     ? <span className={`dy-chip dy-t-${chip.tone}`} title={status}><span aria-hidden="true">{chip.icon}</span> {chip.text}</span>
                     : <span className="dy-on">في الدوام</span>}
@@ -82,5 +99,7 @@ export const DailyRow = ({ ctx }) => {
                     unknownValue: isOverride && !knownValues.has(menuValue) ? menuValue : null }} />
             </div>
         </div>
+        {open && <PersonMonth ctx={recordCtx} />}
+        </>
     );
 };

@@ -75,6 +75,8 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
         const prev = shownModeRef.current;
         shownModeRef.current = mode;
         if (prev === null || prev === mode) return;
+        // كتابة تاريخ صحيح تعيد الشبكة إلى الأيام: التركيز يبقى في حقل الكتابة
+        if (document.activeElement?.matches?.('[data-picker-input]')) return;
         setTimeout(() => {
             const pop = popRef.current;
             (pop?.querySelector('[data-selected="1"]:not([disabled])') || pop?.querySelector('[data-day]:not([disabled]), [data-month]:not([disabled]), [data-year]:not([disabled])'))?.focus();
@@ -219,6 +221,10 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
         </div>
     );
 
+    // نص يُكتب ولم يصر تاريخاً مقبولاً: حدّ أحمر وaria-invalid وسبب، فلا يمرّ الرجوع إلى القيمة السابقة عند blur بصمت (Codex)
+    const invalid = text !== null && text !== '' && !(parseDay(text) && inRange(text));
+    const invalidTitle = 'تاريخ غير صالح بصيغة السنة-الشهر-اليوم، أو خارج المدى المسموح؛ يعود إلى القيمة السابقة عند الخروج';
+
     const popover = open && (
         <PickerPopover popRef={popRef} id={popId} pos={pos} label={ariaLabel ? `${ariaLabel}: اختيار التاريخ` : 'اختيار التاريخ'}>
             <div className="flex items-center justify-between mb-2">
@@ -244,8 +250,9 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                     <input type="text" dir="ltr" autoComplete="off" data-picker-input="" value={text ?? (value || '')} placeholder={placeholder}
                         onBlur={() => setText(null)} onChange={onInputChange}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (parseDay(e.target.value) && inRange(e.target.value)) close(true); } }}
-                        aria-invalid={text !== null && text !== '' && !(parseDay(text) && inRange(text)) ? 'true' : undefined}
-                        style={text !== null && text !== '' && !(parseDay(text) && inRange(text)) ? { borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' } : undefined}
+                        title={invalid ? invalidTitle : undefined}
+                        aria-invalid={invalid ? 'true' : undefined}
+                        style={invalid ? { borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' } : undefined}
                         className="w-[9rem] h-9 rounded-lg border border-[color:var(--border-strong)] bg-[var(--ground)] text-[color:var(--ink)] text-center text-sm font-mono outline-none focus:border-[color:var(--action)]" />
                 </label>
             )}
@@ -275,8 +282,6 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
     }
 
     const full = /\bw-full\b/.test(className);
-    // نص يُكتب ولم يصر تاريخاً مقبولاً: حدّ أحمر وaria-invalid، فلا يمرّ الرجوع إلى القيمة السابقة عند blur بصمت (Codex)
-    const invalid = text !== null && text !== '' && !(parseDay(text) && inRange(text));
     return (
         <>
             <span ref={anchorRef} className={`relative ${full ? 'block w-full' : 'inline-block'}`}>
@@ -299,7 +304,7 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                     aria-haspopup="dialog"
                     aria-controls={open ? popId : undefined}
                     aria-expanded={open ? 'true' : 'false'}
-                    title={invalid ? 'تاريخ غير صالح بصيغة السنة-الشهر-اليوم، أو خارج المدى المسموح؛ يعود إلى القيمة السابقة عند الخروج' : title}
+                    title={invalid ? invalidTitle : title}
                     aria-invalid={invalid ? 'true' : undefined}
                     style={invalid ? { paddingLeft: '2rem', borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' } : { paddingLeft: '2rem' }}
                     className={className}

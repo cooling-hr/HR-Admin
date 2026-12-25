@@ -5,8 +5,8 @@ import { hasLatinLetters, latinKeysToArabic } from '../core/arabic';
 
 // Enter في الحقل ينقل إلى أول نتيجة بدل التمرير يدوياً (طلب أسامة 2026-12-09). النتيجة أول عنصر يحمل
 // data-search-hit في الصفحة (تضعه الشاشة على صفوف المطابقين)، والإزاحة تُقاس لحظة الضغط: الشريط الملتصق
-// ولوحة الوحدات الملتصقة إن وُجدت (كزر الوحدة في الموقف اليومي). وميض خفيف يدلّ على الصف بعد الوصول.
-// ما يغطي أعلى الشاشة فوق الصف: الشريط العلوي، ولوحة وحدات الموقف اليومي، وشريط الأدوات الثابت، ورأس الجدول المثبَّت.
+// وميض خفيف يدلّ على الصف بعد الوصول.
+// ما يغطي أعلى الشاشة فوق الصف: الشريط العلوي، وشريط الأدوات الثابت، ورأس الجدول المثبَّت.
 // داخل غلاف يُمرَّر داخلياً (FreezePane حين لا يتسع) رأس الجدول من الغلاف لا من الصفحة فلا يُجمع هنا.
 const heightOf = (el) => (el ? el.getBoundingClientRect().height : 0);
 const frozenHeadHeight = (hit) => {
@@ -16,7 +16,6 @@ const frozenHeadHeight = (hit) => {
 const stickyOffset = (hit) => {
     // --nav-h يقيس الشريط العلوي وحده (observeNavHeight)، لا الشريط الجانبي
     return (parseFloat(document.documentElement.style.getPropertyValue('--nav-h')) || 62)
-        + heightOf(document.getElementById('dailyUnitPickerBar'))
         + heightOf(document.querySelector('[data-sticky-bar]'))
         + (hit.closest('[data-freeze-scroll]') ? 0 : frozenHeadHeight(hit));
 };

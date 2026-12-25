@@ -94,7 +94,7 @@ export const StatusMenu = ({ ctx }) => {
         const byPointer = e.detail > 0;
         close(true);
         if (picked === value) return;
-        onPick(picked);
+        onPick(picked, !byPointer);
         if (byPointer) refocusMainSearch();
     };
 

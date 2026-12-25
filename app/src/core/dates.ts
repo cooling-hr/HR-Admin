@@ -40,6 +40,17 @@ export const getArabicDayName = (dateStr?: string | null): string => {
 
 export const ARABIC_MONTH_NAMES: string[] = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 
+// مدة الفترة بالكلام للسجل تحت الاسم. السنة تُكتب إن خالفت سنة الشهر المعروض، ولكلا الطرفين إن اختلفتا
+export const periodSpanAr = (from: string, to: string | null | undefined, year: number): string => {
+    const [y1, m1, d1] = from.split('-').map(Number);
+    const [y2, m2, d2] = (to || from).split('-').map(Number);
+    const tail = (y: number, m: number, both = false): string => ARABIC_MONTH_NAMES[m - 1] + (both || y !== year ? ' ' + y : '');
+    if (!to) return `منذ ${d1} ${tail(y1, m1)} (مستمرة)`;
+    if (from === to) return `يوم ${d1} ${tail(y1, m1)}`;
+    if (y1 === y2 && m1 === m2) return `من ${d1} إلى ${d2} ${tail(y1, m1)}`;
+    return `من ${d1} ${tail(y1, m1, y1 !== y2)} إلى ${d2} ${tail(y2, m2, y1 !== y2)}`;
+};
+
 export const getArabicMonthLabel = (monthStr: string): string => {
     const [y, m] = monthStr.split('-').map(Number);
     return ARABIC_MONTH_NAMES[m - 1] + ' / ' + y;

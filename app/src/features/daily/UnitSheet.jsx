@@ -32,7 +32,7 @@ export const UnitSheet = ({ ctx }) => {
                     return (
                         <td key={c.key} className={`${columnClass(c.key) || ''}${n ? '' : ' z'}`}>
                             {n ? (
-                                <button type="button" className={tone} aria-label={`${label}: ${n}، ${where}`}
+                                <button type="button" className={tone} aria-label={c.key === 'onDuty' ? `${label}: ${n} من ${data.total}، ${where}` : `${label}: ${n}، ${where}`}
                                     onClick={() => onCount(isTotal ? null : data.unit, c.key, noUnit)}>
                                     {n}
                                     {c.key === 'onDuty' ? <em> من {data.total}</em> : <small> {label}</small>}
@@ -48,7 +48,7 @@ export const UnitSheet = ({ ctx }) => {
     return (
         <>
             <div className="dy-scroll">
-                <table className="dy-mq" style={{ '--mq-name': `${nameWidth}px`, '--mq-min': `${nameWidth + 208 + (columns.length - 2) * 56}px` }}>
+                <table className="dy-mq" style={{ '--mq-name': `${nameWidth}px`, '--mq-n': columns.length - 2 }}>
                     <thead>
                         <tr>
                             <th scope="col">الوحدة</th>

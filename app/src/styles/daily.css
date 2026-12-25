@@ -80,6 +80,8 @@
   /* العدد الصفري أبهت، ونصه مقروء (تباين 4.5) */
   .dy-outs button.z { background: color-mix(in srgb, var(--c-t) 50%, var(--surface)); color: color-mix(in srgb, var(--c) 91%, var(--surface)); }
   .dy-outs button.z > span { opacity: .6; }
+  /* الأحمر متغيراه معكوسان */
+  .dy-outs button.z.dy-t-red { color: var(--c-t); background: color-mix(in srgb, var(--c-t) 12%, var(--surface)); }
 
   /* ===== الصف ===== */
   .dy-gh { padding: 7px 16px; background: var(--surface-muted); font-weight: 600; font-size: 12.5px; }
@@ -119,7 +121,7 @@
   .dy-long:hover { text-decoration: underline; }
 
   /* ===== قائمة «موقف آخر» (على body) ===== */
-  .dy-menu { position: fixed; z-index: 60; overflow-y: auto; overscroll-behavior: contain; padding: 5px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 12px 32px rgb(10 42 51 / .25); }
+  .dy-menu { position: fixed; z-index: 60; width: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 5px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 12px 32px rgb(10 42 51 / .25); }
   .dy-menu button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: 8px; text-align: start; }
   .dy-menu button:hover, .dy-menu button:focus { background: var(--action-tint); }
   .dy-menu button:focus-visible { outline-offset: -2px; }
@@ -154,15 +156,17 @@
   .dy-mq tfoot th { font-size: 14.5px; }
   .dy-mq tfoot td button.dy-tone { background: none; }
   .dy-mq tfoot td button.dy-t-red { color: var(--c-t); }
+  .dy-mq tfoot td button.dy-t-red:hover { box-shadow: inset 0 0 0 1.5px var(--c-t); }
   .dy-ft { padding: 5px 16px 6px; color: var(--ink-2); font-size: 12.5px; }
 }
 
 /* أضيق من الجدول تلزمه أعرض من الإطار: يُمرَّر داخله وعمود الوحدة ثابت */
 @media screen and (min-width: 921px) {
-  .dy-mq { min-width: var(--mq-min); }
+  .dy-mq { min-width: calc(var(--mq-name) + 208px + var(--mq-n) * 56px); }
 }
 
 @media screen and (min-width: 921px) and (max-width: 1100px) {
+  .dy-mq { min-width: calc(138px + 188px + var(--mq-n) * 56px); }
   .dy-mq thead th { font-size: 11.5px; padding-inline: 0; }
   .dy-mq th:first-child { width: 138px; padding-inline-start: 12px; }
   .dy-mq .sm { width: 94px; }
@@ -183,7 +187,7 @@
   .dy-mq .out { border: 0; }
   .dy-mq tbody th button { height: 38px; }
   .dy-mq .sm:not(.out) { width: auto; }
-  .dy-mq td.z { display: none; }
+  .dy-mq td.z:not(.sm), .dy-mq td.z.out { display: none; }
   .dy-mq td button { height: 34px; padding-inline: 8px; font-size: 13.5px; font-weight: 600; }
   .dy-mq td:not(.sm) button:not(.dy-tone), .dy-mq td.out button { padding-inline: 2px 6px; }
   .dy-mq td.sm:not(.out) button { padding-inline: 4px 0; }
@@ -210,9 +214,15 @@
   .dy-ds { display: inline-flex; }
 }
 
+/* قائمة وحدات أطول من الشاشة تُمرَّر داخلها، وحلقة التركيز داخلية كي لا تُقصّ */
+@media screen and (min-width: 1201px) {
+  .dy-units { max-height: calc(100vh - var(--nav-h, 54px) - var(--bar-h, 58px) - 10px); overflow-y: auto; }
+  .dy .dy-units button:focus-visible { outline-offset: -2px; }
+}
+
 /* بين الهاتف وعرض 1200: تضيق الأزرار، ثم تُحذف أيقوناتها، وإن لم تتسع نزلت تحت الاسم */
 @media screen and (min-width: 768px) and (max-width: 1100px) {
-  .dy-row { grid-template-columns: 30px minmax(120px, 1fr) 108px auto; gap: 6px; }
+  .dy-row { grid-template-columns: 30px minmax(120px, 1fr) 122px auto; gap: 6px; }
   .dy-acts { gap: 0; }
   .dy-acts button { padding-inline: 5px; font-size: 12px; }
   .dy-acts .dy-ic { display: none; }
@@ -241,12 +251,63 @@
   .dy-acts .dy-ic { filter: none; opacity: 1; }
   /* على الهاتف سطر كامل */
   .dy .dy-soon { flex-basis: 100%; order: 3; }
-  .dy-menu { inset-inline: 0; bottom: 0; max-height: 72vh; border-radius: 14px 14px 0 0; padding-bottom: 16px; z-index: 110; }
+  .dy-menu { width: auto; inset-inline: 0; bottom: 0; max-height: 72vh; border-radius: 14px 14px 0 0; padding-bottom: 16px; z-index: 110; }
   .dy-menu button { padding-block: 10px; }
 }
 
 /* الصف يكبر قليلاً تحت مؤشر الفأرة، ويسكن مع قائمة أو سجل مفتوح */
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .dy-row { transition: transform .2s ease; }
+  /* مع القائمة يعود الصف إلى حجمه فوراً فيُقاس موضعها صحيحاً */
+  body:has(.dy-menu) .dy-row { transition: none; }
   body:not(:has(.dy-menu)) .dy:not(:has(.dy-row.op)) .dy-row:hover { transform: scale(1.012); z-index: 1; box-shadow: 0 2px 10px rgb(10 42 51 / .12); }
+}
+
+/* ===== السجل تحت الاسم، وشريط التحديد ===== */
+@media screen {
+  .dy .dy-ck { user-select: none; }
+  .dy-state:has(.dy-back) { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding-block: 4px; }
+  .dy .dy-back { display: block; padding: 0 10px; font-size: 12px; line-height: 1.45; border-radius: 7px; border: 1px solid var(--action); background: var(--surface); color: var(--action-ink); font-weight: 600; }
+  .dy-rec { padding: 9px 16px 13px; background: color-mix(in srgb, var(--action-tint) 45%, var(--surface)); border-bottom: 1px solid var(--border-strong); }
+  .dy-card > .dy-rec:last-child { border-bottom: 0; border-radius: 0 0 13px 13px; }
+  .dy-rh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .dy-rh > span { color: var(--ink-2); }
+  .dy-links { display: inline-flex; gap: 2px; }
+  .dy .dy-links button { padding: 3px 9px; border-radius: 8px; color: var(--action-ink); white-space: nowrap; }
+  .dy-links button:hover { background: var(--surface); }
+  .dy-links .dy-ul { border-bottom: 1px solid color-mix(in srgb, var(--action) 45%, transparent); }
+  .dy-strip { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+  .dy .dy-strip button { height: 39px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12px; line-height: 1.3; text-align: center; }
+  .dy .dy-strip button.c { background: var(--c-t); color: var(--c); border-color: transparent; }
+  .dy .dy-strip button.nx { border-style: dashed; border-color: var(--border-strong); }
+  .dy .dy-strip button[aria-current] { background: var(--day); border-color: var(--day); color: #1D1600; }
+  .dy-strip b { display: block; font-size: 13px; font-weight: 700; }
+  .dy-pers { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+  .dy-per { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .dy-per span { font-weight: 500; margin-inline-end: 7px; }
+  .dy .dy-per button { height: 31px; padding-inline: 11px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 13px; }
+  .dy-per button:hover { border-color: var(--action); }
+
+  .dy-selecting { padding-bottom: 84px; }
+  .dy.dy-bulk { position: fixed; z-index: 45; inset-inline-start: var(--rail-w, 0px); inset-inline-end: 0; bottom: calc(14px + var(--tabbar-h, 0px)); margin-inline: auto; width: max-content; max-width: calc(100vw - var(--rail-w, 0px) - 20px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; align-items: center; padding: 7px 12px; background: var(--ink); color: var(--surface); border-radius: 14px; box-shadow: 0 10px 30px rgb(10 42 51 / .28); }
+  body:has(.net-bar-on) .dy.dy-bulk { bottom: calc(8rem + var(--tabbar-h, 0px)); }
+  .dy-bulk > b { padding-inline: 6px 10px; white-space: nowrap; }
+  .dy-bulk button { height: 38px; padding-inline: 10px; border-radius: 8px; white-space: nowrap; background: color-mix(in srgb, var(--surface) 14%, transparent); }
+  .dy-bulk button:hover, .dy-bulk button[aria-expanded="true"] { background: color-mix(in srgb, var(--surface) 30%, transparent); }
+  .dy.dy-bulk button:focus-visible { outline-color: var(--day); }
+}
+@media screen and (max-width: 767px) {
+  .dy-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .dy .dy-strip button { height: 42px; }
+  .dy .dy-links button { padding-block: 8px; }
+  .dy .dy-back { min-height: 36px; }
+  .dy .dy-per button { height: 40px; }
+  .dy-selecting { padding-bottom: 170px; }
+  .dy.dy-bulk { width: auto; inset-inline: 8px; }
+  body:has(.net-bar-on) .dy.dy-bulk { bottom: calc(11rem + var(--tabbar-h, 0px)); }
+  .dy-bulk > b { flex-basis: 100%; text-align: center; }
+  .dy-bulk button { height: 40px; }
+}
+@media screen and (min-width: 768px) and (max-width: 940px) {
+  .dy-strip { grid-template-columns: repeat(16, minmax(0, 1fr)); }
 }

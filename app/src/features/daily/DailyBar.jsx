@@ -35,7 +35,10 @@ const ShiftsButton = ({ ctx }) => {
             <button ref={buttonRef} type="button" className="dy-duty" aria-haspopup="dialog" aria-expanded={open}
                 title="الوجبات العاملة في هذا اليوم. اضغط لمطابقتها مع الواقع" onClick={() => (open ? close(true) : setOpen(true))}>
                 <span className="dy-dw">وجبة 24 ساعة<b>{shifts.s24}</b>صباحي<b>{shifts.day12}</b>مسائي<b>{shifts.night12}</b></span>
-                <span className="dy-ds"><span aria-hidden="true">🔄</span><span className="sr-only">الوجبات العاملة</span> <b>{shifts.s24}</b><i /><b>{shifts.day12}</b><b>{shifts.night12}</b></span>
+                <span className="dy-ds">
+                    <span className="sr-only">الوجبات العاملة: وجبة 24 ساعة {shifts.s24}، صباحي {shifts.day12}، مسائي {shifts.night12}</span>
+                    <span aria-hidden="true">🔄</span> <b aria-hidden="true">{shifts.s24}</b><i aria-hidden="true" /><b aria-hidden="true">{shifts.day12}</b><b aria-hidden="true">{shifts.night12}</b>
+                </span>
                 <span aria-hidden="true">▾</span>
             </button>
             {open && (
