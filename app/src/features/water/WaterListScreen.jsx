@@ -37,11 +37,16 @@ export const WaterListScreen = ({ ctx }) => {
     // صف (معرّف) أو 'bulk': أين يظهر اختيار السبب
     const [picking, setPicking] = React.useState(null);
     React.useEffect(() => { setPicking(null); }, [waterMonth, search, selectedUnit?.name, view.noUnit]);
-    const bulkEmpty = picking === 'bulk' && !selected.length;
-    React.useEffect(() => { if (bulkEmpty) setPicking(null); }, [bulkEmpty]);
+    // ما زال مكانه (أفرغ التحديد أو غيّر جهاز آخر القائمة): يُصفَّر كي لا يبتلع ضغطة Esc
+    const pickGone = picking === 'bulk' ? !selected.length : picking != null && !shownIds.includes(picking);
+    React.useEffect(() => { if (pickGone) setPicking(null); }, [pickGone]);
+    // التركيز يعود إلى الزر إن كان داخل الاختيار الذي أُغلق، ولا يُسحب من مكان آخر
     const cancelPick = (id) => {
         setPicking(null);
-        setTimeout(() => document.querySelector(id === 'bulk' ? '.dy-bulk button' : `#${CSS.escape('listRow-' + id)} .dy-acts button`)?.focus());
+        setTimeout(() => {
+            if (document.activeElement && document.activeElement !== document.body) return;
+            document.querySelector(id === 'bulk' ? '.dy-bulk button' : `#${CSS.escape('listRow-' + id)} .dy-acts button`)?.focus();
+        });
     };
 
     useEscapeSteps(() => {

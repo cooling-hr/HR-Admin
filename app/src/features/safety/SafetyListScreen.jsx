@@ -130,7 +130,9 @@ export const SafetyListScreen = ({ ctx }) => {
         : [];
 
     // ومن فيها لكن الفلتر يخفيه
-    const hidden = searching && !listed.length ? roster.filter(s => matchesStaffSearch(s, search)).length : 0;
+    const hiddenIds = searching && !listed.length
+        ? groupByUnit(org, roster.filter(s => matchesStaffSearch(s, search))).flatMap(g => g.people.map(s => s.id))
+        : [];
 
     return (
         <div className={`tb-page dy dy-list dy-safety${searching ? ' dy-searching' : ''}${selected.length ? ' dy-selecting' : ''}`}>
@@ -153,10 +155,10 @@ export const SafetyListScreen = ({ ctx }) => {
                     )}
                     {searching && !listed.length ? (
                         <EmptySearch query={search} screen="تجهيزات السلامة" onClear={() => setSearch('')}>
-                            {hidden > 0 && (
+                            {hiddenIds.length > 0 && (
                                 <p className="text-xs font-bold text-[color:var(--ink-2)]">
-                                    {peopleCountLabel(hidden)} بهذا البحث خارج فلتر «{FILTERS.find(f => f.key === safetyFilter)?.label}».{' '}
-                                    <button type="button" onClick={() => setSafetyFilter('all')} className="underline font-black text-[color:var(--action-ink)]">اعرض الجميع</button>
+                                    {peopleCountLabel(hiddenIds.length)} بهذا البحث خارج فلتر «{FILTERS.find(f => f.key === safetyFilter)?.label}».{' '}
+                                    <button type="button" onClick={() => { setSafetyFilter('all'); focusRowAfter(hiddenIds, hiddenIds); }} className="underline font-black text-[color:var(--action-ink)]">اعرض الجميع</button>
                                 </p>
                             )}
                             {outside.length > 0 && (

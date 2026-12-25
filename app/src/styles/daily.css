@@ -331,6 +331,7 @@
   .dy.dy-bulk button { color: var(--surface); }
   .dy.dy-bulk [data-picking] select { height: 34px; }
   .dy.dy-bulk [data-picking] button:first-of-type { background: var(--action); color: var(--on-action); }
+  .dy.dy-bulk [data-picking] button:first-of-type:hover:not(:disabled) { background: var(--action-hover); }
   .dy.dy-bulk [data-picking] button:disabled { opacity: .6; }
   .dy-sizes { display: flex; flex-direction: column; gap: 9px; }
   .dy-size { display: flex; flex-direction: column; gap: 3px; font-weight: 500; }
