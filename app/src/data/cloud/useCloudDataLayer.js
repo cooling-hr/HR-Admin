@@ -1226,6 +1226,9 @@ const isInitialCloudLoadCompleteRef = React.useRef(false);
 const stateBaseRef = React.useRef(null);
 // آخر حزمة نعرف أنها على الخادم (قد تكون حزمة دمجها هذا الجهاز ولم تصل الشاشة بعد)
 const serverBundleRef = React.useRef(null);
+// أساس الدمج نسخة مستقلة عن حالة الشاشة: لو عدّل موضعٌ كائناً من الحالة في مكانه لتغيّر الأساس معه، فيُقرأ تعديل هذا
+// الجهاز عند الدمج حذفاً من الزميل ويضيع بصمت (وقع في تسجيل الموقف اليومي، 2026-12-25)
+const detachedCopy = (bundle) => JSON.parse(JSON.stringify(bundle));
 // أختام حفظات تجاوزها حفظ هذا الجهاز: جلبٌ يحمل أحدها لقطة ما قبل حفظنا فلا يُطبَّق.
 // بدل عدّاد الدفعات الذي كان يُسقط أي جلب بدأ أو انتهى أثناء دفعة، فلا يستلم المنظم
 // الذي يحفظ كل بضع ثوانٍ حفظَ زميله أبداً
@@ -1273,9 +1276,14 @@ const isRulesRejection = async (res) => {
         return /permission denied/i.test(body);
     } catch (e) { return false; }
 };
+// انقطاع أقصر من كاشف الانقطاع (جلبتان فاشلتان): الحفظ الذي سقط بالشبكة يُعاد عند أول جلب ناجح بدل انتظار المؤقت
+// (حتى 60 ثانية)، ومرة واحدة لكل تعديل معلّق، فلا يُلغى تباعد المحاولات حين يصل الجلب ويسقط الرفع كل مرة
+const netPushFailRef = React.useRef(false);
+const quickRetryUsedRef = React.useRef(false);
 // فشل الحفظ: يُبقي علامة «غير محفوظ»، ويعرض الخطأ، ويجدول إعادة المحاولة إن طُلب
-const failPush = (error, { retry = false, connected = false } = {}) => {
+const failPush = (error, { retry = false, connected = false, network = false } = {}) => {
     unsavedPushRef.current = true;
+    netPushFailRef.current = network;
     lastFailedBundleRef.current = attemptBundleRef.current;
     setCloudSyncStatus(prev => ({ ...prev, connected, syncing: false, error }));
     if (pushRetryTimerRef.current) {
@@ -1296,6 +1304,8 @@ const failPush = (error, { retry = false, connected = false } = {}) => {
 // نجح الحفظ (أو لا شيء يُحفظ): تُمسح العلامة والعدّاد والمؤقت
 const markPushSaved = () => {
     unsavedPushRef.current = false;
+    netPushFailRef.current = false;
+    quickRetryUsedRef.current = false;
     lastFailedBundleRef.current = null;
     pushRetryAttemptRef.current = 0;
     if (pushRetryTimerRef.current) {
@@ -1366,12 +1376,17 @@ const markNetworkDown = (immediate) => {
 };
 const markNetworkUp = () => {
     netFailRef.current = 0;
-    if (!isOfflineRef.current) return;
-    isOfflineRef.current = false;
-    setIsOffline(false);
-    setJustReconnected(true);
-    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
-    reconnectTimerRef.current = setTimeout(() => setJustReconnected(false), 10000);
+    if (isOfflineRef.current) {
+        isOfflineRef.current = false;
+        setIsOffline(false);
+        setJustReconnected(true);
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = setTimeout(() => setJustReconnected(false), 10000);
+    } else if (netPushFailRef.current && !quickRetryUsedRef.current && pushRetryTimerRef.current) {
+        quickRetryUsedRef.current = true;
+    } else {
+        return;
+    }
     // الحفظ المعلّق لا ينتظر مؤقت إعادة المحاولة (حتى 60 ثانية): يُعاد الآن بالحزمة التي فشلت نفسها
     if (unsavedPushRef.current && pushDataToCloudRef.current) {
         if (pushRetryTimerRef.current) {
@@ -1476,7 +1491,7 @@ const fetchCloudData = async () => {
                             heldBack = true;
                         } else if (cloudData.staffData && Array.isArray(cloudData.staffData) && cloudData.staffData.length > 0) {
                             try {
-                                applyDataBundleToState(cloudData);
+                                applyDataBundleToState(withEmptiedRecords(cloudData));
                                 lastCloudTimeRef.current = cloudData.lastCloudUpdate;
                             } catch (applyErr) {
                                 console.warn('applyDataBundleToState failed — watermark not advanced, will retry next poll:', applyErr);
@@ -1486,7 +1501,10 @@ const fetchCloudData = async () => {
                 }
                 if (unsavedPushRef.current) {
                     // تعديل غير محفوظ: لا نمسح علامة الفشل القائمة (ونضع تنبيه التعارض إن حُجبت لقطة)
-                    setCloudSyncStatus(prev => ({ ...prev, syncing: false, error: heldBack ? 'حفظ مستخدم آخر تعديلات بينما تعديلاتك على هذا الجهاز لم تُحفظ بعد. صدّر نسخة احتياطية (JSON) قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.' : prev.error }));
+                    setCloudSyncStatus(prev => ({ ...prev, syncing: false, error: heldBack ? (pushRetryTimerRef.current && stateBaseRef.current)
+                        // الإعادة مجدولة، وفيها يُدمج التعديلان: لا يُطلب من المستخدم شيء
+                        ? 'تعديلك محفوظ على هذا الجهاز ولم يصل السحابة بعد. حفظ زميل تعديلات أيضاً، وسيُدمج تعديلك معها ويُعاد الحفظ تلقائياً.'
+                        : 'حفظ مستخدم آخر تعديلات بينما تعديلاتك على هذا الجهاز لم تُحفظ بعد. صدّر نسخة احتياطية (JSON) قبل إعادة تحميل الصفحة، فإعادة التحميل تُسقط ما لم يُحفظ.' : prev.error }));
                 } else {
                     // ...prev يُبقي lastSaved: الجلب الناجح ليس حفظاً، ووقت آخر حفظ يبقى ظاهراً في الشريط
                     setCloudSyncStatus(prev => ({ ...prev, connected: true, syncing: false, lastSync: syncClockLabel(), error: null }));
@@ -1579,8 +1597,13 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
     // الحفظ لا يجعل حزمة بُنيت قبله تبدو مبنية على أحدث ما على الخادم
     const knownAtStart = knownServerUpdateRef.current;
     attemptBundleRef.current = bundle;
+    // بصمة ما كتبته هذه الدفعة على الخادم؛ null ما لم تنجح
+    let writtenSignature = null;
     try {
-        const nowIso = (bundle && bundle.lastCloudUpdate) ? bundle.lastCloudUpdate : new Date().toISOString();
+        let nowIso = (bundle && bundle.lastCloudUpdate) ? bundle.lastCloudUpdate : new Date().toISOString();
+        // الختم لا يتكرر: دفعتان من فعل واحد قد تأخذان جزء الألف نفسه، فتُعدّ الثانية «ختماً تجاوزناه» ولا يُطبَّق
+        // جلبها، فيبقى تعديل الزميل المدموج غائباً عن الشاشة؛ ولا يرى الزملاء أن الحزمة تغيّرت
+        while (nowIso === knownAtStart || supersededStampsRef.current.has(nowIso)) nowIso = new Date(new Date(nowIso).getTime() + 1).toISOString();
         // let لا const: حين يسبقنا زميل تُستبدل الحمولة بنسخة مدموجة فيها تعديله وتعديلنا معاً
         let dataPayload = { ...(bundle || (buildCloudBundleRef.current || buildCloudBundle)()), lastCloudUpdate: nowIso };
         if (dataPayload.overtimeByMonth === undefined) dataPayload.overtimeByMonth = overtimeByMonthRef.current;
@@ -1647,7 +1670,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             try {
                 server = await readServerBundle();
             } catch (e) {
-                failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+                failPush('تعذّر الاتصال بالسحابة. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true, network: true });
                 return;
             }
             if (!server) return;
@@ -1712,13 +1735,15 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             // لديه الأحدث بينما حفظه لم يصل، فيتوقف عن سحب تحديثات الزملاء لاحقاً
             knownServerUpdateRef.current = nowIso;
             writeCountRef.current += 1;
-            serverBundleRef.current = dataPayload;
+            const written = detachedCopy(dataPayload);
+            serverBundleRef.current = written;
             lastSyncedSignatureRef.current = payloadSignature;
+            writtenSignature = payloadSignature;
             // الأختام التي تجاوزها هذا الحفظ: جلبٌ متأخر يحملها هو لقطة ما قبله فلا يُطبَّق
             markSuperseded(knownAtStart, basisStamp);
             if (!wasMerged) {
                 // الشاشة هي هذه الحزمة نفسها
-                stateBaseRef.current = dataPayload;
+                stateBaseRef.current = written;
                 lastCloudTimeRef.current = nowIso;
             }
             // وإن دُمج: لا يُقدَّم الأساس ولا ختم الاستطلاع، ليجلب الاستطلاع التالي الحزمة المدموجة
@@ -1776,14 +1801,21 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         }
     } catch (err) {
         console.warn("Could not push to Firebase Cloud:", err);
-        failPush('تعذّر الوصول إلى السحابة. تعديلاتك محفوظة على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true });
+        failPush('تعذّر الوصول إلى السحابة. تعديلاتك محفوظة على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true, network: true });
     } finally {
         isPushingRef.current = false;
         if (pendingPushRef.current) {
             pendingPushRef.current = false;
             const queuedBundle = pendingBundleRef.current;
             pendingBundleRef.current = null;
-            setTimeout(() => pushDataToCloud(queuedBundle), 0);
+            // التعديل الواحد يطلق دفعتين (مراقب التغيير، والحزمة الصريحة من زر التسجيل): المؤجَّلة المطابقة لما
+            // كُتب للتو لا تُرفع ثانية. المقارنة بما كتبته هذه الدفعة لا بـlastSyncedSignatureRef: الاستعادة من
+            // الأرشيف تضبطه على اللقطة قبل رفعها، فكانت ستُسقط
+            const alreadyWritten = queuedBundle && writtenSignature !== null && writtenSignature === cloudPayloadSignature({
+                ...queuedBundle,
+                overtimeByMonth: queuedBundle.overtimeByMonth === undefined ? overtimeByMonthRef.current : queuedBundle.overtimeByMonth
+            });
+            if (!alreadyWritten) setTimeout(() => pushDataToCloud(queuedBundle), 0);
         }
     }
 };
@@ -1980,6 +2012,12 @@ const pushDataToServer = async (customBundle = null) => {
     }
 };
 
+// Firebase لا يخزّن الفارغ: سجلٌ أُلغي آخر ما فيه يغيب من الحزمة كلها، وغيابه يعني أنه فرغ. يُطبَّق على حزمة السحابة التي
+// كتبها إصدار يحمل رقم بنائه وحدها؛ والحزم الأقدم والنسخ الاحتياطية يبقى غياب الحقل فيها «غير معروف» فلا يمحو شيئاً
+const withEmptiedRecords = (bundle) => (bundle && bundle.clientBuild)
+    ? { dailyStatusOverrides: {}, hourlyLeaveRecords: {}, hourlyLeaveTimings: {}, overtimeHoursRecords: {}, mealAuthorizations: {}, ...bundle }
+    : bundle;
+
 // تطبيق حزمة البيانات المجلوبة من السيرفر على React State
 const applyDataBundleToState = (bundle) => {
     if (!bundle || typeof bundle !== 'object') return;
@@ -2025,11 +2063,10 @@ const applyDataBundleToState = (bundle) => {
         safeStorage.setItem('overtimeHoursRecords', JSON.stringify(bundle.overtimeHoursRecords));
     }
     if (bundle.dailyStatusOverrides && typeof bundle.dailyStatusOverrides === 'object') {
-        setDailyStatusOverrides(prev => {
-            const merged = { ...(prev || {}), ...bundle.dailyStatusOverrides };
-            safeStorage.setItem('dailyStatusOverrides', JSON.stringify(merged));
-            return merged;
-        });
+        // استبدال لا ضمّ فوق القديم: يومٌ أُلغي آخر موقف فيه يغيب من الحزمة، وكان الضمّ يبقيه على هذه الشاشة ثم يعيده إلى
+        // السحابة مع أول حفظ منها (2026-12-25)
+        setDailyStatusOverrides(bundle.dailyStatusOverrides);
+        safeStorage.setItem('dailyStatusOverrides', JSON.stringify(bundle.dailyStatusOverrides));
     }
     if (bundle.shiftAnchorDate) {
         setAnchorDate(bundle.shiftAnchorDate);
@@ -2047,8 +2084,9 @@ const applyDataBundleToState = (bundle) => {
     if (bundle.lastCloudUpdate) {
         knownServerUpdateRef.current = bundle.lastCloudUpdate;
         // الشاشة صارت مبنية على هذه الحزمة: أساس الدمج، وهي آخر ما نعرفه على الخادم
-        stateBaseRef.current = bundle;
-        serverBundleRef.current = bundle;
+        const base = detachedCopy(bundle);
+        stateBaseRef.current = base;
+        serverBundleRef.current = base;
     }
     // حالتنا صارت هي هذه الحزمة، فبصمتها هي آخر ما نعلم أنه على الخادم:
     // أي دفعة تالية مطابقة لها هي صدى لما استقبلناه، لا تعديلاً يستحق البثّ.
