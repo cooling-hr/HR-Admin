@@ -82,9 +82,9 @@
 
 **الملفات:** `shell/navSections.js`، `app/StaffSystem.jsx`، `features/units/UnitsScreen.jsx`، `features/units/UnitsToolbar.jsx`، `features/preview/PreviewModal.jsx`.
 
-- [ ] **3.1** يُحذف تبويب `unit-roster`، ورمزه القديم `#/unit-roster` يفتح `#/staff` ويُصحَّح العنوان. كلمة «وحدة» تُضاف إلى `keys` الملاك. تعليق الماء في `navSections.js` يُصحَّح: الاستبعاد صار بـ`staffMaster`.
-- [ ] **3.2** يُحذف فرع `roster` من الشاشة والشريط، ويبقى ما يستعمله كشف الإضافي والترشيح (بطاقات الوحدات، وجدول الوحدة، والبحث) بلا تغيير ظاهر.
-- [ ] **3.3** يُحذف ما لا قارئ له بعد `grep`: `selectedSafetyIds` و`bulkSafetyDate` إن استُبدلتا، و`listJumpRef` إن لم يبق له عمل، و`staffFilter` في المواضع الميتة، والاستيرادات. قيم العرض التي تقرؤها الأوراق (`maaMorning`، `maaShift`، `units`) لا تُمس إن كان لها قارئ.
+- [x] **3.1** يُحذف تبويب `unit-roster`، ورمزه القديم `#/unit-roster` يفتح `#/staff` ويُصحَّح العنوان. كلمة «وحدة» تُضاف إلى `keys` الملاك. تعليق الماء في `navSections.js` يُصحَّح: الاستبعاد صار بـ`staffMaster`.
+- [x] **3.2** يُحذف فرع `roster` من الشاشة والشريط، ويبقى ما يستعمله كشف الإضافي والترشيح (بطاقات الوحدات، وجدول الوحدة، والبحث) بلا تغيير ظاهر.
+- [x] **3.3** يُحذف ما لا قارئ له بعد `grep`: `selectedSafetyIds` و`bulkSafetyDate` إن استُبدلتا، و`listJumpRef` إن لم يبق له عمل، و`staffFilter` في المواضع الميتة، والاستيرادات. قيم العرض التي تقرؤها الأوراق (`maaMorning`، `maaShift`، `units`) لا تُمس إن كان لها قارئ.
 
 **القبول:** لقطات كشف الإضافي والترشيح والتقييم وضبط الوقت مطابقة لما قبل المرحلة.
 

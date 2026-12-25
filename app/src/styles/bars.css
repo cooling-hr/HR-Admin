@@ -28,7 +28,10 @@
   .tb-sw button:focus-visible { outline-offset: -2px; }
 
   .tb-pick { flex-shrink: 0; max-width: 160px; height: 36px; padding-inline: 8px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 500; cursor: pointer; }
-  .tb-pick.on { border-color: var(--action); background: var(--action-tint); }
+  /* !important: قاعدة select الليلية في القالب تحمله فتمحو التمييز */
+  .tb-pick.on { border-color: var(--action) !important; background-color: var(--action-tint) !important; }
+  /* ليلاً --surface أغمق من المسار فيبدو الخيار المفعّل حفرة لا حبّة، كما عولج seg-track في القالب */
+  html[data-theme="dark"] :is(.tb-sw, .dy-sw) button[aria-pressed="true"] { background: #2C4A54; }
 
   .tb-btn, .tb-more > div > button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; height: 36px; padding-inline: 13px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 500; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
   .tb-more:empty { display: none; }

@@ -4,8 +4,8 @@
 //
 // الماء والسلامة قسمان منفصلان عمداً، ولا يُجمعان مهما بدا أنهما «صرف مستحقات»: الحدّ بينهما حدّ
 // مسؤولية لا حدّ نشاط — الماء من اختصاص الكادر الإداري، والسلامة من اختصاص الكادر الفني، ومن يدخل
-// أحدهما ليس بالضرورة صاحب صلاحية في الآخر (safety مفتاح صلاحية مستقل في canEdit، والماء ليس له
-// مفتاح أصلاً). جمعُهما مرة واحدة وضع منطقة محكومة بصلاحية بجانب منطقة ليست كذلك — لا تُعِده.
+// أحدهما ليس بالضرورة صاحب صلاحية في الآخر (safety مفتاح صلاحية مستقل في canEdit، والاستبعاد من الماء
+// بصلاحية staffMaster). جمعُهما مرة واحدة وضع منطقة محكومة بصلاحية بجانب منطقة ليست كذلك — لا تُعِده.
 // والدورات، حين تُضاف، قسم فنّي ثالث لا تبويب تحت أيٍّ منهما.
 // والتقييم تبويب مستقل لا تصفية داخل «الملاك»: evaluation مفتاح صلاحية قائم بذاته في canEdit.
 // الرئيسية في الشريط الجانبي وحده: بلا تبويبات فليست من NAV_SECTIONS
@@ -19,8 +19,7 @@ export const HOME_ELEMENTS = {
 
 export const NAV_SECTIONS = [
     { id: 'people', icon: '🧑‍💼', label: 'المنتسبون', tabs: [
-        { id: 'staff', icon: '🗂️', label: 'الملاك', view: 'all', search: 'table', keys: 'منتسب موظف إضافة استمارة' },
-        { id: 'unit-roster', icon: '🏢', label: 'ملاك الوحدات', view: 'units', sub: 'roster', search: 'units', keys: 'وحدة' },
+        { id: 'staff', icon: '🗂️', label: 'الملاك', view: 'all', search: 'table', keys: 'منتسب موظف إضافة استمارة وحدة الوحدات' },
         { id: 'evaluation', icon: '⭐', label: 'التقييم', view: 'evaluation', search: 'table', keys: 'تقدير' }
     ] },
     { id: 'attendance', icon: '🕒', label: 'الدوام', tabs: [
@@ -54,8 +53,13 @@ export const findTab = (id) => {
 
 export const tabHref = (id) => (id === 'home' ? '#/' : '#/' + id);
 
+// تبويب حُذف وحلّ محله غيره: رابطه القديم يفتح البديل
+const MOVED_TABS = { 'unit-roster': 'staff' };
+const hashId = (hash) => String(hash || '').replace(/^#\/?/, '');
+export const movedHref = (hash) => (MOVED_TABS[hashId(hash)] ? tabHref(MOVED_TABS[hashId(hash)]) : null);
+
 // رمز غير معروف في العنوان يفتح الرئيسية لا شاشة فارغة
 export const tabFromHash = (hash) => {
-    const id = String(hash || '').replace(/^#\/?/, '');
+    const id = hashId(hash);
     return findTab(id) ? id : 'home';
 };

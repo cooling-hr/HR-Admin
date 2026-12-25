@@ -4,7 +4,7 @@ import { DateField } from '../../ui/DatePicker';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { OPEN_ENDED_PERIOD_TYPES, quickPeriodEnd, statusButtonLabel, STATUS_BUTTON_GROUPS } from '../../domain/periods';
 
-// معالج الفترة السريعة من قائمة الحالة. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
+// نافذة «تسجيل فترة» وتعديلها، تُفتح من الموقف اليومي. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const QuickPeriodModal = ({ ctx }) => {
     const { quickPeriod, saveQuickPeriod, setQuickPeriod } = ctx;

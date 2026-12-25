@@ -10,7 +10,7 @@ const addDaysStr = (dateStr, n) => {
     return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
 };
 
-// شريط تنبيه أعلى شاشات الوحدات (ملاك الوحدات، والموقف، وضبط الوقت، والإضافي، والترشيح): دورة مرشحة اقتربت أو بدأت ولم تُوزَّع وجباتها
+// شريط تنبيه أعلى شاشات الوحدات (الموقف، وضبط الوقت، والإضافي، والترشيح): دورة مرشحة اقتربت أو بدأت ولم تُوزَّع وجباتها
 export const PendingNominationAlert = ({ ctx }) => {
     const { pendingNomCycles, setShiftAssignmentKey } = ctx;
     if (!pendingNomCycles.length) return null;

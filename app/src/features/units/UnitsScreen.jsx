@@ -3,7 +3,6 @@ import { PageHeader } from '../../ui/PageHeader';
 import { EmptySearch } from '../../ui/EmptySearch';
 import { Button } from '../../ui/Button';
 import { MoreMenu } from '../../ui/MoreMenu';
-import { Segmented } from '../../ui/Segmented';
 import { TimeFormView } from './TimeFormView';
 import { DailyScreen } from '../daily/DailyScreen';
 import { PeriodToolbar } from './PeriodToolbar';
@@ -14,26 +13,24 @@ import { HEAD_CELL } from '../../ui/toolbarStyles';
 import { ARABIC_MONTH_NAMES, localDateStr } from '../../core/dates';
 import { getThreeName, getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { getMissingFields } from '../../domain/employees';
-import { timeFormTitle } from '../../domain/timeForm';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { withOvertimeMonth } from '../../domain/overtimeMonths';
 import { previousMonthStr } from '../../domain/water';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
 import { unitJustification, unitNames } from '../../domain/org';
-import { rosterDoc } from '../staffList/rosterDoc';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 
-// شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
+// شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { endLegacyStatus, periodAlerts, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit,setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit,setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw } = ctx;
+    const { endLegacyStatus, periodAlerts, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit,setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, setSelectedUnit,setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw } = ctx;
     const searchActive = !!periodSearchQuery.trim();
-    // تبويبا العمل الإضافي والترشيح يشتركان مع «ملاك الوحدات» في الوحدات نفسها، ولكل منهما بطاقته وعموده
+    // تبويبا العمل الإضافي والترشيح يشتركان في بطاقات الوحدات وجدولها، ولكل منهما بطاقته وعموده
     const overtimeTab = unitsSubView === 'overtime';
     const nominateTab = unitsSubView === 'nominate';
     // اليوم بالتوقيت المحلي (لا toISOString)
     const todayStr = localDateStr();
-    // إضافة موظف إلى سلة الإضافي أو إخراجه منها (زر «إضافة / مشمول» في الملاك ونتائج البحث)
+    // إضافة موظف إلى سلة الإضافي أو إخراجه منها (زر «إضافة / مشمول» في جدول الوحدة ونتائج البحث)
     // الكشف مستقل لكل شهر: الشهر المختار في المنتقي (والفارغ = الشهر الحالي)، والحفظ المحلي في StaffSystem
     const overtimeMonthKey = overtimeListMonth || todayStr.slice(0, 7);
     const overtimeIds = overtimeByMonth[overtimeMonthKey] || [];
@@ -183,12 +180,9 @@ export const UnitsScreen = ({ ctx }) => {
     };
     const openOvertimePreview = () => openReport(buildOvertimeDoc, '❌ خطأ في تحضير كشف الإضافي: ');
     const downloadOvertime = () => downloadReport(buildOvertimeDoc, '❌ خطأ في تصدير كشف الإضافي: ');
-    // ملاك الوحدة المختارة
+    // منتسبو الوحدة المختارة
     const unitStaff = selectedUnit ? staff.filter(s => s.unit === selectedUnit.name) : [];
     const sortedStaff = selectedUnit ? sortByJobTitleHierarchy(unitStaff, selectedUnit.name) : [];
-    const buildRosterDoc = () => rosterDoc(sortedStaff);
-    const openRosterPreview = () => openReport(buildRosterDoc, '❌ خطأ في تحضير المعاينة: ');
-    const downloadRoster = () => exportUnits(buildRosterDoc());
     // عند تغيير الوحدة والصفحة ممرَّرة يعود رأس البطاقة إلى أعلى الشاشة، لا وسط قائمة الوحدة السابقة
     const unitCardRef = React.useRef(null);
     const shownUnitName = selectedUnit ? selectedUnit.name : '';
@@ -433,7 +427,7 @@ export const UnitsScreen = ({ ctx }) => {
                     description: overtimeIds.length > 0
                         ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
                         : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`
-                } : nominateTab ? {
+                } : {
                     icon: <span className="text-xl">🎯</span>,
                     title: 'ترشيح المناوبين',
                     description: nominatePeriod
@@ -441,10 +435,6 @@ export const UnitsScreen = ({ ctx }) => {
                         : nominationCycles.length > 0
                             ? `${nominationCycles.length} فترة محفوظة`
                             : 'رشّح مناوبين لفترة (3 أو 6 أشهر) ثم اختر الأشخاص من الوحدات.'
-                } : {
-                    icon: 'building-2',
-                    title: 'الوحدات الإدارية',
-                    description: 'اختر وحدة لعرض موظفيها'
                 };
 
                 return (
@@ -454,7 +444,7 @@ export const UnitsScreen = ({ ctx }) => {
                         </div>
 
                         <StickyBar>
-                            <UnitsToolbar ctx={{ org, unitsSubView, selectedUnit, setSelectedUnit, searchActive, setPeriodSearchQuery, unitCount: sortedStaff.length, openRosterPreview, downloadRoster, overtimeMonthKey, setOvertimeListMonth, overtimeMonthLabel, overtimeIds, setOvertimeIds, openOvertimePreview, downloadOvertime, prevOvertimeEligible, prevOvertimeLabel, copyPrevOvertime, nominatePeriod, setNominateModal, setShowSquadSchedule }} />
+                            <UnitsToolbar ctx={{ org, unitsSubView, selectedUnit, setSelectedUnit, searchActive, setPeriodSearchQuery, overtimeMonthKey, setOvertimeListMonth, overtimeMonthLabel, overtimeIds, setOvertimeIds, openOvertimePreview, downloadOvertime, prevOvertimeEligible, prevOvertimeLabel, copyPrevOvertime, nominatePeriod, setNominateModal, setShowSquadSchedule }} />
                         </StickyBar>
 
                         {nominateTab && nominationCycles.length > 0 && (
@@ -532,7 +522,7 @@ export const UnitsScreen = ({ ctx }) => {
                                     </table>
                                 </FreezePane>
                             ) : (
-                                <EmptySearch query={periodSearchQuery} screen={{ overtime: 'كشف الإضافي', nominate: 'ترشيح المناوبين' }[unitsSubView] || 'ملاك الوحدات'} onClear={() => setPeriodSearchQuery('')} />
+                                <EmptySearch query={periodSearchQuery} screen={overtimeTab ? 'كشف الإضافي' : 'ترشيح المناوبين'} onClear={() => setPeriodSearchQuery('')} />
                             )
                         ) : !selectedUnit ? (
                             // عرض الملصقات

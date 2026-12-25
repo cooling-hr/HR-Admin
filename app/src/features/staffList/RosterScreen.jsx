@@ -1,5 +1,4 @@
 import React from 'react';
-import { matchesStaffSearch } from '../../core/arabic';
 import { peopleCountLabel } from '../../domain/dailyBoard';
 import { getMissingFields, isContractEmployee } from '../../domain/employees';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
@@ -13,10 +12,12 @@ import { RosterBar } from './RosterBar';
 import { StaffFile } from './StaffFile';
 import { rosterDoc } from './rosterDoc';
 
+const onPhone = () => window.matchMedia('(max-width: 767px)').matches;
+
 // «الملاك»: الوحدات، ثم الأسماء، ثم ملف المنتسب. يرسم فقط؛ الحالة والحذف في StaffSystem.
 // current المعروض بعد نوع الدوام و«بيانات ناقصة» والبحث (rowsFor)
 export const RosterScreen = ({ ctx }) => {
-    const { org, current, staffToday, staffRaw, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view, fileId, setFileId, fileOpen, setFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits } = ctx;
+    const { org, current, staffToday, staffRaw, searchMatches, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view, fileId, setFileId, fileOpen, setFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits } = ctx;
     const searching = !!search.trim();
     const manage = canEdit('staffMaster');
     const scope = unitScope({ org, people: current, countOf: l => l.length, countTitle: 'منتسبون', selectedUnit, setSelectedUnit, view });
@@ -36,13 +37,18 @@ export const RosterScreen = ({ ctx }) => {
         if (row) list.scrollTop = row.offsetTop - list.clientHeight / 2;
     }, []);
     const pick = (id, open) => { setFileId(id); if (open) setFileOpen(true); };
-    const closeFile = () => {
-        setFileOpen(false);
-        setTimeout(() => listRef.current?.querySelector('[aria-current]')?.focus({ preventScroll: true }));
-    };
+    const focusRow = () => setTimeout(() => (listRef.current?.querySelector('[aria-current]') || listRef.current)?.focus());
+    const closeFile = () => { setFileOpen(false); focusRow(); };
+    // الملف طبقة على الهاتف وحده: ينتقل التركيز إليه. وفي غيره لا يبقى «مفتوحاً» فيغطي الشاشة إن ضاقت النافذة
+    const fileRef = React.useRef(null);
+    React.useEffect(() => {
+        if (!fileOpen) return;
+        if (!emp || !onPhone()) setFileOpen(false);
+        else fileRef.current?.focus({ preventScroll: true });
+    }, [fileOpen, openId]);
     // على الهاتف وحده: الملف فوق القائمة، وEsc يغلقه
     useEscapeSteps(() => {
-        if (!fileOpen || !window.matchMedia('(max-width: 767px)').matches) return false;
+        if (!fileOpen || !onPhone()) return false;
         closeFile();
         return true;
     });
@@ -54,7 +60,7 @@ export const RosterScreen = ({ ctx }) => {
         return sortByJobTitleHierarchy(staffToday.filter(s => s.unit === scope.unit.name && shown.has(s.id)), scope.unit.name);
     };
     const printCount = unitSheet ? listed.length : current.length;
-    const printScope = `${unitSheet ? `لوحدة ${scope.unit.shortName}` : 'لكل الوحدات'} (${peopleCountLabel(printCount)})`;
+    const printScope = `${searching ? 'لنتائج البحث' : unitSheet ? `لوحدة ${scope.unit.shortName}` : 'لكل الوحدات'} (${peopleCountLabel(printCount)})`;
     const onPrint = unitSheet ? () => openReport(() => ({ ...rosterDoc(unitList()), view: 'units' }), '❌ خطأ في تحضير المعاينة: ') : openStaffPreview;
     const onExcel = unitSheet ? () => exportUnits(rosterDoc(unitList())) : downloadStaffExcel;
     const openDocuments = (s) => {
@@ -64,7 +70,7 @@ export const RosterScreen = ({ ctx }) => {
 
     // أعداد الشريط لما يظهر عند الضغط: الوحدة المختارة أو البحث، لا الشعبة كلها
     const missingCount = listed.filter(s => getMissingFields(s).length > 0).length;
-    const inView = staffToday.filter(s => (searching ? matchesStaffSearch(s, search) : scope.inScope(s)));
+    const inView = searching ? searchMatches : staffToday.filter(scope.inScope);
     const workCounts = {
         all: inView.length,
         morning: inView.filter(s => s.workType === 'صباحي' && !isContractEmployee(s)).length,
@@ -75,7 +81,7 @@ export const RosterScreen = ({ ctx }) => {
     const title = `${searching ? 'نتائج البحث' : scope.title}، ${count}`;
 
     return (
-        <div className={`tb-page dy dy-people${searching ? ' dy-searching' : ''}${fileOpen ? ' pf-open' : ''}`}>
+        <div className={`tb-page dy dy-people${searching ? ' dy-searching' : ''}${fileOpen && emp ? ' pf-open' : ''}`}>
             <StickyBar className="tb-sticky">
                 <RosterBar ctx={{ title, missingOnly, setMissingOnly, missingCount, staffFilter, setStaffFilter, workCounts, canAdd: manage, openNewEmployee, setShowPrintForm, printCount, printScope, onExcel, onPrint }} />
             </StickyBar>
@@ -90,12 +96,15 @@ export const RosterScreen = ({ ctx }) => {
                         </select>
                     )}
                     <div className="pf">
-                        <NamesList ctx={{ org, groups, headings: searching || scope.headings, shownIds, currentId: openId, pick, searchHit: searching, listRef }} />
-                        {emp && <StaffFile key={emp.id} ctx={{ emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, manage, openEditModal, openDocuments, openEmployeeIn, onBack: closeFile,
+                        <NamesList ctx={{ org, groups, headings: searching || scope.headings, shownIds, currentId: openId, pick, searchHit: searching, listRef,
+                            onShowAll: missingOnly || staffFilter !== 'all' ? () => { setMissingOnly(false); setStaffFilter('all'); focusRow(); } : null }} />
+                        {emp && <StaffFile key={emp.id} ctx={{ emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onBack: closeFile,
                             onDelete: (s) => {
                                 const at = shownIds.indexOf(s.id);
                                 const next = shownIds[at + 1] ?? shownIds[at - 1];
-                                if (deleteEmployee(s) && next !== undefined) setFileId(next);
+                                if (!deleteEmployee(s)) return;
+                                if (next !== undefined) setFileId(next);
+                                if (next === undefined || !onPhone()) focusRow();
                             } }} />}
                     </div>
                 </div>

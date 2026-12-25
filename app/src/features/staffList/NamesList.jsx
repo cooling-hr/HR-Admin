@@ -6,7 +6,7 @@ import { UnitRows } from '../lists/unitList';
 // عمود الأسماء. التركيز متنقل: Tab يدخل على الاسم المفتوح، والأسهم تنتقل وتفتح الملف.
 // data-keep-focus: لا يعود المؤشر إلى صندوق البحث بعد النقر هنا (ui/SearchBox)
 export const NamesList = ({ ctx }) => {
-    const { org, groups, headings, shownIds, currentId, pick, searchHit, listRef } = ctx;
+    const { org, groups, headings, shownIds, currentId, pick, searchHit, listRef, onShowAll } = ctx;
     const onKeyDown = (e) => {
         const at = shownIds.indexOf(currentId);
         const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shownIds.length - 1 }[e.key];
@@ -32,10 +32,15 @@ export const NamesList = ({ ctx }) => {
         );
     };
     return (
-        <nav ref={listRef} className="dy-card pf-list" aria-label="المنتسبون" data-keep-focus="" onKeyDown={onKeyDown}>
+        <nav ref={listRef} tabIndex={-1} className="dy-card pf-list" aria-label="المنتسبون" data-keep-focus="" onKeyDown={onKeyDown}>
             {shownIds.length
                 ? <UnitRows org={org} groups={groups} headings={headings} renderRow={renderRow} />
-                : <p className="dy-none">لا أحد في هذا العرض.</p>}
+                : (
+                    <div role="status" className="dy-none">
+                        <p>لا أحد في هذا العرض.</p>
+                        {onShowAll && <button type="button" className="pf-all" onClick={onShowAll}>اعرض الجميع</button>}
+                    </div>
+                )}
         </nav>
     );
 };

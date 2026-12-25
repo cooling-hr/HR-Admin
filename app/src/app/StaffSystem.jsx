@@ -1,31 +1,25 @@
 import React from 'react';
-import ReactDOM from 'react-dom';   // لـcreatePortal في بطاقة الموظف، لا للتركيب (التركيب في ملف المدخل)
-import { FIELD_NAMES_AR, mergeKeyOf, ownKey, ATTENDANCE_PARTS, isValidAttendanceValue, analyzeMergePeriods, analyzeMergeAttendance, analyzeMerge, fillMissingTimings } from '../domain/merge';
-import { getJobRank, sortByJobNumber, sortByJobNumberOnly, sortByJobTitleHierarchy, ensureTopTwo, sortByUnit } from '../domain/sorting';
+import { mergeKeyOf, ownKey, ATTENDANCE_PARTS, isValidAttendanceValue, analyzeMergeAttendance, analyzeMerge, fillMissingTimings } from '../domain/merge';
+import { sortByJobNumber, sortByJobNumberOnly, sortByJobTitleHierarchy, ensureTopTwo, sortByUnit } from '../domain/sorting';
 import { headquartersUnit, unitJustification, unitNames } from '../domain/org';
-import { CONTRACT_TITLES, isContractEmployee, contractTypeOf, getMissingFields } from '../domain/employees';
+import { isContractEmployee, getMissingFields } from '../domain/employees';
 import { getWaterSeasonalRate, WATER_LEAVE_TALLY_TYPES, WATER_NEXT_MONTH_TYPES, previousMonthStr, isShiftOnDutyStatus, waterAdjustOf } from '../domain/water';
 import { workOn, activeWorkPoint, describeWorkHistory, employeeOn, isThreeShiftOn, nominate,cancelNomination, setWorkFrom, assignSquad, renewShift, returnToMorning, pendingNominations, setShiftEnd, hasOpenEndedShift } from '../domain/workHistory';
 import { shiftLeaveCarry, shiftLeaveCarryNote } from '../domain/shiftLeave';
-import { getSafetyStatus, isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
-import { evaluationMonthInfo, statusOn, statusButtonLabel, PERIOD_TYPES, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodEndOf, periodsOverlap, periodIdentityOf, periodMergeKeyOf, samePeriodDates, samePeriodExtras, periodPhaseOf, quickPeriodEnd, isLongOrMaternityLeave, LONG_ABSENCE_TYPES } from '../domain/periods';
-import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, normalizeArabicText, ARABIC_ONES, ARABIC_TEENS, ARABIC_TENS, ARABIC_HUNDREDS, numberChunkToArabicWords, arabicManualDaysCount, arabicHoursCount, formatMobileNumber, fixPhoneNumber } from '../core/arabic';
+import { isInSafetyRoster, safetyFilterGroup } from '../domain/safety';
+import { evaluationMonthInfo, statusOn, statusButtonLabel, OPEN_ENDED_PERIOD_TYPES, periodsOf, getActivePeriod, periodIdentityOf, quickPeriodEnd, isLongOrMaternityLeave } from '../domain/periods';
+import { normalizeArabic, normalizeJobNumber, matchesStaffSearch, guessGender, normalizeGender, getThreeName, getTripleName, numberChunkToArabicWords, arabicHoursCount, fixPhoneNumber } from '../core/arabic';
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
 import { sanitizeOvertimeByMonth } from '../domain/overtimeMonths';
-import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
-import { ICON_PATHS, Icon, SAFETY_VEST_IMG, SAFETY_BOOT_IMG } from '../ui/Icon';
-import { Segmented } from '../ui/Segmented';
-import { Button } from '../ui/Button';
+import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, formatDateToString, parseExcelDate, ISO_DAY } from '../core/dates';
 import { refocusAfterModalClose } from '../ui/SearchBox';
-import { StatusBadge } from '../ui/StatusBadge';
-import { PageHeader } from '../ui/PageHeader';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { useHomeStats, zoomKey } from '../features/home/useHomeStats';
 import { useDailyView } from '../features/daily/useDailyView';
 import { BULK_STATUSES, buildBoard, bulkSummary, peopleCountLabel, planBulkStatus, withDayValues, withoutDayValues } from '../domain/dailyBoard';
 import { buildNamesDoc, namesQuestion, refreshRows } from '../features/home/namesDoc';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
-import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
+import { findTab, tabHref, tabFromHash, movedHref } from '../features/shell/navSections';
 import { WaterListScreen } from '../features/water/WaterListScreen';
 import { SafetyListScreen } from '../features/safety/SafetyListScreen';
 import { WaterMemoScreen } from '../features/water/WaterMemoScreen';
@@ -170,6 +164,12 @@ const BUILD_LABEL = (() => {
             React.useEffect(() => {
                 // عنوان تبويب لم يعد موجوداً (مثل #/query) يفتح الرئيسية ويُصحَّح
                 const onHash = () => {
+                    const moved = movedHref(window.location.hash);
+                    if (moved) {
+                        // يُصحَّح العنوان بلا خطوة في سجل المتصفح؛ وإن رفضه المتصفح يعيد تغييرُ العنوان استدعاءَ الدالة
+                        try { window.history.replaceState(null, '', moved); }
+                        catch (e) { window.location.hash = moved; return; }
+                    }
                     const id = tabFromHash(window.location.hash);
                     if (id === 'home' && !['', '#', '#/'].includes(window.location.hash)) goHome(); else setNavTab(id);
                 };
@@ -220,7 +220,7 @@ const BUILD_LABEL = (() => {
                 // عنصر مثبّت على الشاشة داخل الحاوية لحظة التبديل (نافذة، أو شريط حفظ الترشيح): تُترك بلا
                 // حركة، لأن transform يحبس النافذة في سياق تكديس وينقل الشريط إلى أسفل الصفحة ثم يقفز.
                 // بقية النوافذ تُفتح بنقرة المستخدم، ولا نقرة ممكنة خلال 220ms التي تلي نقرته على التبويب.
-                if (el.querySelector('.fixed')) return;
+                if (el.querySelector('.fixed, .pf-open')) return;
 
                 // داخل القسم يدخل المحتوى من جهة التبويب الجديد، وفيما عداه من أسفل
                 const from = findTab(prevNavTabRef.current), to = findTab(navTab);
@@ -273,8 +273,6 @@ const BUILD_LABEL = (() => {
             }, []);
 
             const [selectedUnit, setSelectedUnit] = useState(null);
-            const [selectedSafetyIds, setSelectedSafetyIds] = useState([]);
-            const [bulkSafetyDate, setBulkSafetyDate] = useState('');
             // آخر تحديث جماعي لتاريخ التجهيز، للتراجع عنه: { prev: {id: التاريخ السابق}, applied, count }
             const [safetyUndo, setSafetyUndo] = useState(null);
             // كشف الساعات الإضافية لكل شهر: { 'YYYY-MM': [معرّفات] } (طلب أسامة 2026-12-17)
@@ -298,8 +296,8 @@ const BUILD_LABEL = (() => {
             };
 
             // ===== الموقف اليومي والمطابقة للوجبات =====
-            // الشاشة الفرعية لتبويبات الوحدات، مشتقة من التبويب: roster | dailyStatus | periodReport | overtime | nominate | dutyMeals
-            const unitsSubView = view === 'units' ? activeNav.tab.sub : 'roster';
+            // الشاشة الفرعية لتبويبات الوحدات، مشتقة من التبويب: dailyStatus | periodReport | overtime | nominate | dutyMeals
+            const unitsSubView = view === 'units' ? activeNav.tab.sub : null;
             const [pendingShiftConfirm, setPendingShiftConfirm] = useState(null);
             
             // ===== منظم الموقف ومدخل البيانات =====
@@ -691,10 +689,6 @@ const BUILD_LABEL = (() => {
 
 
 
-            React.useEffect(() => {
-                setSelectedSafetyIds([]);
-                setBulkSafetyDate('');
-            }, [navTab]);
             const [search, setSearch] = useState('');
             const [editingEmployee, setEditingEmployee] = useState(null);
             // «اعتباراً من» لتعديل نوع الدوام/الوجبة، وما عدّله المستخدم فيها (null = لم يعدّل)
@@ -2474,7 +2468,7 @@ const BUILD_LABEL = (() => {
                                 content: `━━━ ${unitName} ━━━`
                             });
                             
-                            // نفس معيار الترتيب المعروض على الشاشة («ملاك الوحدات» و«الموقف اليومي»)،
+                            // نفس معيار الترتيب المعروض على الشاشة («الملاك» و«الموقف اليومي»)،
                             // فلا يختلف التصدير/الطباعة عمّا يراه المدخِل حيّاً — والعقود تنتهي آخر كل وحدة
                             let sortedStaff = sortByJobTitleHierarchy(unitDailyStaff, unitName);
                             if (unitName === headquartersUnit(org)) {
@@ -3416,38 +3410,9 @@ const BUILD_LABEL = (() => {
                 [staff, staffToday, waterMonthFirst]
             );
 
-            const stats = useMemo(() => ({
-                total: staffToday.length,
-                shift: staffToday.filter(s => s.workType === 'مناوب').length,
-                morning: staffToday.filter(s => s.workType === 'صباحي' && !isContractEmployee(s)).length,
-                contract: staffToday.filter(s => isContractEmployee(s)).length,
-                contract315: staffToday.filter(s => contractTypeOf(s) === 'عقد 315').length,
-                contractGov: staffToday.filter(s => contractTypeOf(s) === 'عقد المحافظة').length,
-                contractUnclassified: staffToday.filter(s => contractTypeOf(s) === 'غير مصنّف').length,
-                maaMorning: staffWater.filter(s =>
-                    s.workType === 'صباحي' &&
-                    !excludedWaterIds.has(s.id)
-                ).length,
-                maaShift: staffWater.filter(s =>
-                    s.workType === 'مناوب' &&
-                    !excludedWaterIds.has(s.id)
-                ).length,
-                evaluation: staffToday.filter(s => {
-                    if (isContractEmployee(s)) return false;
-                    const info = evaluationInfo.get(s.id);
-                    return !(info && info.excluded);
-                }).length,
-                active: staffToday.filter(s => s.status === 'نشط').length,
-                inCourse: staffToday.filter(s => s.status === 'في دورة').length,
-                male: staffToday.filter(s => s.gender === 'ذكر').length,
-                female: staffToday.filter(s => s.gender === 'أنثى').length,
-                safety: staffToday.filter(isInSafetyRoster).length,
-                missingData: staffToday.filter(s => getMissingFields(s).length > 0).length
-            }), [staffToday, staffWater, waterMonth, excludedWaterIds, evaluationInfo]);
-
             // أعداد هادئة على التبويبات (في الرئيسية والشريط العلوي): تدل على مكان من نُقل
             const navBadges = useMemo(() => {
-                if (stats.total === 0) return {};
+                if (!staffToday.length) return {};
                 const shiftNow = new Set(staffToday.filter(s => s.workType === 'مناوب').map(s => s.id));
                 return {
                     // المناوبون تُخرجهم شاشة الإضافي تلقائياً حين تُفتح، فلا يختلف العددان
@@ -3455,7 +3420,7 @@ const BUILD_LABEL = (() => {
                     nominate: nominateBasket.length || null,
                     'water-excluded': staffWater.filter(s => excludedWaterIds.has(s.id)).length || null
                 };
-            }, [stats, staffToday, staffWater, excludedWaterIds, overtimeIds, nominateBasket]);
+            }, [staffToday, staffWater, excludedWaterIds, overtimeIds, nominateBasket]);
 
             // ما يحتاج عملاً: عدد أحمر يُنقر بجانب التبويب، ونقطة على قسمه في الشريط الجانبي. لا يُرسم صفر
             const navAlerts = {};
@@ -5915,7 +5880,7 @@ return (
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ endLegacyStatus, periodAlerts, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit, setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ endLegacyStatus, periodAlerts, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit, setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterListScreen key="excluded" ctx={{ org, excludedTab: true, people: staffWater.filter(s => excludedWaterIds.has(s.id)), current, staffWater, excludedWaterIds, waterMonth, setWaterMonth, search, setSearch, setWaterAdjust, setManyWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster'), selectedUnit, setSelectedUnit, view: excludedView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
@@ -5927,7 +5892,7 @@ return (
                         ) : view === 'safety' ? (
                             <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : navTab === 'staff' ? (
-                            <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
+                            <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (
                             <EvaluationScreen ctx={{ current, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setEvalMonth, evalMonth, evaluationInfo, search, setSearch }} />
                         )}

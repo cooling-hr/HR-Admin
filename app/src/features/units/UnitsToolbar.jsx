@@ -5,9 +5,9 @@ import { MonthStepper } from '../../ui/MonthStepper';
 import { OutputButtons } from '../../ui/OutputButtons';
 import { FIELD, FIELD_ACTIVE, FIELD_IDLE, TOUCH } from '../../ui/toolbarStyles';
 
-// شريط «ملاك الوحدات» و«العمل الإضافي» و«ترشيح المناوبين» الثابت: الوحدة وأدوات التبويب ثم المخرجان
+// شريط «العمل الإضافي» و«ترشيح المناوبين» الثابت: الوحدة وأدوات التبويب، ومخرجا كشف الإضافي
 export const UnitsToolbar = ({ ctx }) => {
-    const { org, unitsSubView, selectedUnit, setSelectedUnit, searchActive, setPeriodSearchQuery, unitCount, openRosterPreview, downloadRoster, overtimeMonthKey, setOvertimeListMonth, overtimeMonthLabel, overtimeIds, setOvertimeIds, openOvertimePreview, downloadOvertime, prevOvertimeEligible, prevOvertimeLabel, copyPrevOvertime, nominatePeriod, setNominateModal, setShowSquadSchedule } = ctx;
+    const { org, unitsSubView, selectedUnit, setSelectedUnit, searchActive, setPeriodSearchQuery, overtimeMonthKey, setOvertimeListMonth, overtimeMonthLabel, overtimeIds, setOvertimeIds, openOvertimePreview, downloadOvertime, prevOvertimeEligible, prevOvertimeLabel, copyPrevOvertime, nominatePeriod, setNominateModal, setShowSquadSchedule } = ctx;
     const overtimeTab = unitsSubView === 'overtime';
     const nominateTab = unitsSubView === 'nominate';
 
@@ -66,9 +66,6 @@ export const UnitsToolbar = ({ ctx }) => {
                 </div>
 
                 {/* القائمة ⋯ خارج صندوق التمرير كي لا يقصّها */}
-                {unitsSubView === 'roster' && selectedUnit && !searchActive && (
-                    <OutputButtons onExcel={downloadRoster} onPrint={openRosterPreview} disabled={unitCount === 0} />
-                )}
                 {overtimeTab && (overtimeIds.length > 0 ? (
                     <OutputButtons onExcel={downloadOvertime} onPrint={openOvertimePreview}
                         excelLabel="Excel الكشف" printLabel={`طباعة الكشف (${overtimeIds.length})`}

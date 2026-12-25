@@ -21,7 +21,7 @@ const Section = ({ title, rows }) => (
 // ملف المنتسب: بيانات ثابتة وحالة يومه في طبيعة العمل. emp المشتق لليوم، وrawEmp للسجل.
 // ما يطلبه getMissingFields وهو فارغ «ناقص»، وغيره من الفارغ «لا يوجد»
 export const StaffFile = ({ ctx }) => {
-    const { emp, rawEmp, manage, openEditModal, openDocuments, openEmployeeIn, onDelete, onBack } = ctx;
+    const { emp, rawEmp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onDelete, onBack } = ctx;
     const [showDocs, setShowDocs] = React.useState(false);
     const today = localDateStr();
     const missing = getMissingFields(emp);
@@ -32,6 +32,7 @@ export const StaffFile = ({ ctx }) => {
     const until = activeWorkPoint(rawEmp, today)?.until;
     const history = describeWorkHistory(rawEmp);
     const docs = rawEmp.documents || [];
+    const docsText = docs.length === 1 ? 'ملف واحد' : docs.length === 2 ? 'ملفان' : `${docs.length} ${docs.length <= 10 ? 'ملفات' : 'ملفاً'}`;
     const nature = !filled(emp.workType) ? lack : !shift ? emp.workType : (
         <>
             مناوب، {filled(emp.squad) ? `الوجبة ${emp.squad}` : <>الوجبة {lack}</>}، {isThreeShiftOn(emp, today) ? 'ثلاثية' : 'ثنائية'}
@@ -40,8 +41,8 @@ export const StaffFile = ({ ctx }) => {
     );
 
     return (
-        <article className="dy-card pf-file" aria-label={`ملف ${emp.name}`}>
-            <button type="button" className="tb-btn pf-back" onClick={onBack}>› القائمة</button>
+        <article ref={fileRef} tabIndex={-1} className="dy-card pf-file" aria-label={`ملف ${emp.name || 'بلا اسم'}`}>
+            <button type="button" className="tb-btn pf-back" onClick={onBack}><span aria-hidden="true">›</span> القائمة</button>
             <header>
                 {emp.photo && <img className="pf-photo" src={emp.photo} alt="" />}
                 <div className="pf-name">
@@ -85,10 +86,8 @@ export const StaffFile = ({ ctx }) => {
                     ['الصورة', emp.photo ? 'محفوظة' : 'لا يوجد'],
                     ['الوثائق', (
                         <span className="pf-docs">
-                            {docs.length ? <button type="button" aria-expanded={showDocs} onClick={() => setShowDocs(v => !v)}>
-                                {docs.length === 1 ? 'ملف واحد' : docs.length === 2 ? 'ملفان' : `${docs.length} ${docs.length <= 10 ? 'ملفات' : 'ملفاً'}`}
-                            </button> : <span>لا يوجد</span>}
-                            {manage && <button type="button" onClick={() => openDocuments(emp)}>إضافة أو حذف</button>}
+                            {docs.length ? <button type="button" aria-expanded={showDocs} aria-label={`الوثائق: ${docsText}`} onClick={() => setShowDocs(v => !v)}>{docsText}</button> : <span>لا يوجد</span>}
+                            {manage && <button type="button" aria-label="إضافة أو حذف في الوثائق" onClick={() => openDocuments(emp)}>إضافة أو حذف</button>}
                             {showDocs && docs.length > 0 && (
                                 <ul>
                                     {docs.map(d => (

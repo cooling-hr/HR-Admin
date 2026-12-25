@@ -2,7 +2,6 @@ import React from 'react';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DatePicker';
 import { CONTRACT_TITLES, isContractEmployee } from '../../domain/employees';
-import { localDateStr } from '../../core/dates';
 
 // نافذة إضافة/تعديل بيانات الموظف. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.

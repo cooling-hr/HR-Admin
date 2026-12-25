@@ -16,7 +16,7 @@ export const PERIOD_TYPES: PeriodType[] = [
 // وفي الإحصائيات وقوائم الماء (WATER_LEAVE_TALLY_TYPES) — قرار صريح من المستخدم.
 export const OPEN_ENDED_PERIOD_TYPES: PeriodType[] = ['غياب', 'سحب يد'];
 
-// زر الحالة في جدول الملاك بعد إلغاء الباب «إجازة طويلة»: لكل حالة خيارها باسمها، في مجموعات
+// أنواع الفترات في نافذة «تسجيل فترة» وتسمياتها: لكل حالة خيارها باسمها، في مجموعات
 // كقائمة الموقف اليومي (المواصفة 2026-10-22، القسم 5). القيمة هي النوع المخزَّن، والتسمية ما يُعرض:
 // «إجازة اعتيادية» تُعرض «إجازة براتب تام داخل العراق» و«إيفاد» يُعرض «إيفاد داخل العراق»، بلا ترحيل للبيانات.
 export type StatusButtonOption = { value: string; label: string };
@@ -52,8 +52,6 @@ export const STATUS_BUTTON_GROUPS: Array<{ label: string | null; options: Status
         ],
     },
 ];
-
-export const STATUS_BUTTON_VALUES: string[] = STATUS_BUTTON_GROUPS.flatMap(g => g.options.map(o => o.value));
 
 // رمز كل حالة ولون فئتها (طلب أسامة 2026-10-30): الإجازات وردي، الدورات والإيفاد نيلي، المواقف الأخرى عنبري،
 // الغياب وسحب اليد أحمر، النشط أخضر. badge للزر المغلق والشارة، option لخيار القائمة. الأصناف مكتوبة كاملة
