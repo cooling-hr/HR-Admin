@@ -120,7 +120,9 @@ const ShiftPills = ({ shifts }) => (<>
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit } = ctx;
+    const { setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedUnit,setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit,setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit, setManyDailyStatus, dailyView, dailyBoard, staffRaw } = ctx;
+    // الموقف اليومي يعرض الوحدة المختارة نفسها التي في بقية شاشات الوحدات
+    const dailyUnit = selectedUnit ? selectedUnit.name : 'all';
     // الرموز المضافة من دليل الرموز (والرسمية المفعَّلة) خيارات في مجموعة «رموز أخرى»، تُحسب مرة واحدة لكل الموظفين
     const extraStatusOptions = Object.values(resolveCodeTable(timeFormCodeEdits).extraByMeaning).map(c => ({ value: c.meaning, label: '🔤 ' + c.meaning + ' (' + c.letter + ')', className: 'bg-white text-slate-700 font-bold' }));
     const statusGroups = [...DAILY_STATUS_GROUPS, ...(extraStatusOptions.length ? [{ label: 'رموز أخرى', options: extraStatusOptions }] : [])];
@@ -548,14 +550,15 @@ export const UnitsScreen = ({ ctx }) => {
                                 { id: 'all', name: '🏢 كافة الوحدات', count: staff.length },
                                 ...org.units.map(u => ({ id: u.name, name: u.tabLabel, count: staff.filter(s => s.unit === u.name).length }))
                             ].map(u => {
-                                const isActive = selectedDailyUnitTab === u.id;
+                                const isActive = dailyUnit === u.id;
                                 return (
                                     <button
                                         type="button"
                                         aria-pressed={isActive}
                                         key={u.id}
                                         onClick={() => {
-                                            setSelectedDailyUnitTab(u.id);
+                                            const picked = org.units.find(o => o.name === u.id);
+                                            setSelectedUnit(picked ? { name: picked.name, icon: picked.cardIcon, accent: picked.cardAccent } : null);
                                             // الانتقال المباشر لكشف الوحدة المختارة نفسه بدل قفزة ثابتة لأعلى الصفحة.
                                             // التأخير يمنح React فرصة إعادة الرسم أولاً ليصير عنصر الوحدة موجوداً.
                                             setTimeout(() => {
@@ -596,9 +599,9 @@ export const UnitsScreen = ({ ctx }) => {
 
                         <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible px-1 pb-1">
                             <span className="text-xs font-black text-[color:var(--ink-2)] whitespace-nowrap">
-                                {selectedDailyUnitTab === 'all' ? `موقف ${org.terms.the} ${org.terms.whole}:` : `موقف ${selectedDailyUnitTab}:`}
+                                {dailyUnit === 'all' ? `موقف ${org.terms.the} ${org.terms.whole}:` : `موقف ${dailyUnit}:`}
                             </span>
-                            <DailyCountChips counts={dailyUnitCounts[selectedDailyUnitTab]} terms={org.terms} />
+                            <DailyCountChips counts={dailyUnitCounts[dailyUnit]} terms={org.terms} />
                         </div>
                     </div>
 
@@ -640,7 +643,7 @@ export const UnitsScreen = ({ ctx }) => {
                     <div className="space-y-6">
                         {unitNames(org).map(unitName => {
                              // البحث يشمل كل الوحدات مهما كان التبويب المختار (حقله فوق التبويبات)
-                             if (!searchActive && selectedDailyUnitTab !== 'all' && selectedDailyUnitTab !== unitName) return null;
+                             if (!searchActive && dailyUnit !== 'all' && dailyUnit !== unitName) return null;
                             const unitStaff = staff.filter(s => s.unit === unitName);
                             if (unitStaff.length === 0) return null;
                             
@@ -853,28 +856,18 @@ export const UnitsScreen = ({ ctx }) => {
                     </div>
                 </div>
             ) : unitsSubView === 'periodReport' ? (
-                // بطاقة واحدة بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
-                <div className="bg-white rounded-2xl shadow-lg border border-slate-100 pb-4">
-                    <div className="px-4 pt-3">
-                        <PageHeader
-                            compact
-                            accent="teal"
-                            icon="chart-column"
-                            title={periodView === 'timeForm' ? timeFormTitle(timeFormKind, org) : 'موقف الحضور والدوام للفترة'}
-                            description={periodView === 'timeForm' ? 'صفّان لكل منتسب: رمز اليوم، وتحته ساعات الإضافي' : 'أيام الحضور تُحسب للأيام المنقضية حتى اليوم'}
-                            meta={<span className="text-xs font-black text-[color:var(--action-ink)]">من <bdi dir="ltr">{periodStartDate}</bdi> إلى <bdi dir="ltr">{periodEndDate}</bdi> · {periodReportData.summary.totalDaysCount} يوماً</span>}
-                        />
-                    </div>
-
-                    <StickyBar>
+                // بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
+                <div className="tb-page pb-4">
+                    <StickyBar className="tb-sticky">
                         <PeriodToolbar ctx={{ org, periodView, setPeriodView, timeFormKind, setTimeFormKind, showTimeForm, timeFormData, setShowCodesGuide, printTimeForm, exportTimeFormExcel, openPeriodReport, downloadPeriodReport, periodReportData, periodStartDate, periodEndDate, setPeriodStartDate, setPeriodEndDate, setPeriodPreset, selectTimeFormMonth, periodUnitFilter, setPeriodUnitFilter, periodWorkTypeFilter, setPeriodWorkTypeFilter }} />
                     </StickyBar>
 
                     {periodView === 'timeForm' ? (
                         <TimeFormView ctx={{ org, timeFormData, timeFormKind, timeFormCodeEdits, searchActive, periodSearchQuery, setPeriodSearchQuery, openDailyFor }} />
                     ) : (
+                        <div className="tb-frame">
                         <FreezePane label="موقف الحضور والدوام للفترة">
-                            <table className="w-full text-right border-collapse text-xs md:text-sm">
+                            <table aria-label={`موقف الحضور والدوام للفترة من ${periodStartDate} إلى ${periodEndDate}، ${periodReportData.summary.totalDaysCount} يوماً. أيام الحضور تُحسب للأيام المنقضية حتى اليوم`} className="w-full text-right border-collapse text-xs md:text-sm">
                                 <thead data-freeze-head="">
                                     <tr className="bg-slate-100 text-slate-800 border-b border-slate-200 font-black text-[12px]">
                                         <th className="sticky top-[var(--freeze-top)] z-[12] bg-slate-100 shadow-[inset_0_-1px_0_0_var(--border-strong)] px-3 py-3.5 text-center w-10">ت</th>
@@ -996,6 +989,7 @@ export const UnitsScreen = ({ ctx }) => {
                                 </tbody>
                             </table>
                         </FreezePane>
+                        </div>
                     )}
                 </div>
             ) : (
@@ -1076,7 +1070,7 @@ export const UnitsScreen = ({ ctx }) => {
                     )
                 } : overtimeTab ? {
                     icon: <span className="text-xl">⏱️</span>,
-                    title: `كشف العمل الإضافي ${org.terms.forThe}`,
+                    title: `كشف الإضافي ${org.terms.forThe}`,
                     description: overtimeIds.length > 0
                         ? `قمت بتحديد (${overtimeIds.length}) موظف لكشف الساعات الإضافية لشهر ${overtimeMonthLabel} الموحد ${org.terms.forThe}.`
                         : `لم تحدد أحداً لشهر ${overtimeMonthLabel} بعد: اضغط «➕ إضافة» أمام الموظف في الوحدات.`
@@ -1155,7 +1149,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                 <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الاسم</th>
                                                 <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>العنوان الوظيفي</th>
                                                 <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الوحدة</th>
-                                                {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>العمل الإضافي</th>}
+                                                {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>كشف الإضافي</th>}
                                                 {nominateTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-amber-800 whitespace-nowrap w-32 no-print`}>ترشيح للمناوبة</th>}
                                             </tr>
                                         </thead>
@@ -1179,7 +1173,7 @@ export const UnitsScreen = ({ ctx }) => {
                                     </table>
                                 </FreezePane>
                             ) : (
-                                <EmptySearch query={periodSearchQuery} screen={{ overtime: 'العمل الإضافي', nominate: 'ترشيح المناوبين' }[unitsSubView] || 'ملاك الوحدات'} onClear={() => setPeriodSearchQuery('')} />
+                                <EmptySearch query={periodSearchQuery} screen={{ overtime: 'كشف الإضافي', nominate: 'ترشيح المناوبين' }[unitsSubView] || 'ملاك الوحدات'} onClear={() => setPeriodSearchQuery('')} />
                             )
                         ) : !selectedUnit ? (
                             // عرض الملصقات
@@ -1234,7 +1228,7 @@ export const UnitsScreen = ({ ctx }) => {
                                             <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الاسم</th>
                                             <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>العنوان الوظيفي</th>
                                             <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap`}>الملاحظات</th>
-                                            {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>العمل الإضافي</th>}
+                                            {overtimeTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-[color:var(--ink-2)] whitespace-nowrap w-32 no-print`}>كشف الإضافي</th>}
                                             {nominateTab && <th className={`${HEAD_CELL} px-4 py-3 text-right text-xs font-bold text-amber-800 whitespace-nowrap w-32 no-print`}>ترشيح للمناوبة</th>}
                                         </tr>
                                     </thead>

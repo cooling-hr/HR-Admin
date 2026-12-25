@@ -21,6 +21,8 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { useHomeStats, zoomKey } from '../features/home/useHomeStats';
+import { useDailyView } from '../features/daily/useDailyView';
+import { BULK_STATUSES, buildBoard, bulkSummary, peopleCountLabel, planBulkStatus, withDayValues, withoutDayValues } from '../domain/dailyBoard';
 import { buildNamesDoc, namesQuestion, refreshRows } from '../features/home/namesDoc';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
@@ -290,7 +292,6 @@ const BUILD_LABEL = (() => {
             // ===== الموقف اليومي والمطابقة للوجبات =====
             // الشاشة الفرعية لتبويبات الوحدات، مشتقة من التبويب: roster | dailyStatus | periodReport | overtime | nominate | dutyMeals
             const unitsSubView = view === 'units' ? activeNav.tab.sub : 'roster';
-            const [selectedDailyUnitTab, setSelectedDailyUnitTab] = useState('all');
             const [pendingShiftConfirm, setPendingShiftConfirm] = useState(null);
             
             // ===== منظم الموقف ومدخل البيانات =====
@@ -641,6 +642,8 @@ const BUILD_LABEL = (() => {
                 const day = String(today.getDate()).padStart(2, '0');
                 return `${year}-${month}-${day}`;
             });
+            // الوحدة المختارة واحدة لشاشات الوحدات والموقف اليومي (null = كل الوحدات)
+            const dailyView = useDailyView({ dateStr: dailyReportDate, unitName: selectedUnit ? selectedUnit.name : null });
 
             // حفظ وبث الموقف اليومي تلقائياً للسحابة الحية لتعميمه على كافة أجهزة وموبايلات الشعبة فورياً
             React.useEffect(() => {
@@ -705,8 +708,6 @@ const BUILD_LABEL = (() => {
             const [editErrors, setEditErrors] = useState({});
             const editSnapshotRef = React.useRef('');
             const editSnapshot = (emp) => JSON.stringify(emp, (key, v) => (v === '' || v === false || v === null ? undefined : v));
-            // الانتقال إلى الموقف اليومي ليوم موظف بعينه (من استمارة ضبط الوقت ومن الرئيسية)
-            const dayJumpRef = React.useRef(null);
             const [selectedEmployeeCard, setSelectedEmployeeCard] = useState(null);
             // صنف عزل طباعة البطاقة لا يبقى بعد إغلاقها: لو بقي (متصفح لم يُطلق afterprint)
             // لطبّق عزله على أي طباعة تالية — المصفوفة مثلاً — فأخرجها بيضاء.
@@ -1199,24 +1200,29 @@ const BUILD_LABEL = (() => {
                 });
             };
 
+            // الانتقال إلى الموقف اليومي ليوم موظف بعينه (من استمارة ضبط الوقت ومن الرئيسية): وحدته وصفّه المفتوح
+            const searchBeforeJumpRef = React.useRef(null);
             const openDailyFor = (dateStr, emp) => {
-                const query = emp.jobNumber || emp.name || '';
-                // من داخل الموقف اليومي لا يتغير التبويب فلا يعمل تأثير العودة: القفزة «وصلت» من الآن، ويبقى before من أول قفزة
-                const jump = dayJumpRef.current;
-                const before = jump && periodSearchQuery === jump.query ? jump.before : periodSearchQuery;
-                dayJumpRef.current = { query, before, arrived: navTab === 'daily' };
+                if (navTab !== 'daily') searchBeforeJumpRef.current = { text: periodSearchQuery, arrived: false };
+                const unit = org.units.find(u => u.name === emp.unit);
                 setDailyReportDate(dateStr);
-                setPeriodSearchQuery(query);
+                setSelectedUnit(unit ? { name: unit.name, icon: unit.cardIcon, accent: unit.cardAccent } : null);
+                // فلتر أو بحث باقٍ كان سيخفي الصف المطلوب
+                dailyView.setFilter('');
+                setPeriodSearchQuery('');
+                dailyView.jumpTo(emp.id, unit ? unit.name : null);
                 openTab('daily');
+                // بعد تمرير التبويب إلى أعلاه
+                setTimeout(() => document.getElementById('dailyRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
             };
-            // عند مغادرة الموقف اليومي يعود بحث شاشات الوحدات كما كان، إلا إن غيّره المستخدم بيده
+            // عند مغادرة الموقف اليومي تعود تصفية ضبط الوقت كما كانت قبل القفزة، إلا إن صفّى المستخدم غيرها
             React.useEffect(() => {
-                const jump = dayJumpRef.current;
+                const jump = searchBeforeJumpRef.current;
                 if (!jump) return;
                 if (navTab === 'daily') { jump.arrived = true; return; }
                 if (!jump.arrived) return;
-                dayJumpRef.current = null;
-                setPeriodSearchQuery(current => (current === jump.query ? jump.before : current));
+                searchBeforeJumpRef.current = null;
+                setPeriodSearchQuery(current => current || jump.text);
             }, [navTab]);
 
             // ignoreOverride: الموقف الطبيعي بلا التعديل اليومي، لرمز المناوب في استمارة ضبط الوقت (المواصفة 6.5)
@@ -1508,21 +1514,50 @@ const BUILD_LABEL = (() => {
                 return thousandsWord + ' دينار عراقي فقط';
             };
 
-            const setEmployeeDailyStatusOverride = (empId, dateStr, status) => {
-                if (!canEdit('dailyReport')) {
-                    if (lockedSections['dailyReport']) {
-                        alert('🔒 ' + lockedSections['dailyReport'] + ' يعدّل الموقف اليومي الآن.\n\nأنت في وضع الاطلاع مؤقتاً، وتعود صلاحيتك تلقائياً خلال 15 ثانية من خروجه.');
-                    } else {
-                        alert('⛔ عذراً، ليس لديك صلاحية تعديل أو مزامنة الموقف اليومي!\nتم منحك صلاحية العرض والاطلاع والطباعة فقط.');
-                    }
-                    return;
+            // صلاحية التسجيل في الموقف وقفل القسم، برسالتيهما
+            const canRecordDaily = () => {
+                if (canEdit('dailyReport')) return true;
+                if (lockedSections['dailyReport']) {
+                    alert('🔒 ' + lockedSections['dailyReport'] + ' يعدّل الموقف اليومي الآن.\n\nأنت في وضع الاطلاع مؤقتاً، وتعود صلاحيتك تلقائياً خلال 15 ثانية من خروجه.');
+                } else {
+                    alert('⛔ عذراً، ليس لديك صلاحية تعديل أو مزامنة الموقف اليومي!\nتم منحك صلاحية العرض والاطلاع والطباعة فقط.');
                 }
+                return false;
+            };
+
+            // نص تأكيد الإجازة في جمعة أو سبت غير متصلة بالخميس والأحد؛ null = لا سؤال. يُسأل عنه الصباحي وحده
+            const weekendLeaveQuestion = (empId, dateStr, status) => {
+                if (!dateStr || !(status.includes('إجازة اعتيادية') || status.includes('إجازة مرضية') || status.includes('إجازة خارج العراق'))) return null;
+                try {
+                    const parts = dateStr.split('-');
+                    const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                    const day = d.getDay();
+                    if (day !== 5 && day !== 6) return null;
+                    let thuDate = new Date(d);
+                    let sunDate = new Date(d);
+                    if (day === 5) { thuDate.setDate(d.getDate() - 1); sunDate.setDate(d.getDate() + 2); }
+                    else { thuDate.setDate(d.getDate() - 2); sunDate.setDate(d.getDate() + 1); }
+
+                    const thuStr = `${thuDate.getFullYear()}-${String(thuDate.getMonth() + 1).padStart(2, '0')}-${String(thuDate.getDate()).padStart(2, '0')}`;
+                    const sunStr = `${sunDate.getFullYear()}-${String(sunDate.getMonth() + 1).padStart(2, '0')}-${String(sunDate.getDate()).padStart(2, '0')}`;
+
+                    const thuStatus = dailyStatusOverrides[thuStr] && dailyStatusOverrides[thuStr][empId];
+                    const sunStatus = dailyStatusOverrides[sunStr] && dailyStatusOverrides[sunStr][empId];
+                    const isLeaveType = (st) => st && (st.includes('إجازة اعتيادية') || st.includes('مرضية') || st.includes('خارج العراق') || st.includes('بدون راتب'));
+                    if (isLeaveType(thuStatus) && thuStatus === sunStatus) return null;
+
+                    return `⚠️ تنبيه إداري:\n\nيوم (${day === 5 ? 'الجمعة' : 'السبت'}) هو يوم استراحة رسمية نهاية الأسبوع للدوام الصباحي.\n\nتذكير: لا تحسب الإجازة في نهاية الأسبوع إلا إذا كانت مؤشرة من النوع نفسه يوم الخميس ويوم الأحد معاً (قاعدة ربط الإجازة).\n\nهل تريد تأكيد تسليط الإجازة بالرغم من ذلك؟\n\n• اضغط [موافق / OK] للتأكيد وتسليط الإجازة.\n• اضغط [إلغاء / Cancel] للتراجع والاحتفاظ بـ استراحة نهاية الأسبوع.`;
+                } catch (e) { return null; }
+            };
+
+            const setEmployeeDailyStatusOverride = (empId, dateStr, status) => {
+                if (!canRecordDaily()) return;
                 const emp = staff.find(s => s.id === empId);
 
                 // الإضافي لا يُسجَّل إلا لمن هو في كشف الساعات الإضافية (طلب أسامة 2026-10-31)
                 if (status !== 'default' && status.includes('إضافي') && !(overtimeByMonth[dateStr.slice(0, 7)] || []).includes(empId)) {
                     const [guardY, guardM] = dateStr.slice(0, 7).split('-').map(Number);
-                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية لشهر ' + ARABIC_MONTH_NAMES[guardM - 1] + ' ' + guardY + '.\n\nأدرجه أولاً من «العمل الإضافي» في قسم «الدوام» (زر ➕ إضافة)، ثم أعد المحاولة.');
+                    alert('⛔ لا يمكن تسجيل دوام إضافي للمنتسب (' + (emp ? emp.name : '') + ') لأنه غير مدرج في كشف الساعات الإضافية لشهر ' + ARABIC_MONTH_NAMES[guardM - 1] + ' ' + guardY + '.\n\nأدرجه أولاً من «كشف الإضافي» في قسم «الدوام» (زر ➕ إضافة)، ثم أعد المحاولة.');
                     return;
                 }
 
@@ -1545,33 +1580,12 @@ const BUILD_LABEL = (() => {
                     });
                 };
 
-                if (emp && employeeOn(emp, dateStr).workType === 'صباحي' && dateStr && (status.includes('إجازة اعتيادية') || status.includes('إجازة مرضية') || status.includes('إجازة خارج العراق'))) {
-                    try {
-                        const parts = dateStr.split('-');
-                        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-                        const day = d.getDay();
-                        if (day === 5 || day === 6) {
-                            let thuDate = new Date(d);
-                            let sunDate = new Date(d);
-                            if (day === 5) { thuDate.setDate(d.getDate() - 1); sunDate.setDate(d.getDate() + 2); }
-                            else { thuDate.setDate(d.getDate() - 2); sunDate.setDate(d.getDate() + 1); }
-                            
-                            const thuStr = `${thuDate.getFullYear()}-${String(thuDate.getMonth() + 1).padStart(2, '0')}-${String(thuDate.getDate()).padStart(2, '0')}`;
-                            const sunStr = `${sunDate.getFullYear()}-${String(sunDate.getMonth() + 1).padStart(2, '0')}-${String(sunDate.getDate()).padStart(2, '0')}`;
-
-                            const thuStatus = dailyStatusOverrides[thuStr] && dailyStatusOverrides[thuStr][empId];
-                            const sunStatus = dailyStatusOverrides[sunStr] && dailyStatusOverrides[sunStr][empId];
-                            const isLeaveType = (st) => st && (st.includes('إجازة اعتيادية') || st.includes('مرضية') || st.includes('خارج العراق') || st.includes('بدون راتب'));
-
-                            if (!(isLeaveType(thuStatus) && thuStatus === sunStatus)) {
-                                const confirmLeave = confirm(`⚠️ تنبيه إداري:\n\nيوم (${day === 5 ? 'الجمعة' : 'السبت'}) هو يوم استراحة رسمية نهاية الأسبوع للدوام الصباحي.\n\nتذكير: لا تحسب الإجازة في نهاية الأسبوع إلا إذا كانت مؤشرة من النوع نفسه يوم الخميس ويوم الأحد معاً (قاعدة ربط الإجازة).\n\nهل تريد تأكيد تسليط الإجازة بالرغم من ذلك؟\n\n• اضغط [موافق / OK] للتأكيد وتسليط الإجازة.\n• اضغط [إلغاء / Cancel] للتراجع والاحتفاظ بـ استراحة نهاية الأسبوع.`);
-                                if (!confirmLeave) {
-                                    revertToDefault();
-                                    return;
-                                }
-                            }
-                        }
-                    } catch(e) {}
+                if (emp && employeeOn(emp, dateStr).workType === 'صباحي') {
+                    const question = weekendLeaveQuestion(empId, dateStr, status);
+                    if (question && !confirm(question)) {
+                        revertToDefault();
+                        return;
+                    }
                 }
 
                 // حضور في يوم يقع داخل غياب أو سحب يد: يُسأل عن المباشرة (طلب أسامة 2026-10-30).
@@ -1789,26 +1803,11 @@ const BUILD_LABEL = (() => {
                     return;
                 } else if (status === 'دوام إضافي' || status.includes('إضافي')) {
                     try {
-                        const empName = emp ? emp.name : 'المنتسب';
-                        const dParts = dateStr.split('-');
-                        const curD = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
-                        const isSatOrHoliday = curD.getDay() === 6 || officialHolidays.includes(dateStr);
-                        const maxHours = isSatOrHoliday ? 3 : 2;
-
-                        const inputOt = prompt(`⚡ الدوام الإضافي للمنتسب (${empName}):\n\nكم عدد ساعات العمل الإضافي؟ (الحد الأقصى لهذا اليوم ${maxHours} ساعات):`, maxHours.toString());
-                        if (inputOt !== null) {
-                            const h = parseInt(inputOt.trim());
-                            if (!isNaN(h) && h >= 1 && h <= maxHours) {
-                                setEmployeeOvertimeHours(empId, dateStr, h);
-                                freshRecords = { overtimeHoursRecords: withDayValue(overtimeHoursRecords, dateStr, empId, h) };
-                            } else {
-                                setEmployeeOvertimeHours(empId, dateStr, maxHours);
-                                freshRecords = { overtimeHoursRecords: withDayValue(overtimeHoursRecords, dateStr, empId, maxHours) };
-                            }
-                        } else {
-                            // «إلغاء» يُبقي موقف اليوم كما كان، كنافذة الزمنية وورقة العمل
-                            return;
-                        }
+                        const h = askOvertimeHours(dateStr, `للمنتسب (${emp ? emp.name : 'المنتسب'})`);
+                        // «إلغاء» يُبقي موقف اليوم كما كان، كنافذة الزمنية وورقة العمل
+                        if (h === null) return;
+                        setEmployeeOvertimeHours(empId, dateStr, h);
+                        freshRecords = { overtimeHoursRecords: withDayValue(overtimeHoursRecords, dateStr, empId, h) };
                     } catch(e) {}
                 }
 
@@ -1816,8 +1815,28 @@ const BUILD_LABEL = (() => {
                 commitDailyStatusOverride(empId, dateStr, status, returnStaff ? { staffData: returnStaff, ...freshRecords } : freshRecords);
             };
 
+            // سؤال ساعات الإضافي؛ null عند «إلغاء»، وما خرج عن المدى يصير الحد الأقصى
+            const askOvertimeHours = (dateStr, who) => {
+                const dParts = dateStr.split('-');
+                const curD = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
+                const maxHours = curD.getDay() === 6 || officialHolidays.includes(dateStr) ? 3 : 2;
+                const inputOt = prompt(`⚡ الدوام الإضافي ${who}:\n\nكم عدد ساعات الإضافي؟ (الحد الأقصى لهذا اليوم ${maxHours} ساعات):`, maxHours.toString());
+                if (inputOt === null) return null;
+                const h = parseInt(inputOt.trim());
+                return !isNaN(h) && h >= 1 && h <= maxHours ? h : maxHours;
+            };
+
             const confirmHourlyLeave = () => {
                 const p = pendingHourlyLeave;
+                // تسجيل جماعي: القيمة نفسها لكل المشمولين
+                if (p && p.empIds) {
+                    const isDuty = p.status === 'مكلف بواجب';
+                    const timing = isDuty ? String(p.timing || '').trim().slice(0, 60) : p.timing;
+                    if (!isDuty && !timing) return;
+                    setPendingHourlyLeave(null);
+                    if (canRecordDaily()) commitBulkDaily({ ...p, timing });
+                    return;
+                }
                 if (p && p.status === 'مكلف بواجب') {
                     // نوع الواجب اختياري: الفارغ يُكتب فارغاً فيمحو نص يوم سابق لهذا الموظف
                     const kind = String(p.timing || '').trim().slice(0, 60);
@@ -1890,16 +1909,84 @@ const BUILD_LABEL = (() => {
                 }, 50);
             };
 
-            // تسليط إجراء جماعي لمنتسبي موقع / وحدة معينة (تعذر حضور للصباحي فقط، أو استعادة الافتراضي)
-            const setUnitBulkStatus = (unitName, statusValue) => {
-                if (!canEdit('dailyReport')) {
-                    if (lockedSections['dailyReport']) {
-                        alert('🔒 ' + lockedSections['dailyReport'] + ' يعدّل الموقف اليومي الآن.\n\nأنت في وضع الاطلاع مؤقتاً، وتعود صلاحيتك تلقائياً خلال 15 ثانية من خروجه.');
-                    } else {
-                        alert('⛔ عذراً، ليس لديك صلاحية تعديل أو مزامنة الموقف اليومي!\nتم منحك صلاحية العرض والاطلاع والطباعة فقط.');
-                    }
+            // موقف واحد لمنتسبين محددين. من لا ينطبق عليه يُستثنى ويُذكر باسمه ولا يُكتب له شيء.
+            // onApplied تُستدعى بعد الكتابة (والنافذة قد تؤخّرها، وإلغاؤها لا يستدعيها)
+            const setManyDailyStatus = (empIds, dateStr, status, onApplied) => {
+                if (!canRecordDaily()) return;
+                if (!BULK_STATUSES.includes(status) && !resolveCodeTable(timeFormCodeEdits).extraByMeaning[status]) return;
+                const people = empIds.map(id => staff.find(s => s.id === id)).filter(Boolean);
+                if (!people.length) return;
+                const hasDay = (records, empId) => !!(records[dateStr] && Object.prototype.hasOwnProperty.call(records[dateStr], empId));
+                const monthList = overtimeByMonth[dateStr.slice(0, 7)] || [];
+                let { apply, skipped } = planBulkStatus({ people, status, factsOf: (emp) => ({
+                    workType: employeeOn(emp, dateStr).workType,
+                    currentStatus: getEmployeeDailyStatus(emp, dateStr),
+                    hasOwnDay: [dailyStatusOverrides, hourlyLeaveRecords, overtimeHoursRecords].some(r => hasDay(r, emp.id)),
+                    inOvertimeList: monthList.includes(emp.id),
+                    openPeriodType: (periodsOf(emp).find(p => p && OPEN_ENDED_PERIOD_TYPES.includes(p.type) && p.from && p.from <= dateStr && (!p.to || p.to >= dateStr)) || {}).type,
+                }) });
+
+                // سؤال واحد لكل الصباحيين الذين إجازتهم في نهاية الأسبوع غير متصلة
+                const asked = apply.filter(emp => employeeOn(emp, dateStr).workType === 'صباحي' && weekendLeaveQuestion(emp.id, dateStr, status));
+                if (asked.length && !confirm(weekendLeaveQuestion(asked[0].id, dateStr, status))) {
+                    apply = apply.filter(emp => !asked.includes(emp));
+                    skipped = [...skipped, ...asked.map(emp => ({ emp, reason: 'لم تؤكَّد إجازة نهاية الأسبوع' }))];
+                }
+
+                const pending = { empIds: apply.map(e => e.id), dateStr, status, onApplied,
+                    skipped: skipped.map(x => ({ name: getTripleName(x.emp.name), reason: x.reason })) };
+                if (!apply.length) {
+                    alert(bulkSummary(0, pending.skipped));
                     return;
                 }
+                const who = apply.length === 1 ? apply[0].name : peopleCountLabel(apply.length);
+                if (status === 'إجازة زمنية' || status === 'ورقة عمل' || status === 'مكلف بواجب') {
+                    setPendingHourlyLeave({ ...pending, empName: who, hours: 2, timing: '' });
+                    return;
+                }
+                if (isOvertimeStatus(status)) {
+                    const hours = askOvertimeHours(dateStr, apply.length === 1 ? `للمنتسب (${who})` : `لـ(${who})`);
+                    if (hours === null) return;
+                    commitBulkDaily({ ...pending, hours });
+                    return;
+                }
+                commitBulkDaily(pending);
+            };
+
+            // كتابة واحدة لكل سجل وبثّ واحد، وإلا محا آخرُ منتسبٍ من قبله
+            const commitBulkDaily = ({ empIds, dateStr, status, hours, timing, skipped, onApplied }) => {
+                const isDefault = status === 'default';
+                // من حُذف أثناء انتظار النافذة لا يُكتب له شيء
+                const targets = staff.filter(s => empIds.includes(s.id));
+                if (!targets.length) return;
+                const ids = targets.map(emp => emp.id);
+                const keys = targets.map(emp => tombstoneKeyOfDay(dateStr, emp.jobNumber));
+                updateTombstones(isDefault ? { addDays: keys } : { removeDays: keys });
+
+                const drop = (records) => withoutDayValues(records, dateStr, ids);
+                const put = (value) => (records) => withDayValues(records, dateStr, ids, value);
+                const writes = isDefault
+                    ? [['dailyStatusOverrides', setDailyStatusOverrides, drop], ['hourlyLeaveRecords', setHourlyLeaveRecords, drop],
+                        ['hourlyLeaveTimings', setHourlyLeaveTimings, drop], ['overtimeHoursRecords', setOvertimeHoursRecords, drop]]
+                    : [['dailyStatusOverrides', setDailyStatusOverrides, put(status)]];
+                if (status === 'إجازة زمنية') writes.push(['hourlyLeaveRecords', setHourlyLeaveRecords, put(hours)]);
+                if (status === 'إجازة زمنية' || status === 'ورقة عمل' || status === 'مكلف بواجب') writes.push(['hourlyLeaveTimings', setHourlyLeaveTimings, put(timing)]);
+                if (isOvertimeStatus(status)) writes.push(['overtimeHoursRecords', setOvertimeHoursRecords, put(hours)]);
+
+                const fresh = {};
+                writes.forEach(([key, setRecords, change]) => setRecords(prev => (fresh[key] = change(prev))));
+                // البثّ بعد تطبيق التحديثات، بالقيم الجديدة لا بقيم الإغلاق
+                // والرسالة بعدهما، لأنها توقف الصفحة قبل أن يظهر الموقف الجديد على الصفوف
+                setTimeout(() => {
+                    pushDataToCloud(buildCloudBundle(fresh));
+                    if (skipped.length) alert(bulkSummary(targets.length, skipped));
+                }, 50);
+                if (onApplied) onApplied(ids);
+            };
+
+            // تسليط إجراء جماعي لمنتسبي موقع / وحدة معينة (تعذر حضور للصباحي فقط، أو استعادة الافتراضي)
+            const setUnitBulkStatus = (unitName, statusValue) => {
+                if (!canRecordDaily()) return;
                 const targetStaff = staff.filter(s => s.unit === unitName);
                 if (targetStaff.length === 0) return;
 
@@ -2065,6 +2152,9 @@ const BUILD_LABEL = (() => {
                 // officialHolidays: إعلان عطلة يغيّر موقف الصباحي، فبدونها تبقى البطاقات على رقمها القديم
                 // بينما شارات الوحدات (dailyUnitCounts) تتحدّث (Kimi 2026-10-19)
             }, [staff, dailyReportDate, dailyStatusOverrides, officialHolidays, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad]);
+            // جدول «كل الوحدات» بأعمدته (domain/dailyBoard)، من نسخة «اليوم» التي تعرضها الصفوف
+            const dailyBoard = useMemo(() => buildBoard(staffToday.map(s => ({ unit: s.unit, status: getEmployeeDailyStatus(s, dailyReportDate) })), org),
+                [staffToday, dailyReportDate, dailyStatusOverrides, officialHolidays, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad]);
             // أعداد الموقف اليومي لكل وحدة (حاضر، مجاز...) لرأس كشفها وزرّها في الشريط الكحلي. تُحسب على كل
             // موظفي الوحدة لا على المعروضين: صاحب الإجازة الطويلة مخفي من الكشف ومحسوب مجازاً، والبحث لا يغيّرها.
             const dailyUnitCounts = useMemo(() => {
@@ -4154,10 +4244,8 @@ const BUILD_LABEL = (() => {
                         && (periodView !== 'timeForm' || isContractEmployee(s) === (timeFormKind === 'contracts'))).length;
                 }
                 const matched = staffToday.filter(s => matchesStaffSearch(s, text));
-                if (navTab === 'daily') {
-                    const units = unitNames(org);
-                    return matched.filter(s => units.includes(s.unit) && !isLongOrMaternityLeave(getEmployeeDailyStatus(s, dailyReportDate))).length;
-                }
+                // الموقف اليومي يعرض كل مطابق: بلا وحدة ومن في إجازة طويلة أيضاً
+                if (navTab === 'daily') return matched.length;
                 return matched.filter(s => s.unit).length;
             };
 
@@ -5826,7 +5914,7 @@ return (
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedDailyUnitTab, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedDailyUnitTab, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ setManyDailyStatus, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
@@ -5868,7 +5956,7 @@ return (
                     {/* قالب طباعة استمارة ضبط الوقت — يظهر أثناء الطباعة فقط (body.printing-timeform) */}
                     <TimeFormPrint ctx={{ org, timeFormData, timeFormKind }} />
 
-                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view: reportView, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord: id => staffIds.has(id), toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames }} />}
+                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view: reportView, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord: id => staffIds.has(id), toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames }} />}
                     
                     
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}

@@ -22,8 +22,8 @@ export const UnitsToolbar = ({ ctx }) => {
                 <div className="flex-1 min-w-0 overflow-x-auto p-0.5">
                     <div className="flex items-center gap-1.5">
                         {overtimeTab && (
-                            <MonthStepper value={overtimeMonthKey} onChange={setOvertimeListMonth} ariaLabel="شهر كشف العمل الإضافي"
-                                title="الشهر المختار هو كشف العمل الإضافي المعروض وعنوانه" />
+                            <MonthStepper value={overtimeMonthKey} onChange={setOvertimeListMonth} ariaLabel="شهر كشف الإضافي"
+                                title="الشهر المختار هو كشف الإضافي المعروض وعنوانه" />
                         )}
                         {searchActive ? (
                             <Button variant="secondary" size="sm" onClick={() => setPeriodSearchQuery('')} className={TOUCH}>
@@ -73,12 +73,12 @@ export const UnitsToolbar = ({ ctx }) => {
                     <OutputButtons onExcel={downloadOvertime} onPrint={openOvertimePreview}
                         excelLabel="Excel الكشف" printLabel={`طباعة الكشف (${overtimeIds.length})`}
                         excelTitle={`ملف Excel لكشف ${overtimeMonthLabel} كله`} printTitle={`تظهر ورقة كشف ${overtimeMonthLabel} كله أولاً ثم تطبعها`}>
-                        <MoreMenu ariaLabel="إجراءات كشف العمل الإضافي" items={[{
+                        <MoreMenu ariaLabel="إجراءات كشف الإضافي" items={[{
                             key: 'clear',
                             label: `🗑️ إفراغ كشف ${overtimeMonthLabel}`,
                             danger: true,
                             onClick: () => {
-                                if (confirm(`❓ هل أنت متأكد من إفراغ كشف العمل الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
+                                if (confirm(`❓ هل أنت متأكد من إفراغ كشف الإضافي لشهر ${overtimeMonthLabel} وتصفير قائمته؟ (كشوف الأشهر الأخرى لا تتأثر)`)) {
                                     setOvertimeIds([]);
                                 }
                             }

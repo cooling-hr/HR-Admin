@@ -12,7 +12,7 @@ const NAME_KEYS = ['ت', 'الاسم الكامل', 'الأسم الكامل', '
 // نافذة معاينة الجداول وتصديرها. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const PreviewModal = ({ ctx }) => {
-    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames } = ctx;
+    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames } = ctx;
     // names: نافذة «نتائج البحث والاستعلام» وحدها؛ بقية الأوراق names فيها null ولا يتغير فيها شيء
     const isEdited = (idx, key, value) => !!names && String(value) !== String(names.orig[idx]?.[key]);
     const edited = names ? previewData.reduce((n, row, idx) => n + Object.keys(row).filter(k => isEdited(idx, k, row[k])).length, 0) : 0;
@@ -198,6 +198,12 @@ export const PreviewModal = ({ ctx }) => {
                 </div>
 
                 <div className="preview-footer">
+                    {/* كل ورقة هنا تطبع «منظم الموقف»؛ يُكتب في الشريط فيتغير على الورقة فوراً، ولا يُطبع الحقل */}
+                    <label className="no-print me-auto flex items-center gap-2 text-xs font-bold text-[color:var(--ink)]">
+                        <span className="whitespace-nowrap"><span aria-hidden="true">✍️</span> منظم الموقف</span>
+                        <input type="text" value={dataEntryOperator} onChange={(e) => setDataEntryOperator(e.target.value)}
+                            className="min-w-0 w-48 rounded-lg border border-[color:var(--border-strong)] bg-[var(--surface)] text-[color:var(--ink)] px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--action)]" />
+                    </label>
                     {names ? (
                         <div className="nm-edits" tabIndex={-1}>
                             <span aria-live="polite">{edited > 0 && <><b>عُدّل {editedWord(edited)}</b> في هذه الورقة وحدها</>}</span>

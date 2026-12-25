@@ -1,14 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Button } from '../../ui/Button';
-import { Segmented } from '../../ui/Segmented';
 import { MonthStepper } from '../../ui/MonthStepper';
-import { OutputButtons } from '../../ui/OutputButtons';
-import { FIELD, FIELD_ACTIVE, FIELD_IDLE, TOUCH } from '../../ui/toolbarStyles';
+import { MoreMenu } from '../../ui/MoreMenu';
 import { DateField } from '../../ui/DatePicker';
 import { daysInMonth, localDateStr } from '../../core/dates';
 import { unitNames } from '../../domain/org';
 
-// شريط «ضبط الوقت» الثابت: ما يُعرض ومخرجه (الصف الأول)، والفترة ثم التصفية (الصف الثاني).
+// شريط «ضبط الوقت» الثابت، سطر واحد: الشهر، والمعروض، والتصفية، ثم العدد والمخرجان.
+// الفترة الحرة و«مسح التصفية» وحدهما في سطر ثانٍ عند الحاجة.
 // الحالة كلها من ctx عدا «فُتحت الفترة الحرة».
 export const PeriodToolbar = ({ ctx }) => {
     const { org, periodView, setPeriodView, timeFormKind, setTimeFormKind, showTimeForm, timeFormData, setShowCodesGuide, printTimeForm, exportTimeFormExcel, openPeriodReport, downloadPeriodReport, periodReportData, periodStartDate, periodEndDate, setPeriodStartDate, setPeriodEndDate, setPeriodPreset, selectTimeFormMonth, periodUnitFilter, setPeriodUnitFilter, periodWorkTypeFilter, setPeriodWorkTypeFilter } = ctx;
@@ -44,7 +42,8 @@ export const PeriodToolbar = ({ ctx }) => {
     const onView = (v) => {
         if (v === 'summary') { setPeriodView('summary'); return; }
         setTimeFormKind(v);
-        if (!isForm) showTimeForm();
+        // الاستمارة تنتقل إلى شهر كامل، فيعود محدّد الشهر
+        if (!isForm) { setFreeOpen(false); showTimeForm(); }
     };
     // التاريخ المكتوب أو المختار يُبقي الوضع الحر، فلا ينقلب الحقلان إلى «شهر» أثناء التعديل
     const pickStart = (v) => { setFreeOpen(true); setPeriodStartDate(v); };
@@ -55,82 +54,78 @@ export const PeriodToolbar = ({ ctx }) => {
         selectTimeFormMonth((periodStartDate || localDateStr()).slice(0, 7));
     };
 
+    const count = (rows) => `${rows.length} منتسباً`;
+    const views = [
+        { value: 'summary', label: 'الإجمالي' },
+        { value: 'staff', label: 'استمارة الملاك', title: count(timeFormData.staffRows) },
+        { value: 'contracts', label: 'استمارة العقود', title: count(timeFormData.contractRows) }
+    ];
+    const view = isForm ? timeFormKind : 'summary';
+
     return (
-        <div className="px-3 py-2 space-y-1.5">
-            <div className="flex items-center gap-2">
-                <div ref={viewsRef} className="flex-1 min-w-0 overflow-x-auto">
-                    <Segmented
-                        ariaLabel="المعروض"
-                        equal={false}
-                        stackBelow="none"
-                        value={isForm ? timeFormKind : 'summary'}
-                        options={[
-                            { value: 'summary', icon: '📊', label: 'الإجمالي' },
-                            { value: 'staff', icon: '📋', label: `استمارة الملاك (${timeFormData.staffRows.length})` },
-                            { value: 'contracts', icon: '📄', label: `استمارة العقود (${timeFormData.contractRows.length})` }
-                        ]}
-                        onChange={onView}
-                    />
-                </div>
-                <OutputButtons onExcel={isForm ? exportTimeFormExcel : downloadPeriodReport} onPrint={isForm ? printTimeForm : openPeriodReport}
-                    disabled={shownCount === 0}
-                    printTitle={isForm ? 'طباعة الاستمارة المعروضة' : 'تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب'}>
-                    {isForm && (
-                        <Button variant="ghost" size="sm" onClick={() => setShowCodesGuide(true)} className={TOUCH} title="دليل الرموز">
-                            <span aria-hidden="true">📖</span>
-                            <span className="sr-only sm:not-sr-only">دليل الرموز</span>
-                        </Button>
-                    )}
-                </OutputButtons>
-            </div>
-
-            <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible">
-                {!free ? (
-                    <>
-                        <MonthStepper value={startYm} onChange={selectTimeFormMonth} ariaLabel="الشهر" />
-                        <Button variant="ghost" size="sm" onClick={() => setFreeOpen(true)} className={TOUCH} title="اختيار فترة بين تاريخين">
-                            📆 من – إلى
-                        </Button>
-                    </>
-                ) : (
-                    <>
-                        <span className="text-xs font-bold text-[color:var(--ink-2)] flex-shrink-0">من</span>
-                        <div className="flex-shrink-0">
-                            <DateField clearable value={periodStartDate} onChange={pickStart} ariaLabel="من تاريخ"
-                                className={`${FIELD} ${FIELD_IDLE} w-[7.5rem] font-mono`} />
-                        </div>
-                        <span className="text-xs font-bold text-[color:var(--ink-2)] flex-shrink-0">إلى</span>
-                        <div className="flex-shrink-0">
-                            <DateField clearable value={periodEndDate} onChange={pickEnd} ariaLabel="إلى تاريخ"
-                                className={`${FIELD} ${FIELD_IDLE} w-[7.5rem] font-mono`} />
-                        </div>
-                        <Button variant="ghost" size="sm" onClick={() => preset('last7')} className={TOUCH}>آخر 7 أيام</Button>
-                        <Button variant="ghost" size="sm" onClick={() => preset('last30')} className={TOUCH}>آخر 30 يوماً</Button>
-                        <Button variant="secondary" size="sm" onClick={fullMonth} className={TOUCH}>🗓️ شهر كامل</Button>
-                    </>
-                )}
-
-                <select value={periodUnitFilter} onChange={(e) => setPeriodUnitFilter(e.target.value)} aria-label="تصفية حسب الوحدة"
-                    className={`${FIELD} flex-shrink-0 ${periodUnitFilter !== 'all' ? FIELD_ACTIVE : FIELD_IDLE}`}>
-                    <option value="all">🏢 جميع الوحدات</option>
-                    {unitNames(org).map(u => (
-                        <option key={u} value={u}>📍 {u}</option>
+        <div className="tb-bar">
+            {!free && <MonthStepper value={startYm} onChange={selectTimeFormMonth} ariaLabel="الشهر" />}
+            <div ref={viewsRef} className="tb-views">
+                <div className="tb-sw" role="group" aria-label="المعروض">
+                    {views.map(v => (
+                        <button key={v.value} type="button" title={v.title} aria-pressed={view === v.value ? 'true' : 'false'} onClick={() => onView(v.value)}>
+                            {v.label}
+                        </button>
                     ))}
-                </select>
-                <select value={periodWorkTypeFilter} onChange={(e) => setPeriodWorkTypeFilter(e.target.value)} aria-label="تصفية حسب طبيعة الدوام"
-                    className={`${FIELD} flex-shrink-0 ${periodWorkTypeFilter !== 'all' ? FIELD_ACTIVE : FIELD_IDLE}`}>
-                    <option value="all">👥 كل الدوام</option>
-                    <option value="صباحي">☀️ الصباحي</option>
-                    <option value="مناوب">🔄 المناوبين</option>
-                </select>
-                {filtered && (
-                    <Button variant="ghost" size="sm" onClick={() => { setPeriodUnitFilter('all'); setPeriodWorkTypeFilter('all'); }} className={TOUCH}>
-                        ✕ مسح التصفية
-                    </Button>
-                )}
-
-                <span className="ms-auto flex-shrink-0 whitespace-nowrap text-xs font-black text-[color:var(--ink-2)]">{shownCount} منتسباً</span>
+                </div>
             </div>
+            <select value={periodUnitFilter} onChange={(e) => setPeriodUnitFilter(e.target.value)} aria-label="تصفية حسب الوحدة"
+                className={periodUnitFilter !== 'all' ? 'tb-pick on' : 'tb-pick'}>
+                <option value="all">🏢 جميع الوحدات</option>
+                {unitNames(org).map(u => (
+                    <option key={u} value={u}>📍 {u}</option>
+                ))}
+            </select>
+            <select value={periodWorkTypeFilter} onChange={(e) => setPeriodWorkTypeFilter(e.target.value)} aria-label="تصفية حسب طبيعة الدوام"
+                className={periodWorkTypeFilter !== 'all' ? 'tb-pick on' : 'tb-pick'}>
+                <option value="all">👥 كل الدوام</option>
+                <option value="صباحي">☀️ الصباحي</option>
+                <option value="مناوب">🔄 المناوبين</option>
+            </select>
+            <div className="tb-more">
+                <MoreMenu items={[
+                    !free && { key: 'range', label: '📆 من – إلى', onClick: () => setFreeOpen(true) },
+                    isForm && { key: 'codes', label: '📖 دليل الرموز', onClick: () => setShowCodesGuide(true) }
+                ]} />
+            </div>
+
+            <span className="tb-n tb-sp">{shownCount} منتسباً</span>
+            <button type="button" className="tb-btn" disabled={shownCount === 0} onClick={isForm ? exportTimeFormExcel : downloadPeriodReport}
+                aria-label="تصدير Excel" title="ملف Excel للمعروض مباشرة">
+                <span aria-hidden="true">📥</span><span className="tb-l">Excel</span>
+            </button>
+            <button type="button" className="tb-btn" disabled={shownCount === 0} onClick={isForm ? printTimeForm : openPeriodReport}
+                title={isForm ? 'طباعة الاستمارة المعروضة' : 'تظهر الورقة أولاً ويمكنك تعديلها، ثم تطبعها أو ترسلها بواتساب'}>
+                <span aria-hidden="true">🖨️</span><span className="tb-l">طباعة</span>
+            </button>
+
+            {(free || filtered) && (
+                <div className="tb-row">
+                    {free && (
+                        <>
+                            <span className="tb-n">من</span>
+                            <DateField clearable value={periodStartDate} onChange={pickStart} ariaLabel="من تاريخ"
+                                className="tb-pick w-[8rem] font-mono" />
+                            <span className="tb-n">إلى</span>
+                            <DateField clearable value={periodEndDate} onChange={pickEnd} ariaLabel="إلى تاريخ"
+                                className="tb-pick w-[8rem] font-mono" />
+                            <button type="button" className="tb-btn" onClick={() => preset('last7')}>آخر 7 أيام</button>
+                            <button type="button" className="tb-btn" onClick={() => preset('last30')}>آخر 30 يوماً</button>
+                            <button type="button" className="tb-btn" onClick={fullMonth}>🗓️ شهر كامل</button>
+                        </>
+                    )}
+                    {filtered && (
+                        <button type="button" className="tb-btn" onClick={() => { setPeriodUnitFilter('all'); setPeriodWorkTypeFilter('all'); }}>
+                            ✕ مسح التصفية
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

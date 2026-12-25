@@ -1,0 +1,101 @@
+/* شريط العمل وجدول ضبط الوقت كما في الرسم المعتمد (الشكل C). الأصناف تبدأ بـtb- وللشاشة وحدها.
+   الألوان من متغيرات التصميم لا من أصناف Tailwind، فلا تغلبها القائمة الليلية اليدوية. */
+@media screen {
+  /* ===== الشريط ===== */
+  /* الشريط يعلو حشو الصفحة، فتقع أزراره على بعد الرسم من الشريط العلوي */
+  .tb-page:first-child { margin-top: -16px; }
+  [data-sticky-bar].tb-sticky { background: var(--ground); border-color: transparent; }
+  .tb-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 11px 4px 9px; font-size: 13.5px; color: var(--ink); }
+  .tb-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; flex-basis: 100%; min-width: 0; }
+  .tb-sp { margin-inline-start: auto; }
+  .tb-n { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .tb-bar :focus-visible, .tb-step :focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+
+  /* محدّد اليوم أو الشهر: أصفر للحالي، وورقي بحدّ (off) لغيره */
+  .tb-step { display: flex; flex-shrink: 0; align-items: center; height: 38px; border-radius: 9px; background: var(--day); color: var(--day-ink); font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+  .tb-step.off { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .tb-step > button { height: 100%; border-radius: 9px; cursor: pointer; }
+  .tb-step > button:not(.tb-dl) { width: 32px; font-size: 18px; }
+  .tb-step > .tb-dl { padding-inline: 9px; border-radius: 7px; }
+  .tb-step > button:hover { background: rgb(0 0 0 / .1); }
+  .tb-step :focus-visible { outline-color: currentColor; outline-offset: -2px; }
+
+  /* مبدّل العرض */
+  .tb-views { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tb-sw { display: flex; gap: 3px; width: max-content; padding: 3px; border-radius: 9px; background: var(--surface-muted); }
+  .tb-sw button { height: 32px; padding-inline: 11px; border-radius: 7px; white-space: nowrap; color: var(--ink); cursor: pointer; }
+  .tb-sw button[aria-pressed="true"] { background: var(--surface); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+  .tb-sw button:focus-visible { outline-offset: -2px; }
+
+  .tb-pick { flex-shrink: 0; max-width: 160px; height: 36px; padding-inline: 8px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 500; cursor: pointer; }
+  .tb-pick.on { border-color: var(--action); background: var(--action-tint); }
+
+  .tb-btn, .tb-more > div > button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; height: 36px; padding-inline: 13px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 500; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+  .tb-more:empty { display: none; }
+  .tb-btn:hover, .tb-more > div > button:hover { border-color: var(--action); background: var(--surface); color: var(--action-ink); }
+  .tb-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ===== إطار الجدول ===== */
+  .tb-frame { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; margin-inline: 4px; }
+
+  /* خانتا طرفي الرأس تتبعان زاويتي الإطار (بلا overflow: hidden الذي يعطّل التثبيت) */
+  .tb-frame thead th:first-child { border-start-start-radius: 9px; }
+  .tb-frame thead th:last-child { border-start-end-radius: 9px; }
+
+  /* ===== استمارة ضبط الوقت =====
+     كل خانة تحمل حدّيها بنفسها (border-separate بلا تباعد): الحدود المدموجة لا تتحرك مع الخانات المثبَّتة */
+  .tb-tf { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; color: var(--ink); }
+  .tb-tf :is(th, td) { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; padding: 0; }
+  /* الجدول من اليسار إلى اليمين: آخر خانة «ساعات»، وصف الساعات ينتهي قبلها فيبقى حدّه */
+  .tb-tf thead th:last-child, .tb-tf tbody tr:first-child > :last-child { border-right: 0; }
+  .tb-tf th { background: var(--surface-muted); border-bottom-color: var(--border-strong); font-weight: 600; padding-block: 5px; line-height: 1.3; }
+  .tb-tf th.t { background: var(--day); color: var(--day-ink); }
+  .tb-tf tbody:last-of-type tr:last-child td { border-bottom: 0; }
+  .tb-tf tbody:last-of-type tr:first-child td[rowspan] { border-bottom: 0; }
+  .tb-tf td { height: 27px; }
+  .tb-tf td[rowspan] { padding-inline: 4px; }
+  .tb-tf .hr td { height: 18px; font-size: 11px; color: var(--ink-2); }
+  /* حدّ أقوى آخر كل منتسب، فلا تُنسب ساعاته إلى رموز الذي يليه */
+  .tb-tf .hr td, .tb-tf td[rowspan] { border-bottom-color: var(--border-strong); }
+  .tb-tf td.we { background: var(--ground); }
+  .tb-tf td.off { background: var(--surface-muted); color: var(--ink-2); }
+  .tb-tf td[data-day] { cursor: pointer; }
+  .tb-tf td[data-day]:hover { box-shadow: inset 0 0 0 2px var(--action); }
+  .tb-tf td.nm { background: var(--surface); text-align: right; padding-inline: 7px; line-height: 1.25; font-weight: 500; }
+  .tb-tf tbody:hover td.nm { background: var(--action-tint); }
+
+  /* رموز الأيام بألوان هادئة */
+  .tb-k { display: inline-block; min-width: 21px; line-height: 20px; border-radius: 5px; font-size: 11px; font-weight: 600; text-align: center; background: #E8EDEF; color: #4A5961; }
+  .tb-k.rose { background: #FFE3EA; color: #B0123B; }
+  .tb-k.blue { background: #DDEDFF; color: #0B57A4; }
+  .tb-k.orange { background: #FFE8D6; color: #A13C05; }
+  .tb-k.amber { background: #FFF0C4; color: #7A4B00; }
+  .tb-k.green { background: #DAF3E6; color: #0B6B46; }
+  .tb-k.away { background: #B0123B; color: #FFFFFF; }
+  .tb-k.bad { background: #FFE3EA; color: #8F0E30; box-shadow: 0 0 0 2px #B0123B; }
+  html[data-theme="dark"] .tb-k { background: #1D3037; color: #A3B4BC; }
+  html[data-theme="dark"] .tb-k.rose { background: #4B1A2A; color: #FFB3C4; }
+  html[data-theme="dark"] .tb-k.blue { background: #153856; color: #A9D3FF; }
+  html[data-theme="dark"] .tb-k.orange { background: #4B2A14; color: #FFBE91; }
+  html[data-theme="dark"] .tb-k.amber { background: #43330C; color: #FFDA7A; }
+  html[data-theme="dark"] .tb-k.green { background: #123D31; color: #8DE5BE; }
+  html[data-theme="dark"] .tb-k.away { background: #FFB3C4; color: #4B1A2A; }
+  html[data-theme="dark"] .tb-k.bad { background: #4B1A2A; color: #FFB3C4; box-shadow: 0 0 0 2px #FFB3C4; }
+}
+
+@media screen and (max-width: 767px) {
+  .tb-bar { gap: 6px; padding: 8px 0; }
+  .tb-row { gap: 6px; }
+  .tb-step { font-size: 13.5px; }
+  .tb-step > button:not(.tb-dl) { width: 36px; }
+  .tb-step > .tb-dl { padding-inline: 4px; gap: 4px; }
+  /* الشهر والمخرجان في السطر الأول، ثم المبدّل، ثم التصفية */
+  .tb-bar > .tb-views { order: 1; flex-basis: 100%; }
+  .tb-bar > :is(.tb-pick, .tb-more, .tb-n, .tb-row) { order: 2; }
+  .tb-btn, .tb-more > div > button, .tb-pick { height: 38px; padding-inline: 10px; }
+  .tb-sp + .tb-btn { margin-inline-start: auto; }
+  .tb-btn .tb-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tb-sw button { height: 34px; }
+  .tb-page:first-child { margin-top: -8px; }
+  .tb-frame { margin-inline: 0; }
+}
