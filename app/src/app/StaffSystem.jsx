@@ -55,7 +55,6 @@ import { SquadScheduleModal } from '../features/shifts/SquadScheduleModal';
 import { UserManagementModal } from '../features/users/UserManagementModal';
 import { WaterMemoModal } from '../features/water/WaterMemoModal';
 import { WelcomeSplash } from '../features/auth/WelcomeSplash';
-import { PeriodAlerts } from '../features/periods/PeriodAlerts';
 import { SideRail } from '../features/shell/SideRail';
 import { TopBar } from '../features/shell/TopBar';
 import { TableFilterChip } from '../features/shell/TableFilterChip';
@@ -1208,7 +1207,8 @@ const BUILD_LABEL = (() => {
                 setDailyReportDate(dateStr);
                 setSelectedUnit(unit ? { name: unit.name, icon: unit.cardIcon, accent: unit.cardAccent } : null);
                 // فلتر أو بحث باقٍ كان سيخفي الصف المطلوب
-                dailyView.setFilter('');
+                // من بلا وحدة ليس له صف في الجدول: تُفتح قائمتهم
+                dailyView.setFilter(unit ? '' : 'names', !unit);
                 setPeriodSearchQuery('');
                 dailyView.jumpTo(emp.id, unit ? unit.name : null);
                 openTab('daily');
@@ -5902,7 +5902,6 @@ return (
                     <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
-                        {navTab === 'daily' && (periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
                         {tableFilter && <TableFilterChip ctx={{ clearTableFilter, tableFilter }} />}
                         {/* حاوية الحركة تلفّ محتوى التبويب وحده — لا تنبيهات الفترات فوقها،
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
@@ -5914,7 +5913,7 @@ return (
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ setManyDailyStatus, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ periodAlerts, setManyDailyStatus, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, showShiftEditor, setShowShiftEditor, anchorDate, changeReportDateByDays, dailyReportDate, dailyStats, dailyUnitCounts, dailyStatusOverrides, dataEntryOperator, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, safeStorage, selectedUnit, setDailyReportDate, setDataEntryOperator, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterExcludedScreen ctx={{ waterMonth, setWaterMonth, staffWater, excludedWaterIds, setWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster') }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (

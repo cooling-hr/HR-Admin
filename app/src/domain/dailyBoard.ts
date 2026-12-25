@@ -21,7 +21,7 @@ export const boardColumns = (org: Org): BoardColumn[] => [
   { key: 'worksheet', label: 'منهم ورقة عمل', icon: '📝', tone: 'orange', always: true },
   { key: 'off', label: 'غير الحاضرين', tone: 'slate', always: true },
   { key: 'annual', label: 'اعتيادية', icon: '🏖️', tone: 'rose', always: true },
-  { key: 'sick', label: 'مرضية', icon: '🏥', tone: 'rose', always: false },
+  { key: 'sick', label: 'مرضية', icon: '🩺', tone: 'rose', always: false },
   { key: 'otherLeave', label: 'إجازة أخرى', icon: '🏖️', tone: 'rose', always: false },
   { key: 'course', label: 'دورة', icon: '🎓', tone: 'amber', always: true },
   { key: 'mission', label: 'إيفاد', icon: '✈️', tone: 'slate', always: false },

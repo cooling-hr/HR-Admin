@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
 import { ModalHeader } from '../../ui/ModalHeader';
-import { DAILY_STATUS_GROUPS } from './UnitsScreen';
+import { DAILY_STATUS_GROUPS } from '../daily/statuses';
 import { PERIOD_TYPES } from '../../domain/periods';
 import { OFFICIAL_TIME_CODES, STATUS_TO_CODE_ID, linkedStatusesOf, normalizeTimeFormCodeEdits, resolveCodeTable, validateCodeEdit } from '../../domain/timeForm';
 

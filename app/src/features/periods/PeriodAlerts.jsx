@@ -1,27 +1,36 @@
 import React from 'react';
+import { PickerPopover, usePickerShell } from '../../ui/pickerShell';
 
-// تنبيهات الفترات المنتهية وغير المؤكَّدة أو القريبة من الانتهاء. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
-// عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
+// من توشك فترته على الانتهاء: سطر واحد في شريط الموقف اليومي فلا يأخذ من ارتفاع الجدول، والنقر يعرضهم كلهم.
+// من انتهت فترته ولم تُؤكَّد مباشرته في زر «لم يباشر» وصفوفه. يرسم فقط، وشرط الظهور عند موضع الاستدعاء.
 export const PeriodAlerts = ({ ctx }) => {
     const { periodAlerts } = ctx;
+    const [open, setOpen] = React.useState(false);
+    const buttonRef = React.useRef(null);
+    const close = (refocus) => {
+        setOpen(false);
+        if (refocus) buttonRef.current?.focus();
+    };
+    const { popRef, pos } = usePickerShell({ open, anchorRef: buttonRef, onClose: close, width: 340, initialFocus: (pop) => pop?.querySelector('button') });
+    const items = periodAlerts.endingSoon.map(a => `${a.emp.name} (${a.period.type} — بعد ${a.daysLeft} يوم)`);
+    const title = `تنتهي فترتهم خلال ثلاثة أيام (${items.length})`;
     return (
-        <div className="mb-4 space-y-2 no-print">
-            {periodAlerts.endedUnconfirmed.length > 0 && (
-                <div className="p-3 bg-rose-50 border-2 border-rose-400 rounded-xl">
-                    <div className="font-black text-rose-900 text-sm mb-1">🔴 انتهت فترتهم ولم تُؤكَّد المباشرة ({periodAlerts.endedUnconfirmed.length})</div>
-                    <div className="text-xs text-rose-800 font-bold leading-relaxed">
-                        {periodAlerts.endedUnconfirmed.map(a => `${a.emp.name} (${a.period.type} — انتهت ${a.period.to})`).join(' · ')}
+        <>
+            <button ref={buttonRef} type="button" className="dy-soon" aria-haspopup="dialog" aria-expanded={open} title={items.join(' · ')}
+                onClick={() => (open ? close(true) : setOpen(true))}>
+                <span><b>🟡 {title}:</b> {items.join(' · ')}</span>
+            </button>
+            {open && (
+                <PickerPopover popRef={popRef} pos={pos} label={title}>
+                    <div className="dy">
+                        <h2 className="text-sm font-black">{title}</h2>
+                        <ul className="mt-2 space-y-1 text-xs font-bold">
+                            {items.map((text, i) => <li key={periodAlerts.endingSoon[i].period.id || i}>{text}</li>)}
+                        </ul>
+                        <button type="button" className="dy-close" onClick={() => close(true)}>إغلاق</button>
                     </div>
-                </div>
+                </PickerPopover>
             )}
-            {periodAlerts.endingSoon.length > 0 && (
-                <div className="p-3 bg-amber-50 border-2 border-amber-400 rounded-xl">
-                    <div className="font-black text-amber-900 text-sm mb-1">🟡 تنتهي فترتهم خلال ثلاثة أيام ({periodAlerts.endingSoon.length})</div>
-                    <div className="text-xs text-amber-800 font-bold leading-relaxed">
-                        {periodAlerts.endingSoon.map(a => `${a.emp.name} (${a.period.type} — بعد ${a.daysLeft} يوم)`).join(' · ')}
-                    </div>
-                </div>
-            )}
-        </div>
+        </>
     );
 };

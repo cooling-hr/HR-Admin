@@ -27,7 +27,7 @@ const addDaysStr = (v, n) => {
 };
 const daysIn = (y, mo) => new Date(y, mo + 1, 0).getDate();
 
-export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, className = '', clearable = false, disabled = false, required = false, placeholder = 'YYYY-MM-DD' }) => {
+export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, className = '', clearable = false, disabled = false, required = false, placeholder = 'YYYY-MM-DD', trigger = null }) => {
     const sel = parseDay(value);
     const todayStr = localDateStr();
     const today = parseDay(todayStr);
@@ -238,6 +238,17 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
                 <button type="button" className={arrowCls} onClick={onNext} aria-label={nextLabel} title={nextLabel}><span aria-hidden="true">‹</span></button>
             </div>
             {mode === 'days' ? renderDays() : mode === 'months' ? renderMonths() : renderYears()}
+            {trigger && (
+                <label className="flex items-center justify-between gap-2 mt-2 text-xs font-bold text-[color:var(--ink-2)]">
+                    أو اكتب التاريخ
+                    <input type="text" dir="ltr" autoComplete="off" data-picker-input="" value={text ?? (value || '')} placeholder={placeholder}
+                        onBlur={() => setText(null)} onChange={onInputChange}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (parseDay(e.target.value) && inRange(e.target.value)) close(true); } }}
+                        aria-invalid={text !== null && text !== '' && !(parseDay(text) && inRange(text)) ? 'true' : undefined}
+                        style={text !== null && text !== '' && !(parseDay(text) && inRange(text)) ? { borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' } : undefined}
+                        className="w-[9rem] h-9 rounded-lg border border-[color:var(--border-strong)] bg-[var(--ground)] text-[color:var(--ink)] text-center text-sm font-mono outline-none focus:border-[color:var(--action)]" />
+                </label>
+            )}
             <PickerFooter
                 nowLabel="اليوم"
                 nowDisabled={!inRange(todayStr)}
@@ -248,6 +259,20 @@ export const DateField = ({ value, onChange, min, max, id, ariaLabel, title, cla
             />
         </PickerPopover>
     );
+
+    // زر يسمّي اليوم بدل حقل الكتابة (DateStepper): حقل الكتابة حينئذ داخل النافذة
+    if (trigger) {
+        return (
+            <>
+                <button type="button" ref={(el) => { anchorRef.current = el; inputRef.current = el; }} disabled={disabled}
+                    onClick={() => (open ? close(true) : openPop(true))} title={title} className={className}
+                    aria-haspopup="dialog" aria-controls={open ? popId : undefined} aria-expanded={open ? 'true' : 'false'}>
+                    {trigger}
+                </button>
+                {popover}
+            </>
+        );
+    }
 
     const full = /\bw-full\b/.test(className);
     // نص يُكتب ولم يصر تاريخاً مقبولاً: حدّ أحمر وaria-invalid، فلا يمرّ الرجوع إلى القيمة السابقة عند blur بصمت (Codex)
