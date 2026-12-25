@@ -21,7 +21,7 @@ const TABLE_ONLY = ['onDuty', 'morning', 'day12', 'night12', 'shift24', 'off'];
 
 // الموقف اليومي: جدول «كل الوحدات»، أو صفوف وحدة أو عدد. يرسم فقط؛ الحالة في StaffSystem (useDailyView).
 export const DailyScreen = ({ ctx }) => {
-    const { org, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId } = ctx;
+    const { endLegacyStatus, org, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId } = ctx;
     const dateStr = dailyReportDate;
     const units = unitNames(org);
     const searching = !!periodSearchQuery.trim();
@@ -132,7 +132,7 @@ export const DailyScreen = ({ ctx }) => {
             {headings && <h2 className="dy-gh">{g.unit ? <><span aria-hidden="true">{unitIcon(org.units.find(u => u.name === g.unit))}</span> {org.units.find(u => u.name === g.unit).shortName}</> : NO_UNIT_ROW}</h2>}
             {g.people.map(emp => (
                 <DailyRow key={emp.id} ctx={{ emp, shownIds, dateStr, groups, knownValues, notReturned: retIds.has(emp.id), searchHit: searching, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId,
-                    record: { emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, dateStr, setDailyReportDate, timeCellOf, timeFormCodeEdits, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, openMultiDayPeriod, setPeriodHistoryEmpId, canEdit } }} />
+                    record: { endLegacyStatus, emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, dateStr, setDailyReportDate, timeCellOf, timeFormCodeEdits, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, openMultiDayPeriod, setPeriodHistoryEmpId, canEdit } }} />
             ))}
         </React.Fragment>
     ));

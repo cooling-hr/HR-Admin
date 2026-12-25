@@ -223,6 +223,13 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 </div>
 
                                 <div>
+                                    <label htmlFor="edit-graduationYear" className="block text-sm font-bold text-gray-700 mb-2">سنة التخرج</label>
+                                    <input id="edit-graduationYear" type="text" inputMode="numeric" value={editingEmployee.graduationYear || ''}
+                                        onChange={(e) => updateEditField('graduationYear', e.target.value)}
+                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none" />
+                                </div>
+
+                                <div>
                                     <label className="block text-sm font-bold text-gray-700 mb-2">التوطين</label>
                                     <input type="text" value={editingEmployee.bank}
                                         onChange={(e) => updateEditField('bank', e.target.value)}
@@ -304,41 +311,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                                 emp.status تقرؤه عشرات المواضع، و statusPeriods مصدر الموقف المعتمد،
                                 و excludeFromWaterLists ما زال يُقرأ في isExcludedFromWater ويُضبَط برمجياً. */}
 
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">قياس البدلة</label>
-                                    <select value={editingEmployee.uniformSize || ''}
-                                        onChange={(e) => updateEditField('uniformSize', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
-                                        <option value="">-- اختر القياس --</option>
-                                        <option value="S">S</option>
-                                        <option value="M">M</option>
-                                        <option value="L">L</option>
-                                        <option value="XL">XL</option>
-                                        <option value="XXL">XXL</option>
-                                        <option value="XXXL">XXXL</option>
-                                        <option value="XXXXL">XXXXL</option>
-                                        <option value="XXXXXL">XXXXXL (5XL)</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">قياس حذاء السلامة</label>
-                                    <select value={editingEmployee.shoeSafetySize || ''}
-                                        onChange={(e) => updateEditField('shoeSafetySize', e.target.value)}
-                                        className="w-full px-3 py-2 border-2 rounded-lg focus:border-brand-500 outline-none">
-                                        <option value="">-- اختر القياس --</option>
-                                        <option value="38">38</option>
-                                        <option value="39">39</option>
-                                        <option value="40">40</option>
-                                        <option value="41">41</option>
-                                        <option value="42">42</option>
-                                        <option value="43">43</option>
-                                        <option value="44">44</option>
-                                        <option value="45">45</option>
-                                        <option value="46">46</option>
-                                        <option value="47">47</option>
-                                    </select>
-                                </div>
+                                <p className="md:col-span-2 text-xs font-bold text-[color:var(--ink-2)]">المقاسات في السلامة ‹ قائمة التجهيز</p>
 
                                 {/* حُذف «تاريخ آخر تجهيز معدات» من الاستمارة: ليس حالة دائمة للموظف،
                                     ومكانه الطبيعي تبويب السلامة حيث يُسجَّل مع كل تجهيز.
@@ -381,7 +354,7 @@ export const EditEmployeeModal = ({ ctx }) => {
                             </div>
 
                                 {/* قسم الصورة الشخصية والوثائق الرسمية */}
-                                <div className="col-span-1 md:col-span-2 border-t border-gray-200 pt-6 mt-2">
+                                <div id="edit-documents" className="col-span-1 md:col-span-2 border-t border-gray-200 pt-6 mt-2">
                                     <h3 className="text-base font-bold text-gray-800 flex items-center gap-2 mb-4">
                                         <span>✨</span>
                                         <span>الصورة الشخصية والوثائق الرسمية للمنتسب</span>

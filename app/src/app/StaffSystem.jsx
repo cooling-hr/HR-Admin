@@ -45,7 +45,8 @@ import { PeriodHistoryModal } from '../features/periods/PeriodHistoryModal';
 import { QuickPeriodModal } from '../features/periods/QuickPeriodModal';
 import { ReturnPromptModal } from '../features/periods/ReturnPromptModal';
 import { RestoreCenterModal } from '../features/restore/RestoreCenterModal';
-import { StaffListScreen } from '../features/staffList/StaffListScreen';
+import { EvaluationScreen } from '../features/staffList/EvaluationScreen';
+import { RosterScreen } from '../features/staffList/RosterScreen';
 import { ShiftConfirmModal } from '../features/shifts/ShiftConfirmModal';
 import { DutyMealsScreen } from '../features/units/DutyMealsScreen';
 import { HourlyLeaveModal } from '../features/units/HourlyLeaveModal';
@@ -157,6 +158,13 @@ const BUILD_LABEL = (() => {
             // التنقل: navTab وحده هو الحالة ومصدره location.hash (فيعمل زر الرجوع)، وview مشتقة منه
             const [navTab, setNavTab] = useState('home');
             const [staffFilter, setStaffFilter] = useState('all'); // all | morning | shift | contract، تبقى عند العودة إلى الملاك
+            // «الملاك»: صاحب الملف المفتوح، وفتحه فوق القائمة على الهاتف، وعرض «بيانات ناقصة» (يُطفأ عند مغادرة التبويب)
+            const [staffFileId, setStaffFileId] = useState(null);
+            const [staffFileOpen, setStaffFileOpen] = useState(false);
+            const [missingOnly, setMissingOnly] = useState(false);
+            React.useEffect(() => { if (navTab !== 'staff') setMissingOnly(false); }, [navTab]);
+            // عرض ورقة تخالف عرض التبويب (ورقة ملاك وحدة من «الملاك»)
+            const [previewView, setPreviewView] = useState(null);
             const activeNav = findTab(navTab); // null في الرئيسية
             const view = !activeNav ? 'home' : navTab === 'staff' ? staffFilter : activeNav.tab.view;
             React.useEffect(() => {
@@ -931,7 +939,7 @@ const BUILD_LABEL = (() => {
             const [namesSheet, setNamesSheet] = useState(null); // { ids, asked, auto, total, orig }
             const names = showPreview ? namesSheet : null;
             // النافذة تُفتح فوق أي تبويب، فالمعاينة وتصديرها لا يعتمدان على view وهي مفتوحة
-            const reportView = names ? 'home' : view;
+            const reportView = names ? 'home' : (showPreview && previewView) || view;
             const [exporting, setExporting] = useState(false);
 
             const ALL_CUSTOM_COLUMNS = [
@@ -2508,6 +2516,7 @@ const BUILD_LABEL = (() => {
                     // الأصل نسخة لا الصفوف نفسها: updateCell يعدّل الصف في مكانه
                     setNamesSheet(doc.names ? { ...doc.names, orig: doc.rows.map(r => ({ ...r })) } : null);
                     setPreviewTitle(doc.title);
+                    setPreviewView(doc.view || null);
                     setShowPreview(true);
                 } catch (e) {
                     alert(errorText + e.message);
@@ -2579,6 +2588,7 @@ const BUILD_LABEL = (() => {
             const waterView = useDailyView({ dateStr: navTab === 'water' ? `${waterMonth}|${search}` : '', unitName: listUnitName });
             const excludedView = useDailyView({ dateStr: navTab === 'water-excluded' ? waterMonth : '', unitName: listUnitName });
             const safetyView = useDailyView({ dateStr: navTab === 'safety' ? `${safetyFilter}|${search}` : '', unitName: listUnitName });
+            const rosterView = useDailyView({ dateStr: 'roster', unitName: selectedUnit ? selectedUnit.name : null });
 
             const undoSafetyDate = () => {
                 if (!safetyUndo) return;
@@ -3623,6 +3633,8 @@ const BUILD_LABEL = (() => {
                     result = [...sortByJobNumber(morning), ...shift];
                 }
                 else result = data;
+
+                if (missingOnly && navTab === 'staff') result = result.filter(s => getMissingFields(s).length > 0);
                 
                 // فصل العقود فقط في التبويبات الأخرى (ليس في "الكل")
                 if (view === 'all') {
@@ -3635,7 +3647,7 @@ const BUILD_LABEL = (() => {
                     return [...nonContracts, ...contracts];
                 }
             };
-            const current = useMemo(() => rowsFor(search), [staffToday, staffWater, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo]);
+            const current = useMemo(() => rowsFor(search), [staffToday, staffWater, filtered, search, view, waterMonth, excludedWaterIds, safetyFilter, evaluationInfo, missingOnly, navTab]);
 
             // أعداد خيارات فلتر السلامة من نفس القائمة التي يُصفّيها (بعد البحث، قبل الفلتر)
             const safetyGroupCounts = useMemo(() => {
@@ -4198,8 +4210,23 @@ const BUILD_LABEL = (() => {
                 // بعد تمرير التبويب إلى أعلاه
                 setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
             };
+            // الملاك على وحدة المنتسب وملفه. ما يخفيه (نوع الدوام، «بيانات ناقصة»، البحث) يُزال
+            const openStaffFile = (emp) => {
+                const entry = staffToday.find(s => s.id === emp.id) || employeeOn(emp, localDateStr());
+                const unit = org.units.find(u => u.name === entry.unit);
+                setSelectedUnit(unit ? { name: unit.name, icon: unit.cardIcon, accent: unit.cardAccent } : null);
+                rosterView.setFilter('', !unit);
+                const contract = isContractEmployee(entry);
+                const hidden = { morning: entry.workType !== 'صباحي' || contract, shift: entry.workType !== 'مناوب', contract: !contract }[staffFilter];
+                if (hidden) setStaffFilter('all');
+                if (!getMissingFields(entry).length) setMissingOnly(false);
+                setStaffFileId(emp.id);
+                setStaffFileOpen(true);
+                openListFor('staff', '');
+                setTimeout(() => document.querySelector('.pf-list [aria-current]')?.scrollIntoView({ block: 'nearest' }), 80);
+            };
             const openEmployeeIn = (place, emp) => {
-                if (place === 'file') openEditModal(emp);
+                if (place === 'file') openStaffFile(emp);
                 else if (place === 'card') setSelectedEmployeeCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
@@ -4273,7 +4300,7 @@ const BUILD_LABEL = (() => {
                 return matched.filter(s => s.unit).length;
             };
 
-            // إضافة موظف جديد: زر في شريط أدوات الملاك (StaffToolbar)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
+            // إضافة موظف جديد: زر في شريط الملاك (RosterBar)، كان في الإجراءات السريعة بلوحة التحكم حتى 2026-12-05
             const openNewEmployee = () => {
                 const blank = {
                     id: Date.now(), name: '', jobNumber: '', jobTitle: '',
@@ -4297,48 +4324,23 @@ const BUILD_LABEL = (() => {
                 setShowEditModal(true);
             };
 
-            const deleteEmployee = () => {
-                if (!editingEmployee) return;
-                if (!canEdit('staffMaster')) {
-                    alert('⛔ عذراً، ليس لديك صلاحية حذف منتسبين من الملاك العام!\nتم منحك صلاحية العرض والاطلاع والطباعة فقط.');
-                    return;
-                }
-                if (!authorizeEmployeeDelete()) return;
-                // تأكيد مزدوج للحذف
-                const firstName = editingEmployee.name.split(' ')[0];
-                const confirmMsg1 = `⚠️ هل أنت متأكد من حذف الموظف؟
-
-الموظف: ${editingEmployee.name}
-الرقم الوظيفي: ${editingEmployee.jobNumber}
-
-⚠️ هذه العملية لا يمكن التراجع عنها!`;
-                
-                if (!confirm(confirmMsg1)) {
-                    return;
-                }
-                
-                // تأكيد ثاني (أقوى)
-                const confirmMsg2 = `⚠️⚠️ تأكيد نهائي ⚠️⚠️
-
-أنت على وشك حذف: ${editingEmployee.name}
-
-اكتب اسم الموظف الأول (${firstName}) للتأكيد:`;
-                const userInput = prompt(confirmMsg2);
-                
+            // حذف من ملف المنتسب. ترجع true إن حُذف
+            const deleteEmployee = (emp) => {
+                if (!authorizeEmployeeDelete()) return false;
+                const firstName = emp.name.split(' ')[0];
+                if (!confirm(`⚠️ هل أنت متأكد من حذف الموظف؟\n\nالموظف: ${emp.name}\nالرقم الوظيفي: ${emp.jobNumber}\n\n⚠️ هذه العملية لا يمكن التراجع عنها!`)) return false;
+                const userInput = prompt(`⚠️⚠️ تأكيد نهائي ⚠️⚠️\n\nأنت على وشك حذف: ${emp.name}\n\nاكتب اسم الموظف الأول (${firstName}) للتأكيد:`);
                 if (userInput !== firstName) {
                     alert('❌ تم إلغاء عملية الحذف\n\nالاسم المدخل غير مطابق.');
-                    return;
+                    return false;
                 }
-                
-                // القيد يُكتب بعد التأكيد النهائي: السجل لا يُمحى، فلا يجوز أن يوثّق حذفاً لم يقع
-                logAuditEvent('delete_employee:' + (editingEmployee.jobNumber || editingEmployee.id), currentUserName);
-
-                // حذف الموظف — ويُسجَّل محذوفاً فلا يعود صامتاً من ملف أقدم يحمله
-                updateTombstones({ addEmployees: [{ job: editingEmployee.jobNumber, name: editingEmployee.name }] });
-                setStaff(staff.filter(s => s.id !== editingEmployee.id));
-                setShowEditModal(false);
-                setEditingEmployee(null);
+                // القيد بعد التأكيد النهائي لا قبله: السجل غير قابل للتصحيح
+                logAuditEvent('delete_employee:' + (emp.jobNumber || emp.id), currentUserName);
+                // يُسجَّل محذوفاً فلا يعود صامتاً من ملف أقدم يحمله
+                updateTombstones({ addEmployees: [{ job: emp.jobNumber, name: emp.name }] });
+                setStaff(staff.filter(s => s.id !== emp.id));
                 alert('✅ تم حذف الموظف من النظام');
+                return true;
             };
             
             const saveEmployeeEdit = () => {
@@ -4417,6 +4419,11 @@ const BUILD_LABEL = (() => {
                     ...editingEmployee,
                     lastModified: new Date().toISOString()
                 };
+                // المقاسات والتجهيز لا تُعدَّل في النافذة: من السجل الحالي لا من النسخة المفتوحة، فلا يُمحى ما كتبته السلامة
+                if (before) ['uniformSize', 'shoeSafetySize', 'lastSafetyDelivery'].forEach(k => {
+                    if (k in before) employeeToSave[k] = before[k];
+                    else delete employeeToSave[k];
+                });
                 if (isNewEmployee) {
                     updatedStaff = [...staff, employeeToSave];
                     alert('✅ تم إضافة الموظف بنجاح!' + AuthViews.editionTexts.saveNote);
@@ -4452,6 +4459,7 @@ const BUILD_LABEL = (() => {
                 setEditingEmployee(null);
                 setEditWorkPatch(null);
                 stopCamera();
+                if (isNewEmployee && navTab === 'staff') openStaffFile(employeeToSave);
             };
 
             // Esc وزر الإغلاق يمران من هنا: يُسأل المستخدم فقط إن غيّر شيئاً
@@ -4965,51 +4973,21 @@ const BUILD_LABEL = (() => {
                 return true;
             };
 
-            const changeStatus = (id, newStatus) => {
+            // حالة من سجل قديم بلا تواريخ: لا فترة لها تُنهى، فتُكتب «نشط» (PersonMonth)
+            const endLegacyStatus = (id) => {
                 if (!canEdit('staffMaster')) {
                     alert('⛔ عذراً، ليس لديك صلاحية تعديل موقف المنتسبين!');
                     return;
                 }
                 const emp = staff.find(s => s.id === id);
-                if (!emp) return;
-
-                if (newStatus === 'نشط') {
-                    const today = localDateStr();
-                    const active = getActivePeriod(emp, today);
-                    if (!active || active.legacy) {
-                        const updated = staff.map(s => s.id === id ? { ...s, status: 'نشط' } : s);
-                        setStaff(updated);
-                        safeStorage.setItem('staffData', JSON.stringify(updated));
-                        pushDataToCloud(buildCloudBundle({ staffData: updated }));
-                        logAuditEvent('change_status:نشط:' + (emp.jobNumber || emp.id), currentUserName);
-                        return;
-                    }
-                    // فترة بدأت اليوم نفسه أو لم تبدأ بعد: لا يوجد يوم فعلي "قبلها" لإغلاقها عنده،
-                    // فحذفها كلياً (كأنها لم تُدخَل) هو المعادل الصحيح لإنهائها فوراً، لا رفض العملية
-                    const updatedPeriods = active.from >= today
-                        ? periodsOf(emp).filter(p => p.id !== active.id)
-                        : periodsOf(emp).map(p => p.id === active.id ? { ...p, to: localDateStr(new Date(today).getTime() - 86400000) } : p);
-                    // فترة حُذفت كلياً (لم تبدأ بعد أو بدأت اليوم) تُسجَّل؛ الفترة التي أُغلقت عند الأمس تبقى بهويتها فلا تذكرة لها
-                    if (active.from >= today) updateTombstones({ addPeriods: [periodIdentityOf(active)] });
-                    const updated = staff.map(s => s.id === id ? { ...s, statusPeriods: updatedPeriods, status: 'نشط' } : s);
-                    setStaff(updated);
-                    safeStorage.setItem('staffData', JSON.stringify(updated));
-                    pushDataToCloud(buildCloudBundle({ staffData: updated }));
-                    logAuditEvent('end_period:' + active.type + ':' + (emp.jobNumber || emp.id), currentUserName);
-                    return;
-                }
-
-                // بقية الأنواع تُدخَل من نافذة الفترة السريعة (تقويم منبثق ومدة محسوبة) لا من رسائل نصية
-                setQuickPeriod({
-                    empId: id,
-                    empName: emp.name,
-                    category: newStatus,
-                    from: localDateStr(),
-                    mode: 'duration',
-                    count: '',
-                    unit: 'days',
-                    to: ''
-                });
+                const active = emp && getActivePeriod(emp, localDateStr());
+                if (!active || !active.legacy) return;
+                if (!confirm(`إنهاء «${statusButtonLabel(active.type)}» للمنتسب ${emp.name}؟\nتصير حالته «نشط».`)) return;
+                const updated = staff.map(s => s.id === id ? { ...s, status: 'نشط' } : s);
+                setStaff(updated);
+                safeStorage.setItem('staffData', JSON.stringify(updated));
+                pushDataToCloud(buildCloudBundle({ staffData: updated }));
+                logAuditEvent('change_status:نشط:' + (emp.jobNumber || emp.id), currentUserName);
             };
 
             // التعديل لا يفتح محرّراً ثانياً: النافذة نفسها مملوءة، فيبقى إدخال الفترات في مسار واحد
@@ -5933,11 +5911,11 @@ return (
                         {view === 'home' ? (
                             <HomeScreen ctx={{ clearFilters: home.clearFilters, closeZoom: home.closeZoom, filters: home.filters, goZoom: home.goZoom, openerOf: home.openerOf, openReport, openZoom: home.openZoom, org, setFilters: home.setFilters, sideZoom: home.sideZoom, stats: home.stats, trail: home.trail }} />
                         ) : view === 'files' ? (
-                            <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
+                            <DataFilesScreen ctx={{ exportBackupJSON, exportStandardExcel, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
-                            <UnitsScreen ctx={{ periodAlerts, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit, setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
+                            <UnitsScreen ctx={{ endLegacyStatus, periodAlerts, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw: staff, groupShiftByUnit, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, staff: staffToday, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit, setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit, setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'excluded' ? (
                             <WaterListScreen key="excluded" ctx={{ org, excludedTab: true, people: staffWater.filter(s => excludedWaterIds.has(s.id)), current, staffWater, excludedWaterIds, waterMonth, setWaterMonth, search, setSearch, setWaterAdjust, setManyWaterAdjust, autoWaterExclusionReason, canAdjust: canEdit('staffMaster'), selectedUnit, setSelectedUnit, view: excludedView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : view === 'maa' && activeNav.tab.sub === 'memo' ? (
@@ -5948,9 +5926,11 @@ return (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : view === 'safety' ? (
                             <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
+                        ) : navTab === 'staff' ? (
+                            <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (
-                            <StaffListScreen ctx={{ staffFilter, setStaffFilter, openNewEmployee, authorizeEmployeeDelete, changeStatus, current, currentUserName, exportStandardExcel, logAuditEvent, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setShowPrintForm, setStaff, setEvalMonth, evalMonth, evaluationInfo, staff: staffToday, staffRaw: staff, stats, updateTombstones, view, search, setSearch }} />
-                                                )}
+                            <EvaluationScreen ctx={{ current, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setEvalMonth, evalMonth, evaluationInfo, search, setSearch }} />
+                        )}
                         </div>
                     </main>
                     {/* النوافذ العامة خارج main وخارج فروع الشاشات: أزرارها في الشريط وقائمة المستخدم
@@ -6013,9 +5993,9 @@ return (
                     
                     {showPrintForm && <NewEmployeeFormPrint ctx={{ org, setShowPrintForm }} />}
                     
-                    {/* تذييل الرئيسية سطر واحد (home.css): الجهة والشعبة ظاهرتان في شريطها */}
-                    <footer className={navTab === 'home' ? 'hm-foot' : 'bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center'}>
-                        {navTab !== 'home' && <p>© 2026 {org.company} - {org.section}</p>}
+                    {/* تذييل الرئيسية و«الملاك» سطر واحد (home.css): أعمدتهما بارتفاع الشاشة */}
+                    <footer className={navTab === 'home' || navTab === 'staff' ? 'hm-foot' : 'bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center'}>
+                        {navTab !== 'home' && navTab !== 'staff' && <p>© 2026 {org.company} - {org.section}</p>}
                         <p className="text-xs mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v11.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>

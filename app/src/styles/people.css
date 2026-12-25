@@ -1,0 +1,72 @@
+/* «الملاك»: عمود الوحدات من daily.css، ثم الأسماء، ثم ملف المنتسب. للشاشة وحدها */
+@media screen {
+  .pf-cap { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .pf { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; min-width: 0; }
+  .dy .pf-units { display: none; }
+
+  .pf-list { overflow: auto; position: relative; padding: 8px; }
+  .pf-list .dy-gh { border-radius: 7px; margin-block: 4px; }
+  .dy .pf-list button { display: flex; width: 100%; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; text-align: start; }
+  .dy .pf-list button:hover { background: var(--surface-muted); }
+  .dy .pf-list button[aria-current] { background: var(--action); color: var(--on-action); font-weight: 600; }
+  .dy .pf-list button:focus-visible { outline-offset: -2px; }
+  .pf-list button > span:first-child { flex: 1; min-width: 0; }
+
+  .pf-file { overflow: auto; padding: 18px 24px; }
+  .dy-card.pf-file > header { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 0; border: 0; }
+  .pf-name { flex: 1; min-width: 230px; }
+  .dy-card.pf-file > header h1 { font-size: 24px; font-weight: 600; line-height: 1.35; }
+  .dy-card.pf-file > header p { color: var(--ink-2); }
+  .pf-photo { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+  .dy .tb-btn.pf-go { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+  .dy .tb-btn.pf-back { display: none; }
+
+  .pf-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 36px; margin-top: 16px; align-items: start; }
+  .pf-two h2 { font-size: 14.5px; font-weight: 600; margin-bottom: 7px; }
+  .pf-two dl { display: grid; grid-template-columns: 108px minmax(0, 1fr); margin: 0; }
+  .pf-two :is(dt, dd) { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .pf-two dt { color: var(--ink-2); }
+  .pf-two dd { font-weight: 500; }
+  .pf-lack { color: var(--danger); font-weight: 600; }
+
+  .pf-docs { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; }
+  .dy .pf-docs button, .pf-docs a { color: var(--action-ink); text-decoration: underline; text-underline-offset: 4px; }
+  .pf-docs ul { flex-basis: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+
+  .pf-file > footer { display: flex; flex-wrap: wrap; gap: 6px 15px; align-items: center; margin-top: 18px; padding-top: 11px; border-top: 1px solid var(--border-strong); color: var(--ink-2); }
+  .dy .tb-btn.pf-del { height: 32px; color: var(--danger); font-size: 13px; }
+}
+
+/* ثلاثة أعمدة بارتفاع الشاشة: الأسماء والملف يتمرران داخلهما. 40px حشو الصفحة وسطر التوقيع */
+@media screen and (min-width: 1201px) {
+  .dy-people .pf { height: calc(100vh - var(--nav-h, 54px) - var(--bar-h, 58px) - 42px); min-height: 300px; }
+  .dy-people .dy-day.all .pf { min-height: 260px; }
+}
+
+/* الوحدات صف أفقي (daily.css) فوق العمودين */
+@media screen and (min-width: 768px) and (max-width: 1200px) {
+  .dy-people .pf { align-items: start; }
+  .dy-people .tb-bar { gap: 6px; }
+  .dy-people .tb-btn { padding-inline: 9px; }
+  .pf-list, .pf-file { max-height: max(420px, 68vh); }
+}
+
+/* لا سعة لأسماء الأزرار في سطر واحد: أيقوناتها وحدها كالهاتف */
+@media screen and (min-width: 768px) and (max-width: 1000px) {
+  .dy-people .tb-btn .tb-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* عمودان هنا يكسران الرقم والتاريخ وسط السطر */
+  .pf-two { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media screen and (max-width: 767px) {
+  .dy-people .dy-units { display: none; }
+  .dy .pf-units { display: block; width: 100%; max-width: none; margin-bottom: 8px; }
+  .pf { display: block; }
+  .dy .pf-list button { padding-block: 10px; }
+  .pf-file { display: none; }
+  /* الملف فوق القائمة بكامل الشاشة، ويبقى شريط الأقسام السفلي */
+  .pf-open .pf-file { display: block; position: fixed; inset-inline: 0; top: 0; bottom: var(--tabbar-h, 0px); z-index: 45; padding: 14px; border: 0; border-radius: 0; overscroll-behavior: contain; }
+  .dy .pf-open .tb-btn.pf-back, .dy.pf-open .tb-btn.pf-back { display: inline-flex; margin-bottom: 10px; }
+  .pf-two { grid-template-columns: minmax(0, 1fr); }
+  .dy .pf-docs button { padding-block: 6px; }
+}

@@ -97,8 +97,8 @@ export const GlobalSearch = ({ ctx }) => {
     // بعد أي اختيار يفرغ الصندوق وتُطوى القائمة
     const done = () => { setQuery(''); setOpen(false); setActive(0); setRevealTick(t => t + 1); };
     const openPerson = (where, emp) => {
-        // الملف والبطاقة نافذتان: المؤشر لا يبقى في صندوق تحتهما
-        if (where === 'file' || where === 'card') inputRef.current?.blur();
+        // البطاقة نافذة: المؤشر لا يبقى في صندوق تحتها. الملف شاشة، فيبقى المؤشر لاسم تالٍ (إلا على اللمس)
+        if (where === 'card' || (where === 'file' && !isFinePointer())) inputRef.current?.blur();
         done();
         openEmployeeIn(where, emp);
     };

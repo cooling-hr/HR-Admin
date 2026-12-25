@@ -3,7 +3,7 @@ import { dayLabelAr } from '../../ui/DateStepper';
 import { getTripleName } from '../../core/arabic';
 import { ARABIC_MONTH_NAMES, localDateStr, periodSpanAr } from '../../core/dates';
 import { dailyStatusCategory, isOvertimeStatus } from '../../domain/dailyCounts';
-import { periodsOf, statusButtonLabelWithIcon } from '../../domain/periods';
+import { getActivePeriod, periodsOf, statusButtonLabelWithIcon } from '../../domain/periods';
 import { UNKNOWN_CODE, resolveCodeTable } from '../../domain/timeForm';
 import { workOn } from '../../domain/workHistory';
 import { PlaceLinks } from '../../ui/PlaceLinks';
@@ -11,7 +11,7 @@ import { statusChip } from './statuses';
 
 // ما تحت اسم المنتسب: شهر يوم الموقف بأعداده وحروف الاستمارة، ثم فتراته. يقرأ السجل الخام لأن الحذف والتعديل بمرجع الفترة الحي
 export const PersonMonth = ({ ctx }) => {
-    const { emp, rawEmp, dateStr, setDailyReportDate, timeCellOf, timeFormCodeEdits, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, openMultiDayPeriod, setPeriodHistoryEmpId, canEdit } = ctx;
+    const { emp, rawEmp, dateStr, setDailyReportDate, timeCellOf, timeFormCodeEdits, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, openMultiDayPeriod, setPeriodHistoryEmpId, canEdit, endLegacyStatus } = ctx;
     const name = getTripleName(emp.name);
     const today = localDateStr();
     const [year, month] = dateStr.split('-').map(Number);
@@ -32,6 +32,8 @@ export const PersonMonth = ({ ctx }) => {
     // الجارية والقادمة وما انتهى في هذا الشهر
     const shown = all.filter(p => p && (!p.to || p.to >= `${ym}-01`)).sort((a, b) => (a.from < b.from ? -1 : 1));
     const manage = canEdit('staffMaster');
+    const active = getActivePeriod(rawEmp, today);
+    const legacy = active?.legacy ? active : null;
 
     return (
         <div className="dy-rec" role="region" aria-label={`سجل ${name}`}>
@@ -56,6 +58,12 @@ export const PersonMonth = ({ ctx }) => {
                 })}
             </div>
             <div className="dy-pers">
+                {legacy && (
+                    <div className="dy-per">
+                        <span>{statusButtonLabelWithIcon(legacy.type)}، من سجل قديم بلا تواريخ</span>
+                        {manage && <button type="button" onClick={() => endLegacyStatus(rawEmp.id)}>إنهاء</button>}
+                    </div>
+                )}
                 {shown.map((p, i) => (
                     <div key={p.id || `${p.type}${p.from}${i}`} className="dy-per">
                         <span>{statusButtonLabelWithIcon(p.type)}، {periodSpanAr(p.from, p.to, year)}{p.note ? `، 📝 ${p.note}` : ''}</span>

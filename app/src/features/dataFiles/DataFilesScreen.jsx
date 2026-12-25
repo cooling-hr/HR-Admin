@@ -3,9 +3,9 @@ import { PageHeader } from '../../ui/PageHeader';
 
 // استيراد البيانات وتصدير النسخة الاحتياطية. الحسابات ومسح القاعدة إجراءات إدارة نظام، فمكانها قائمة
 // المستخدم في الترويسة (حيث يراها من يملك صلاحيتها). كل إجراء هنا بشكل واحد: مربع أيقونة ملوّن،
-// وعنوان، وسطر وصف. طباعة الاستمارة في تبويب الملاك (تصفية «الكل»).
+// وعنوان، وسطر وصف. طباعة الاستمارة في تبويب الملاك (قائمة ⋯).
 export const DataFilesScreen = ({ ctx }) => {
-    const { exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff } = ctx;
+    const { exportBackupJSON, exportStandardExcel, fileInputRef, loadFile, showBackupWarning, staff } = ctx;
     return (
         <>
             <PageHeader accent="brand" icon="file-spreadsheet" title="استيراد وتصدير" />
@@ -49,6 +49,13 @@ export const DataFilesScreen = ({ ctx }) => {
                                 <div className="min-w-0">
                                     <div className="font-bold text-[color:var(--ink)] text-sm">تصدير نسخة احتياطية (JSON)</div>
                                     <div className={`text-xs ${showBackupWarning ? 'text-[color:var(--warn)]' : 'text-[color:var(--ink-2)]'}`}>{showBackupWarning ? 'لم تُؤخذ نسخة منذ أكثر من 7 أيام' : 'نسخة احتياطية كاملة لقاعدة البيانات'}</div>
+                                </div>
+                            </button>
+                            <button type="button" onClick={exportStandardExcel} className="w-full flex items-center gap-3 px-4 py-2.5 bg-[var(--action-tint)] hover:bg-[var(--surface-muted)] border border-[color:var(--border)] rounded-lg transition-colors text-right cursor-pointer">
+                                <span className="w-9 h-9 bg-[var(--action)] text-[color:var(--on-action)] rounded-lg flex items-center justify-center flex-shrink-0 text-base">📑</span>
+                                <div className="min-w-0">
+                                    <div className="font-bold text-[color:var(--ink)] text-sm">جدول قياسي (Excel)</div>
+                                    <div className="text-xs text-[color:var(--ink-2)]">كل المنتسبين بالأعمدة السبعة عشر المعتمدة، بلا أثر للتصفية</div>
                                 </div>
                             </button>
                         </div>

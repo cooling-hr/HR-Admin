@@ -20,12 +20,13 @@ import { withOvertimeMonth } from '../../domain/overtimeMonths';
 import { previousMonthStr } from '../../domain/water';
 import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
 import { unitJustification, unitNames } from '../../domain/org';
+import { rosterDoc } from '../staffList/rosterDoc';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 
 // شاشة الوحدات بتبويباتها (الموقف اليومي، ضبط الوقت، ملاك الوحدات، العمل الإضافي، ترشيح المناوبين). الحالة والمنطق
 // كلها في StaffSystem؛ هذه الشاشة ترسم فقط وتستلم ما تحتاجه عبر ctx صريح.
 export const UnitsScreen = ({ ctx }) => {
-    const { periodAlerts, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit,setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit,setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw } = ctx;
+    const { endLegacyStatus, periodAlerts, setShiftEndOpen, pendingNomCycles, setShiftAssignmentKey, printTimeForm, exportTimeFormExcel, anchorDate, dailyReportDate, dailyStatusOverrides, expandedEmpPeriod, openDailyReport, downloadDailyReport, openPeriodReport, downloadPeriodReport, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, lockedSections, officialHolidays, openEditModal, overtimeByMonth, setOvertimeByMonth, overtimeListMonth, periodEndDate, periodReportData, periodReportRows, periodSearchQuery, periodView, setPeriodView, showTimeForm, timeFormData, timeFormKind, setTimeFormKind, selectTimeFormMonth, periodStartDate, periodUnitFilter, periodWorkTypeFilter, selectedUnit,setDailyReportDate, setEmployeeDailyStatusOverride, setExpandedEmpPeriod, setOvertimeListMonth, setPendingShiftConfirm, setPeriodEndDate, setPeriodPreset, setPeriodSearchQuery, setPeriodStartDate, setPeriodUnitFilter, setPeriodWorkTypeFilter, openReport, downloadReport, exportUnits, setSelectedUnit,setShowHolidaysModal, setShowSquadSchedule, setUnitBulkStatus, canEdit, openDailyFor, openMultiDayPeriod, staff, threeShiftAnchorSquad, twoShiftAnchorSquad, unitsSubView, timeFormCodeEdits, setShowCodesGuide, org, nominateBasket, setNominateBasket, nominatePeriod, setNominatePeriod, setNominateModal, nominationCycles, cancelNominationFor, cancelNominationCycle, groupShiftByUnit, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, dailyView, dailyBoard, staffRaw } = ctx;
     const searchActive = !!periodSearchQuery.trim();
     // تبويبا العمل الإضافي والترشيح يشتركان مع «ملاك الوحدات» في الوحدات نفسها، ولكل منهما بطاقته وعموده
     const overtimeTab = unitsSubView === 'overtime';
@@ -182,41 +183,10 @@ export const UnitsScreen = ({ ctx }) => {
     };
     const openOvertimePreview = () => openReport(buildOvertimeDoc, '❌ خطأ في تحضير كشف الإضافي: ');
     const downloadOvertime = () => downloadReport(buildOvertimeDoc, '❌ خطأ في تصدير كشف الإضافي: ');
-    // ملاك الوحدة المختارة: عنوانه فارغ عمداً، به تُعرف أعمدة التخصيص
+    // ملاك الوحدة المختارة
     const unitStaff = selectedUnit ? staff.filter(s => s.unit === selectedUnit.name) : [];
     const sortedStaff = selectedUnit ? sortByJobTitleHierarchy(unitStaff, selectedUnit.name) : [];
-    const buildRosterDoc = () => ({
-        rows: sortedStaff.map((s, i) => ({
-            type: 'data',
-            'ت': i + 1,
-            'الاسم الكامل': s.name,
-            'الرقم الوظيفي': s.jobNumber || '',
-            'العنوان الوظيفي': s.jobTitle || '',
-            'القسم': s.department || '',
-            'الشعبة': s.section || '',
-            'الموقع': s.location || '',
-            'الوحدة': s.unit || '',
-            'طبيعة العمل': s.workType || '',
-            'هاتف العمل': s.workPhone || '',
-            'التولد': s.birthDate || '',
-            'رقم العمل': s.workNumber || '',
-            'تاريخ التعيين': s.hireDate || '',
-            'التحصيل الدراسي': s.education || '',
-            'سنة التخرج': s.graduationYear || '',
-            'الاختصاص': s.specialization || '',
-            'الجنس': s.gender || '',
-            'التوطين': s.bank || '',
-            'النقال': s.mobile || '',
-            'الحالة': s.status || '',
-            'أيام الإجازة': s.vacationDays || '',
-            'قياس البدلة': s.uniformSize || '',
-            'قياس حذاء السلامة': s.shoeSafetySize || '',
-            'تاريخ آخر تجهيز': s.lastSafetyDelivery || '',
-            'البريد الإلكتروني': s.email || ''
-        })),
-        columns: ['الرقم الوظيفي', 'العنوان الوظيفي', 'النقال'],
-        title: ''
-    });
+    const buildRosterDoc = () => rosterDoc(sortedStaff);
     const openRosterPreview = () => openReport(buildRosterDoc, '❌ خطأ في تحضير المعاينة: ');
     const downloadRoster = () => exportUnits(buildRosterDoc());
     // عند تغيير الوحدة والصفحة ممرَّرة يعود رأس البطاقة إلى أعلى الشاشة، لا وسط قائمة الوحدة السابقة
@@ -243,7 +213,7 @@ export const UnitsScreen = ({ ctx }) => {
                 الأقسام، فتبقى ظاهرة مع التمرير — انظر تبويبات القسم داخل <nav>. */}
 
             {unitsSubView === 'dailyStatus' ? (
-                <DailyScreen ctx={{ org, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport }} />
+                <DailyScreen ctx={{ endLegacyStatus, org, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport }} />
             ) : unitsSubView === 'periodReport' ? (
                 // بلا overflow-hidden: وإلا تعطّل ثبات شريط الأدوات ورأس الجدول
                 <div className="tb-page pb-4">

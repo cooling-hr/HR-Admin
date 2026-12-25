@@ -118,6 +118,8 @@ const keepSearchFocused = (fromEl, fromPicker = false) => {
     const el = stickySearchInput();
     if (!el) return;
     const active = document.activeElement;
+    // قائمة تُتنقَّل بالأسهم (أسماء «الملاك») تحتفظ بالتركيز بعد النقر فيها
+    if (active?.closest?.('[data-keep-focus]')) return;
     const pickerField = fromPicker && !!active && active.hasAttribute('data-picker-input');
     if (active === el || (active !== fromEl && !pickerField && isTextEntry(active))) return;
     const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
