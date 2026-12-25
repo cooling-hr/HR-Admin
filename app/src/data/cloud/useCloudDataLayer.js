@@ -1388,7 +1388,8 @@ const markNetworkUp = () => {
         return;
     }
     // الحفظ المعلّق لا ينتظر مؤقت إعادة المحاولة (حتى 60 ثانية): يُعاد الآن بالحزمة التي فشلت نفسها
-    if (unsavedPushRef.current && pushDataToCloudRef.current) {
+    // دفعة جارية الآن أحدث من الحزمة الفاشلة: لو أُعيدت الفاشلة لانتظرت بعدها ثم كتبت لقطتها الأقدم فوقها (Kimi 2026-12-25)
+    if (unsavedPushRef.current && !isPushingRef.current && pushDataToCloudRef.current) {
         if (pushRetryTimerRef.current) {
             clearTimeout(pushRetryTimerRef.current);
             pushRetryTimerRef.current = null;
