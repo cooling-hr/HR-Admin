@@ -1,10 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { hasLatinLetters, latinKeysToArabic } from '../core/arabic';
 
-// أدوات البحث المشتركة (يستعملها صندوق الشريط العلوي features/shell/GlobalSearch)، وصندوق «البحث والاستعلام»
-// في «الاستعلام والإحصاءات».
-// لون مميّز والبحث فعّال: ما تحته مُصفّى، لا موظفون مفقودون.
-// الوضع الليلي: الحقل يبقى شفافاً ومؤشر التركيز يظهر بقاعدتين في القالبين (ابحث عن SearchBox هناك).
+// أدوات البحث المشتركة، يستعملها صندوق الشريط العلوي features/shell/GlobalSearch.
 
 // Enter في الحقل ينقل إلى أول نتيجة بدل التمرير يدوياً (طلب أسامة 2026-12-09). النتيجة أول عنصر يحمل
 // data-search-hit في الصفحة (تضعه الشاشة على صفوف المطابقين)، والإزاحة تُقاس لحظة الضغط: الشريط الملتصق
@@ -40,7 +37,7 @@ const scrollToFirstSearchHit = () => {
 };
 // كتابة بحروف إنجليزية: اقتراح النص نفسه بحروف لوحة العربية (طلب أسامة 2026-12-09). يُطبَّق بالنقر أو بـEnter
 // Escape يخفيه لمن يبحث بالإنجليزية عمداً (البريد الإلكتروني في الملاك)، فيعود Enter إلى عمله؛ ويعود مع أي تعديل للنص.
-// مشترك بين صندوق الشريط العلوي وصندوق «البحث والاستعلام»، فكل حقل بحث جديد يستعمله لا ينسخه.
+// كل حقل بحث جديد يستعمله لا ينسخه.
 export const useArabicGuess = (value, onChange, inputRef) => {
     const [guessDismissed, setGuessDismissed] = useState(false);
     useEffect(() => { setGuessDismissed(false); }, [value]);
@@ -108,7 +105,7 @@ const isTextEntry = (el) => {
     if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
     return tag === 'INPUT' && !NON_TEXT_INPUTS.includes(String(el.type || '').toLowerCase());
 };
-// ظاهر على الشاشة فعلاً: صندوق «الاستعلام والإحصاءات» ليس في الشريط الملتصق، فبعد التمرير إلى أسفل لا يُنقل إليه مؤشر لا يُرى (Antigravity)
+// ظاهر على الشاشة فعلاً، فلا يُنقل مؤشر إلى صندوق لا يُرى (Antigravity)
 const stickySearchInput = () => Array.from(document.querySelectorAll('input[data-sticky-search]'))
     .find(el => {
         if (el.disabled || el.getClientRects().length === 0) return false;
@@ -186,35 +183,4 @@ export const revealFirstSearchHit = () => {
     const fits = r.height <= visibleBottom - top;
     if (r.top >= top && (fits ? r.bottom <= visibleBottom : r.top <= top + 24)) return;
     scrollToFirstSearchHit();
-};
-// بعرض حاويته كلها. فارغاً: حدّ سميك وخلفية خفيفة ليُرى مكانه؛ وفيه نص: كهرماني (ما تحته مصفّى).
-export const SearchBox = ({ value, onChange, ariaLabel, placeholder = 'بحث بالاسم أو الرقم الوظيفي...' }) => {
-    const inputRef = useRef(null);
-    const { guess, apply, handleKey } = useArabicGuess(value, onChange, inputRef);
-    const empty = !value.trim();
-    return (
-        <div className={`relative w-full flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm focus-within:border-brand-500 ${empty ? 'border-2 border-brand-300 bg-brand-50/60' : 'border bg-amber-50 border-amber-300'}`}>
-            <span aria-hidden="true" onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }} className={`text-base ${empty ? 'text-brand-700' : 'text-[color:var(--ink-2)]'}`}>🔍</span>
-            <input
-                ref={inputRef}
-                data-sticky-search=""
-                type="text"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                aria-label={ariaLabel}
-                onKeyDown={(e) => {
-                    if (handleKey(e)) return;
-                    if (e.key === 'Enter') { e.preventDefault(); scrollToFirstSearchHit(); }
-                }}
-                className="w-full min-w-0 outline-none font-bold text-slate-800 text-xs md:text-sm bg-transparent"
-            />
-            {/* الزر يختفي بعد المسح وهو العنصر النشط، فيُعاد التركيز إلى الحقل لا إلى الصفحة */}
-            {value && (
-                <button type="button" onClick={() => { onChange(''); inputRef.current?.focus(); }} title="مسح البحث" aria-label="مسح البحث"
-                    className="p-2.5 -m-2.5 text-[color:var(--ink-2)] hover:text-[color:var(--ink)] font-black text-sm leading-none cursor-pointer">✕</button>
-            )}
-            <ArabicGuessHint guess={guess} onApply={apply} />
-        </div>
-    );
 };

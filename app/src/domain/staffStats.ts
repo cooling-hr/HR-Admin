@@ -116,6 +116,12 @@ export const createStaffStats = (staff: Employee[], org: Org): StaffStats => {
   };
 };
 
+// المعدود بعد العدد: مفرد ومثنى وجمع (3 إلى 10) ومنصوب (11 إلى 99)
+export const peopleWord = (n: number): string => {
+  const r = n % 100;
+  return n === 1 ? 'منتسب' : n === 2 ? 'منتسبان' : r >= 3 && r <= 10 ? 'منتسبين' : r >= 11 ? 'منتسباً' : 'منتسب';
+};
+
 // لا تظهر 0% ولا 100% إلا إذا كانت صادقة (§6.6)
 export const percent = (n: number, total: number): string => {
   if (!n || !total) return '0%';

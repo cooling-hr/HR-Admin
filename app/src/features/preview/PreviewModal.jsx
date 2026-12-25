@@ -1,16 +1,29 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { percentExact, peopleWord } from '../../domain/staffStats';
+
+// عدد الخلايا المعدَّلة بمعدودها
+const editedWord = (n) => {
+    const r = n % 100;
+    return n === 1 ? 'حقل واحد' : n === 2 ? 'حقلان' : `${n} ${r >= 3 && r <= 10 ? 'حقول' : r >= 11 ? 'حقلاً' : 'حقل'}`;
+};
+const NAME_KEYS = ['ت', 'الاسم الكامل', 'الأسم الكامل', 'الأسم الثلاثي', 'الاسم'];
 
 // نافذة معاينة الجداول وتصديرها. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const PreviewModal = ({ ctx }) => {
-    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth } = ctx;
+    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames } = ctx;
+    // names: نافذة «نتائج البحث والاستعلام» وحدها؛ بقية الأوراق names فيها null ولا يتغير فيها شيء
+    const isEdited = (idx, key, value) => !!names && String(value) !== String(names.orig[idx]?.[key]);
+    const edited = names ? previewData.reduce((n, row, idx) => n + Object.keys(row).filter(k => isEdited(idx, k, row[k])).length, 0) : 0;
+    const close = () => { setShowPreview(false); setPreviewTitle(''); };
     return (
         <div className="preview-overlay">
-            <div className="preview-container">
+            <div className={names ? 'preview-container nm-win' : 'preview-container'}>
                 <div className="preview-header">
+                    {names && <span className="nm-ico no-print" aria-hidden="true">📋</span>}
                     <div>
-                        <h2 className="text-base md:text-lg font-black">
+                        <h2 className={names?.asked ? 'nm-crumb' : 'text-base md:text-lg font-black'}>
                              {previewTitle || (
                               view === 'shift' ? 'جدول المناوبين' : 
                               view === 'morning' ? 'جدول الصباحي' : 
@@ -20,73 +33,58 @@ export const PreviewModal = ({ ctx }) => {
                               view === 'maaShift' ? `ماء مناوبين - ${waterMonth}` :
                               view === 'evaluation' ? `جدول التقييم - ${evalMonth}` : 
                               view === 'units' && selectedUnit ? `منتسبو ${selectedUnit.name}` :
-                              view === 'dashboard' || view === 'home' ? 'نتائج البحث والاستعلام' :
+                              view === 'home' ? 'نتائج البحث والاستعلام' :
                               'الملاك الكامل')}
                         </h2>
-                        <p className="text-xs mt-1 text-[color:var(--ink-2)]">
-                            يمكنك التعديل قبل التصدير • العقود في النهاية • الاسم الثلاثي
-                        </p>
+                        {!names ? (
+                            <p className="text-xs mt-1 text-[color:var(--ink-2)]">
+                                يمكنك التعديل قبل التصدير • العقود في النهاية • الاسم الثلاثي
+                            </p>
+                        ) : names.asked && <p className="nm-asked no-print">{names.asked}</p>}
                     </div>
-                    <Button variant="ghost" size="md" onClick={() => { setShowPreview(false); setPreviewTitle(''); }}>
+                    {names && (
+                        <p className="nm-share no-print">
+                            <b>{names.ids.length}</b> {names.ids.length === names.total
+                                ? peopleWord(names.total)
+                                : <>من {names.total}، <bdi>{percentExact(names.ids.length, names.total)}</bdi> من {org.terms.the}</>}
+                        </p>
+                    )}
+                    <Button variant="ghost" size="md" className={names ? 'nm-close' : ''} onClick={close}>
                         ✕ إغلاق
                     </Button>
                 </div>
 
                 <div className="preview-body">
                     {/* لوحة تخصيص الأعمدة التفاعلية */}
-                    {(view === 'dashboard' || view === 'home') && (
-                        <div className="no-print mb-6 p-4 bg-[var(--surface-muted)] rounded-xl border border-[color:var(--border)]">
-                            <div className="flex justify-between items-center flex-wrap gap-2 mb-3">
-                                <h4 className="text-sm font-bold text-[color:var(--ink)] flex items-center gap-1.5">
-                                    <span>⚙️</span>
-                                    <span>تخصيص أعمدة الجدول والتصدير:</span>
-                                </h4>
-                                <div className="flex gap-2">
-                                    <Button variant="secondary" size="sm" onClick={() => setVisiblePreviewColumns(ALL_CUSTOM_COLUMNS)}>
-                                        ✓ تحديد الكل
-                                    </Button>
-                                    <Button variant="secondary" size="sm" onClick={() => setVisiblePreviewColumns([])}>
-                                        ✕ إلغاء الكل
-                                    </Button>
-                                </div>
+                    {names && (
+                        <section className="no-print nm-cols" aria-label="تخصيص أعمدة الجدول والتصدير">
+                            <div className="nm-wh">
+                                <h3><span aria-hidden="true">⚙️</span> أعمدة الجدول والتصدير</h3>
+                                <p>اضغط أي خانة في الجدول لتعديلها قبل الطباعة أو التصدير، ولا يتغير شيء في السجلات.</p>
+                                <button type="button" onClick={() => pickNameColumns(ALL_CUSTOM_COLUMNS)}>✓ تحديد الكل</button>
+                                <button type="button" onClick={() => pickNameColumns([])}>✕ إلغاء الكل</button>
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                                {ALL_CUSTOM_COLUMNS.map((col) => {
-                                    const isChecked = visiblePreviewColumns.includes(col);
-                                    return (
-                                        <label key={col} 
-                                            className={`flex items-center gap-2 p-1.5 px-2.5 rounded-lg border-2 cursor-pointer transition select-none text-xs font-bold ${
-                                                isChecked 
-                                                    ? 'bg-[var(--action-tint)] border-[color:var(--action)] text-[color:var(--action-ink)]' 
-                                                    : 'bg-[var(--surface)] border-[color:var(--border)] text-[color:var(--ink-2)] hover:border-[color:var(--border-strong)]'
-                                            }`}>
-                                            <input type="checkbox" checked={isChecked}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setVisiblePreviewColumns([...visiblePreviewColumns, col]);
-                                                    } else {
-                                                        setVisiblePreviewColumns(visiblePreviewColumns.filter(c => c !== col));
-                                                    }
-                                                }}
-                                                className="hidden" />
-                                            <span>{isChecked ? '🟢' : '⚪'}</span>
-                                            <span className="truncate">{col}</span>
-                                        </label>
-                                    );
-                                })}
+                            <div className="nm-ch">
+                                {ALL_CUSTOM_COLUMNS.map((col) => (
+                                    <button key={col} type="button" aria-pressed={visiblePreviewColumns.includes(col)} onClick={() => toggleNameColumn(col)}>
+                                        <i aria-hidden="true" />{col}
+                                    </button>
+                                ))}
                             </div>
-                        </div>
+                        </section>
                     )}
 
-                    <table className="preview-table paper-sheet">
+                    {/* جدول الأسماء يتبع الوضع الليلي على الشاشة، والمطبوع أبيض بقواعد الطباعة نفسها */}
+                    <table className={names ? 'preview-table nm-table' : 'preview-table paper-sheet'}>
                         <thead>
                             <tr>
                                 {previewData.length > 0 && previewData.find(d => d.type === 'data') && 
                                  Object.keys(previewData.find(d => d.type === 'data'))
                                     .filter(k => !['type', 'isFirst', 'location', 'locationSize', 'startRow', 'endRow', 'rowIndex'].includes(k) &&
-                                                 (!isCustomizable || ['ت', 'الاسم الكامل', 'الأسم الكامل', 'الأسم الثلاثي', 'الاسم'].includes(k) || visiblePreviewColumns.includes(k)))
+                                                 (!isCustomizable || NAME_KEYS.includes(k) || visiblePreviewColumns.includes(k)))
                                     .map((key, i) => <th key={i}>{key}</th>)
                                 }
+                                {names && <th className="no-print nm-file"><span className="sr-only">الملف</span></th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -130,7 +128,7 @@ export const PreviewModal = ({ ctx }) => {
                                     <tr key={idx} className={needsPageBreak ? 'print-page-break' : ''}>
                                         {Object.entries(row)
                                             .filter(([k]) => !['type', 'isFirst', 'location', 'locationSize', 'startRow', 'endRow', 'rowIndex'].includes(k) &&
-                                                             (!isCustomizable || ['ت', 'الاسم الكامل', 'الأسم الكامل', 'الأسم الثلاثي', 'الاسم'].includes(k) || visiblePreviewColumns.includes(k)))
+                                                             (!isCustomizable || NAME_KEYS.includes(k) || visiblePreviewColumns.includes(k)))
                                             .map(([key, value], i) => {
                                                 if (key === 'مبررات التشغيل' && !isFirstInLocation) {
                                                     return null;
@@ -139,7 +137,7 @@ export const PreviewModal = ({ ctx }) => {
                                                 return (
                                                     <td key={i} 
                                                         rowSpan={isFirstInLocation && key === 'مبررات التشغيل' ? row.locationSize : 1}
-                                                        className={isFirstInLocation && key === 'مبررات التشغيل' ? 'merged-cell justification-cell' : ''}>
+                                                        className={isFirstInLocation && key === 'مبررات التشغيل' ? 'merged-cell justification-cell' : isEdited(idx, key, value) ? 'nm-ed' : ''}>
                                                         {key === 'مبررات التشغيل' ? (
                                                             // قابل للتحرير كباقي الخلايا، ونص يلتف (حقل input بسطر واحد كان يقصّ المبرر الطويل)
                                                             // فقرة واحدة كما كانت في input: Enter ممنوع، لأن textContent يُسقط فاصل السطر فتلتصق الكلمات
@@ -160,6 +158,16 @@ export const PreviewModal = ({ ctx }) => {
                                                 );
                                             })
                                         }
+                                        {/* على الشاشة وحدها؛ ومن حُذف سجله لا زر له */}
+                                        {names && (
+                                            <td className="no-print nm-file">
+                                                {hasRecord(names.ids[idx]) && (
+                                                    <button type="button" aria-label={`ملف ${row['الاسم الكامل']}`} onClick={(e) => openFileFromNames(names.ids[idx], e.currentTarget)}>
+                                                        <span aria-hidden="true">🧑‍💼</span> الملف
+                                                    </button>
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 );
                             })}
@@ -190,9 +198,16 @@ export const PreviewModal = ({ ctx }) => {
                 </div>
 
                 <div className="preview-footer">
-                    <Button variant="secondary" onClick={() => { setShowPreview(false); setPreviewTitle(''); }}>
-                        → رجوع
-                    </Button>
+                    {names ? (
+                        <div className="nm-edits">
+                            <span aria-live="polite">{edited > 0 && <><b>عُدّل {editedWord(edited)}</b> في هذه الورقة وحدها</>}</span>
+                            {edited > 0 && <button type="button" onClick={cancelNameEdits}>إلغاء التعديل</button>}
+                        </div>
+                    ) : (
+                        <Button variant="secondary" onClick={close}>
+                            → رجوع
+                        </Button>
+                    )}
                     <Button variant="secondary" onClick={shareViaWhatsApp}>
                         <span>📲</span>
                         <span>إرسال عبر واتساب</span>

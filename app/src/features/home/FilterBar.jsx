@@ -33,7 +33,7 @@ export const FilterBar = ({ ctx }) => {
         const onDown = (e) => { if (!e.target.closest('.hm-pkw')) setOpen(null); };
         const onKey = (e) => {
             // النافذة أولاً ثم القائمة
-            if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.fixed.inset-0, .preview-overlay')) return;
+            if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.querySelector('.fixed.inset-0, .preview-overlay')) return;
             e.preventDefault();
             opener(open)?.focus({ preventScroll: true });
             setOpen(null);
@@ -113,7 +113,7 @@ export const FilterBar = ({ ctx }) => {
                     <div key={key} className="hm-pkw">
                         <button type="button" data-filter={key} className={label ? 'hm-fl hm-on' : 'hm-fl'} title={label || undefined}
                             aria-haspopup="dialog" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
-                            {icon} {label || name} <i>▾</i>
+                            <span aria-hidden="true">{icon}</span> {label || name} <i aria-hidden="true">▾</i>
                         </button>
                         {open === key && (
                             <div ref={popRef} className="hm-pop" role="dialog" aria-label={name}>
@@ -130,7 +130,7 @@ export const FilterBar = ({ ctx }) => {
                                 )}
                                 {DIMS.includes(key) && (
                                     <button type="button" className="hm-lk" onClick={() => { setOpen(null); openZoom({ at: [], dim: key }, opener(key)); }}>
-                                        📊 {key === 'unit' ? 'تفاصيل الوحدات' : 'العدد في كل وحدة'}
+                                        <span aria-hidden="true">📊</span> {key === 'unit' ? 'تفاصيل الوحدات' : 'العدد في كل وحدة'}
                                     </button>
                                 )}
                                 <div className="hm-pf">
@@ -144,7 +144,7 @@ export const FilterBar = ({ ctx }) => {
             })}
             {active && (
                 <button type="button" className="hm-fl hm-clr" onClick={onClear} aria-label="مسح الفلاتر" title="مسح الفلاتر (Esc)">
-                    ✕ مسح<span className="hm-wide"> الفلاتر</span><kbd ref={keyRef} aria-hidden="true">Esc</kbd>
+                    <span aria-hidden="true">✕</span> مسح<span className="hm-wide"> الفلاتر</span><kbd ref={keyRef} aria-hidden="true">Esc</kbd>
                 </button>
             )}
         </div>

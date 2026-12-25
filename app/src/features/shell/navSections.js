@@ -9,7 +9,13 @@
 // والدورات، حين تُضاف، قسم فنّي ثالث لا تبويب تحت أيٍّ منهما.
 // والتقييم تبويب مستقل لا تصفية داخل «الملاك»: evaluation مفتاح صلاحية قائم بذاته في canEdit.
 // الرئيسية في الشريط الجانبي وحده: بلا تبويبات فليست من NAV_SECTIONS
-export const HOME = { id: 'home', icon: '🏠', label: 'الرئيسية' };
+// keys: ليجدها من يكتب اسم التبويب المحذوف «الاستعلام والإحصاءات»
+export const HOME = { id: 'home', icon: '🏠', label: 'الرئيسية', keys: 'استعلام إحصاء إحصاءات بحث عدد' };
+// عناصر الرئيسية التي تكبر، بترتيب السهمين: أيقونتها واسمها. يقرؤها المكبَّر والبحث
+export const HOME_ELEMENTS = {
+    unit: ['🏢', 'الوحدات'], work: ['⏰', 'طبيعة العمل'], gender: ['👫', 'الجنس'], missing: ['🧾', 'اكتمال البيانات'],
+    title: ['🎖️', 'العناوين الوظيفية'], edu: ['🎓', 'التحصيل الدراسي'], service: ['📅', 'سنوات الخدمة'], site: ['📍', 'المواقع']
+};
 
 export const NAV_SECTIONS = [
     { id: 'people', icon: '🧑‍💼', label: 'المنتسبون', tabs: [
@@ -34,7 +40,6 @@ export const NAV_SECTIONS = [
         { id: 'safety-sizes', icon: '📏', label: 'إحصاء المقاسات', view: 'safety', sub: 'sizes', keys: 'سلامة مقاسات' }
     ] },
     { id: 'data', icon: '💾', label: 'البيانات', tabs: [
-        { id: 'query', icon: '🔎', label: 'الاستعلام والإحصاءات', view: 'dashboard', keys: 'بحث إحصاء عدد' },
         { id: 'files', icon: '📁', label: 'استيراد وتصدير', view: 'files', keys: 'نسخة احتياطية استيراد تصدير' }
     ] }
 ];

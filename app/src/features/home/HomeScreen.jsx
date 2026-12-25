@@ -4,12 +4,12 @@ import { OrgTree } from './OrgTree';
 import { ZoomPanel } from './ZoomPanel';
 import { zoomKey } from './useHomeStats';
 import { useFitBars } from './useFitBars';
-import { buildNamesDoc } from './namesDoc';
+import { buildNamesDoc, namesQuestion } from './namesDoc';
 import { describeFilters, hasFilters, UNSET } from '../../domain/staffStats';
-import { tabFromHash, tabHref } from '../shell/navSections';
+import { HOME_ELEMENTS, tabFromHash, tabHref } from '../shell/navSections';
 import { focusMainSearch, isFinePointer, isModalOpen } from '../../ui/SearchBox';
 
-const CHARTS = [['title', '🎖️', 'العناوين الوظيفية'], ['edu', '🎓', 'التحصيل الدراسي'], ['service', '📅', 'سنوات الخدمة'], ['site', '📍', 'المواقع']];
+const CHARTS = ['title', 'edu', 'service', 'site'];
 
 // الرسوم الأربعة: جواب عن سؤال فتظهر مع الفلتر وحده. الطول الباهت كل أصحاب القيمة، والملوّن المطابق منهم
 const Charts = ({ ctx }) => {
@@ -21,7 +21,8 @@ const Charts = ({ ctx }) => {
 
     return (
         <div ref={boxRef} className={calm ? 'hm-bls hm-calm' : 'hm-bls'}>
-            {CHARTS.map(([dim, icon, label]) => {
+            {CHARTS.map(dim => {
+                const [icon, label] = HOME_ELEMENTS[dim];
                 const now = new Map(stats.count(list, dim));
                 const all = stats.count(stats.all, dim);
                 const top = Math.max(1, ...all.map(x => x[1]));
@@ -30,7 +31,7 @@ const Charts = ({ ctx }) => {
                 return (
                     <section key={dim} className="hm-card">
                         <h2><button type="button" className="hm-ob" data-zoom-from={zoomKey({ at: [], dim })}
-                            onClick={e => openZoom({ at: [], dim }, e.currentTarget)}>{icon} {label}</button></h2>
+                            onClick={e => openZoom({ at: [], dim }, e.currentTarget)}><span aria-hidden="true">{icon}</span> {label}</button></h2>
                         {shown.map(([value, n]) => {
                             const m = now.get(value) || 0;
                             return (
@@ -106,7 +107,7 @@ export const HomeScreen = ({ ctx }) => {
     }
 
     const list = stats.filter(filters);
-    const openNames = (people, edu = false) => openReport(() => buildNamesDoc(people, { edu: edu || filters.edu.length > 0 || !!filters.gradYear }), '❌ خطأ في تحضير المعاينة: ');
+    const openNames = (people, question) => openReport(() => buildNamesDoc(people, namesQuestion(stats, org, people, { filters, ...question })), '❌ خطأ في تحضير المعاينة: ');
 
     if (trail.length) {
         return (

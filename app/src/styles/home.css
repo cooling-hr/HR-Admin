@@ -247,7 +247,20 @@
 }
 
 @media screen and (min-width: 1181px) and (max-width: 1260px) {
-  .hm-br:not(.hm-list) .hm-uc { --rg: 58px; padding-inline: 10px; column-gap: 8px; }
+  /* البطاقة عمود واحد: لا يتسع العرض للدائرة بجانب الأعداد، ولا مع سبع وحدات. */
+  .hm-br:not(.hm-list) .hm-uc { --rg: 58px; padding-inline: 8px; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .hm-br:not(.hm-list) .hm-ul { width: 100%; max-width: 158px; }
+  .hm-br:not(.hm-list) .hm-ut { font-size: 12.5px; padding-inline: 9px; max-width: 100%; }
+  .hm-br:not(.hm-list) .hm-uc::before { top: 4px; inset-inline-end: 4px; width: 10px; height: 10px; }
+  /* بعد الفلتر تطول الأعداد («من 120») فيُصغَّر الشريط الداكن ليتسع لبطاقاته. */
+  .hm-flt .hm-root { --rg: 66px; }
+  .hm-flt .hm-rn { padding-inline: 11px 4px; }
+  .hm-flt .hm-rn h1 { font-size: 19px; }
+  .hm-flt .hm-sh { --rg: 56px; }
+  .hm-flt .hm-sx { padding-inline: 6px; gap: 5px; }
+  .hm-flt .hm-lg { min-width: 0; }
+  .hm-flt .hm-lg b { padding-inline-start: 8px; }
+  .hm-flt .hm-lg em { min-width: 0; padding-inline-start: 5px; }
   .hm-fl { padding-inline: 8px; }
   .hm-fl i { display: none; }
   .hm-rn { gap: 8px; padding-inline: 15px 8px; }
@@ -301,6 +314,8 @@
   /* من أسفل الشاشة، فلا يقصّها الصف المسحوب */
   .hm-pop { position: fixed; top: auto; bottom: calc(var(--tabbar-h) + 4px); inset-inline: 10px; width: auto; max-width: none; translate: none !important; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .35); }
   .hm-pop button { height: 42px; }
+  /* الهاتف الأفقي: القائمة لا تخرج من أعلى الشاشة، والتمرير داخلها */
+  .hm-pop { max-height: calc(100dvh - var(--tabbar-h) - 12px); overflow-y: auto; }
   .hm-pop .hm-word { height: 42px; font-size: 16px; }
   .hm-pop .hm-ty input { height: 40px; font-size: 16px; }
   .hm-pf button { height: 40px; }
@@ -542,6 +557,8 @@
   .hm-zp .hm-sx { padding: 9px 7px; gap: 6px; font-size: 14px; }
   .hm-zp .hm-lg { min-width: 0; }
   .hm-zp .hm-sx.hm-gx { grid-column: 1 / -1; border-inline-start: 0; border-top: 1px solid var(--border); }
+  /* دائرة واحدة (طبيعة العمل أو الجنس) تأخذ الصف كله */
+  .hm-zp .hm-sx:first-child:nth-last-child(2) { grid-column: 1 / -1; }
   .hm-zp .hm-lg b { font-size: 16px; }
   .hm-zp .hm-bls { grid-template-columns: minmax(0, 1fr); }
 }

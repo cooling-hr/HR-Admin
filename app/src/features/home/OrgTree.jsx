@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Arch, Ring } from './Ring';
 import { zoomKey } from './useHomeStats';
-import { completeness, percent, NO_UNIT, UNSET } from '../../domain/staffStats';
+import { completeness, peopleWord, percent, NO_UNIT, UNSET } from '../../domain/staffStats';
 import { unitIcon } from '../../domain/org';
 
 // ترتيب الأجزاء ولونها. «غير محدد» يظهر حين يوجد أصحابه، فيبقى المجموع مساوياً للعدد
@@ -11,7 +11,6 @@ export const PARTS = {
 };
 
 const unitsWord = (n) => (n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : n < 11 ? `${n} وحدات` : `${n} وحدة`);
-const peopleWord = (n) => (n > 2 && n < 11 ? 'منتسبين' : 'منتسباً');
 const lackText = (n) => (n === 0 ? 'لا نواقص' : n === 1 ? 'سجل ناقص واحد' : n === 2 ? 'سجلان ناقصان'
     : <><b>{n}</b> {n < 11 ? 'سجلات ناقصة' : 'سجلاً ناقصاً'}</>);
 
@@ -88,7 +87,7 @@ export const OrgTree = ({ ctx }) => {
                     <div className="hm-rn">
                         <div>
                             {on ? <small className="hm-asked">{asked}</small>
-                                : <small>{org.company}<i>‹</i>{org.authority}<i>‹</i>{org.department}</small>}
+                                : <small>{org.company}<i aria-hidden="true">‹</i>{org.authority}<i aria-hidden="true">‹</i>{org.department}</small>}
                             <h1 tabIndex={-1} data-home-title=""><button type="button" className="hm-ob" {...open(openZoom, { at: [], dim: 'unit' })}>{org.sectionShort}</button></h1>
                             <p className="hm-hero" aria-live="polite">
                                 <b>{list.length}</b> {on
@@ -121,8 +120,8 @@ export const OrgTree = ({ ctx }) => {
                             {/* من بلا وحدة لا جدول لهم: النقر يفتح أسماءهم */}
                             <button type="button" className={now.length || !on ? 'hm-uc' : 'hm-uc hm-z'} disabled={!now.length}
                                 data-zoom-from={zoomKey({ at })}
-                                onClick={e => (card.name === NO_UNIT ? openNames(now) : openZoom({ at }, e.currentTarget))}>
-                                <span className="hm-ut">{card.icon} {card.label}</span>
+                                onClick={e => (card.name === NO_UNIT ? openNames(now, { at }) : openZoom({ at }, e.currentTarget))}>
+                                <span className="hm-ut"><span aria-hidden="true">{card.icon}</span> {card.label}</span>
                                 <Ring parts={rows.map(([value, color]) => ({ color, matched: nowWork.get(value) || 0, total: allWork.get(value) || 0 }))}>
                                     <b>{now.length}{on && <small>من {all.length}</small>}</b>
                                 </Ring>

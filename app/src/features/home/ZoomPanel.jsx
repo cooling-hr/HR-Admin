@@ -3,26 +3,21 @@ import { Arch, Ring } from './Ring';
 import { CompleteCard, PARTS, SplitCard } from './OrgTree';
 import { zoomKey } from './useHomeStats';
 import { useFitBars } from './useFitBars';
-import { ANY_MISSING, completeness, describeFilters, fixedValues, hasFilters, percent, percentExact, wordFor, NO_UNIT, UNSET } from '../../domain/staffStats';
+import { ANY_MISSING, completeness, describeFilters, fixedValues, hasFilters, peopleWord, percent, percentExact, wordFor, NO_UNIT, UNSET } from '../../domain/staffStats';
 import { unitIcon } from '../../domain/org';
 import { contractTypeOf } from '../../domain/employees';
 import { isThreeShiftOn } from '../../domain/workHistory';
 import { localDateStr } from '../../core/dates';
 import { normalizeArabic } from '../../core/arabic';
 import { isModalOpen } from '../../ui/SearchBox';
+import { HOME_ELEMENTS as ELEMENTS } from '../shell/navSections';
 
-// العناصر التي تكبر، بترتيب السهمين: أيقونتها واسمها
-const ELEMENTS = {
-    unit: ['🏢', 'الوحدات'], work: ['⏰', 'طبيعة العمل'], gender: ['👫', 'الجنس'], missing: ['🧾', 'اكتمال البيانات'],
-    title: ['🎖️', 'العناوين الوظيفية'], edu: ['🎓', 'التحصيل الدراسي'], service: ['📅', 'سنوات الخدمة'], site: ['📍', 'المواقع']
-};
 // البعد بصيغة المفرد: رأس الجدول وأيقونة القيمة
 const FACETS = {
     title: ['🎖️', 'العنوان الوظيفي'], unit: ['🏢', 'الوحدة'], site: ['📍', 'الموقع'], work: ['⏰', 'طبيعة العمل'],
     edu: ['🎓', 'التحصيل'], gender: ['👫', 'الجنس'], service: ['📅', 'سنوات الخدمة'], missing: ['🧾', 'المعلومة الناقصة']
 };
 const colorOf = (dim, value) => PARTS[dim].find(x => x[0] === value)?.[1] || 'var(--c-unset)';
-const peopleWord = (n) => (n === 1 ? 'منتسب' : n === 2 ? 'منتسبان' : n > 2 && n < 11 ? 'منتسبين' : 'منتسباً');
 const lackOf = (n) => (n === 0 ? 'لا نواقص' : n === 1 ? 'سجل ناقص واحد' : n === 2 ? 'سجلان ناقصان' : <><b>{n}</b> {n < 11 ? 'سجلات ناقصة' : 'سجلاً ناقصاً'}</>);
 
 // الصفوف: القيم الثابتة كلها وإن صفرت، وغيرها الموجود فقط
@@ -95,11 +90,14 @@ const Table = ({ ctx }) => {
             <td key={JSON.stringify(conds)} className={people.length ? 'hm-c' : 'hm-c hm-z'}>
                 {people.length ? (
                     <button type="button" title={`${label}: ${people.length}، اضغط لعرض الأسماء`} aria-label={`${label}: ${people.length}، عرض الأسماء`}
-                        onClick={e => { e.stopPropagation(); names(people); }}>{people.length}</button>
+                        onClick={e => { e.stopPropagation(); names(people, conds, name); }}>{people.length}</button>
                 ) : '0'}
             </td>
         );
     };
+
+    // فلتر لا يطابق أحداً: لا رأس جدول بلا صفوف
+    if (!rows.length || (missing && !list.length)) return <p className="hm-none">لا أحد يطابق هذه الفلاتر.</p>;
 
     if (missing && !lacking.length) {
         return (
@@ -161,7 +159,7 @@ const Table = ({ ctx }) => {
                             return (
                                 <React.Fragment key={value}>
                                     <tr className={[!n && 'hm-z', value === UNSET && 'hm-na', n && 'hm-go'].filter(Boolean).join(' ') || undefined}
-                                        onClick={n ? e => (listOnly ? names(people) : openZoom(next, e.currentTarget)) : undefined}>
+                                        onClick={n ? e => (listOnly ? names(people, [[dim, value]]) : openZoom(next, e.currentTarget)) : undefined}>
                                         <th scope="row">
                                             {n ? <button type="button" data-zoom-from={listOnly ? undefined : zoomKey(next)} title={listOnly ? 'اضغط لعرض الأسماء' : undefined}>{inner}</button>
                                                 : <span>{inner}</span>}
@@ -175,7 +173,7 @@ const Table = ({ ctx }) => {
                                             <th scope="row"><span>{name}</span></th>
                                             <td className="hm-n">
                                                 <button type="button" title={`${value}، ${name}: ${group.length}، اضغط لعرض الأسماء`} aria-label={`${value}، ${name}: ${group.length}، عرض الأسماء`}
-                                                    onClick={() => names(group)}>{group.length}</button>
+                                                    onClick={() => names(group, [[dim, value]], name)}>{group.length}</button>
                                             </td>
                                             <td className="hm-p"><bdi>{percentExact(group.length, list.length)}</bdi></td>
                                             {columns.map(c => cell(stats.within(group, [c]), [[dim, value], c], name))}
@@ -228,7 +226,7 @@ const Profile = ({ ctx }) => {
                     return (
                         <section key={dim} className="hm-card">
                             <h2><button type="button" className="hm-ob" data-zoom-from={zoomKey({ at, dim })}
-                                onClick={e => openZoom({ at, dim }, e.currentTarget)}>{ELEMENTS[dim][0]} {ELEMENTS[dim][1]}</button></h2>
+                                onClick={e => openZoom({ at, dim }, e.currentTarget)}><span aria-hidden="true">{ELEMENTS[dim][0]}</span> {ELEMENTS[dim][1]}</button></h2>
                             {shown.map(value => (
                                 <div key={value} className={value === UNSET ? 'hm-bl hm-na' : 'hm-bl'}>
                                     <span title={value}>{(dim === 'unit' && org.units.find(u => u.name === value)?.shortName) || value}</span>
@@ -326,7 +324,7 @@ export const ZoomPanel = ({ ctx }) => {
         return <><b>{n}</b> من {from.length}، <bdi>{percentExact(n, from.length)}</bdi> من {of}</>;
     };
 
-    const names = (people) => openNames(people, dim === 'edu' || at.some(a => a[0] === 'edu'));
+    const names = (people, more = [], label) => openNames(people, { at: [...at, ...more], dim, label });
     const namesList = dim === 'missing' ? stats.within(list, [['missing', ANY_MISSING]]) : list;
     const dark = dim === 'work' || dim === 'gender' || dim === 'missing' || isWholeUnits(zoom);
     const arrow = (step, glyph, label) => (
@@ -353,11 +351,11 @@ export const ZoomPanel = ({ ctx }) => {
                 <p className="hm-zn">{share()}</p>
                 <span className="hm-zgap" />
                 {namesList.length > 0 && (
-                    <button type="button" className="hm-btn" onClick={() => names(namesList)}>📋 <span className="hm-zl1">عرض</span> الأسماء</button>
+                    <button type="button" className="hm-btn" onClick={() => names(namesList, dim === 'missing' ? [['missing', ANY_MISSING]] : [])}><span aria-hidden="true">📋</span> <span className="hm-zl1">عرض</span> الأسماء</button>
                 )}
                 {sibs.length > 1 && here >= 0 && <span className="hm-zg">{arrow(-1, '›', 'السابق')}{arrow(1, '‹', 'التالي')}</span>}
                 <button type="button" className="hm-btn hm-zq" onClick={() => goZoom(trail.length - 1)} title="إغلاق (Esc)" aria-label="إغلاق">
-                    ✕<span className="hm-zl"> إغلاق</span>
+                    <span aria-hidden="true">✕</span><span className="hm-zl"> إغلاق</span>
                 </button>
             </header>
             {dim

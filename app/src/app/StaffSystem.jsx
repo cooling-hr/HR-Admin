@@ -13,16 +13,15 @@ import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS, normalizeArabic, nor
 import { normalizeTimeFormCodeEdits, resolveCodeTable, SHADED_TIME_FORM_STATUSES, timeFormCodeFor, timeFormTitle, UNKNOWN_CODE } from '../domain/timeForm';
 import { sanitizeOvertimeByMonth } from '../domain/overtimeMonths';
 import { localDateStr, daysInMonth, getDaysBetweenDates, getArabicDayName, ARABIC_MONTH_NAMES, getArabicMonthLabel, addMonthsClamped, formatDateToString, parseExcelDate, calculateYearsOfService, ISO_DAY } from '../core/dates';
-import { SearchCircularProgress } from '../ui/SearchCircularProgress';
 import { ICON_PATHS, Icon, SAFETY_VEST_IMG, SAFETY_BOOT_IMG } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { Button } from '../ui/Button';
 import { refocusAfterModalClose } from '../ui/SearchBox';
 import { StatusBadge } from '../ui/StatusBadge';
 import { PageHeader } from '../ui/PageHeader';
-import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
-import { useHomeStats } from '../features/home/useHomeStats';
+import { useHomeStats, zoomKey } from '../features/home/useHomeStats';
+import { buildNamesDoc, namesQuestion, refreshRows } from '../features/home/namesDoc';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash } from '../features/shell/navSections';
 import { WaterExcludedScreen } from '../features/water/WaterExcludedScreen';
@@ -159,7 +158,11 @@ const BUILD_LABEL = (() => {
             const activeNav = findTab(navTab); // null في الرئيسية
             const view = !activeNav ? 'home' : navTab === 'staff' ? staffFilter : activeNav.tab.view;
             React.useEffect(() => {
-                const onHash = () => setNavTab(tabFromHash(window.location.hash));
+                // عنوان تبويب لم يعد موجوداً (مثل #/query) يفتح الرئيسية ويُصحَّح
+                const onHash = () => {
+                    const id = tabFromHash(window.location.hash);
+                    if (id === 'home' && !['', '#', '#/'].includes(window.location.hash)) goHome(); else setNavTab(id);
+                };
                 window.addEventListener('hashchange', onHash);
                 return () => window.removeEventListener('hashchange', onHash);
             }, []);
@@ -694,26 +697,6 @@ const BUILD_LABEL = (() => {
                 setBulkSafetyDate('');
             }, [navTab]);
             const [search, setSearch] = useState('');
-            const [statsQuery, setStatsQuery] = useState('');
-            const [advancedSearch, setAdvancedSearch] = useState({ jobTitle:'', location:'', unit:'', yearsOfService:'' });
-            const [advancedResults, setAdvancedResults] = useState([]);
-            const [eduSearch, setEduSearch] = useState({ education:'', graduationYear:'', hireYear:'' });
-            const [eduResults, setEduResults] = useState([]);
-
-            // ===== البحث الموحد =====
-            const [unifiedQuery, setUnifiedQuery] = useState('');
-            const [unifiedFilters, setUnifiedFilters] = useState({ location:'', unit:'', selectedUnits:[], workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo:'' });
-            const [showUnitDropdown, setShowUnitDropdown] = useState(false);
-            // نتائج البحث والاستعلام تُحسب مرة واحدة عند الضغط على "بحث" وتُخزَّن كلقطة.
-            // لكن الحفظ يُنشئ كائناً جديداً للموظف داخل staff، فتبقى اللقطة ممسكة بالكائن القديم
-            // وتعرض بياناته السابقة حتى إعادة تحميل الصفحة. لذا تُخزَّن اللقطة خاماً، ويُعاد
-            // ربطها بأحدث نسخة من كل موظف عند كل رسم، مع إسقاط من حُذف من الملاك.
-            const [unifiedResultsRaw, setUnifiedResults] = useState(null);
-            const unifiedResults = useMemo(() => {
-                if (unifiedResultsRaw === null) return null;
-                const byId = new Map(staffToday.map(s => [s.id, s]));
-                return unifiedResultsRaw.map(r => (r && r.id) ? byId.get(r.id) : r).filter(Boolean);
-            }, [unifiedResultsRaw, staffToday]);
             const [editingEmployee, setEditingEmployee] = useState(null);
             // «اعتباراً من» لتعديل نوع الدوام/الوجبة، وما عدّله المستخدم فيها (null = لم يعدّل)
             const [editWorkFrom, setEditWorkFromState] = useState(() => localDateStr());
@@ -931,6 +914,7 @@ const BUILD_LABEL = (() => {
                 if (showWelcome) return;
                 goHome();
                 home.clearFilters(); // فلاتر من خرج لا تبقى لمن دخل بعده
+                setNamesPick(DEFAULT_NAME_COLUMNS); // ولا اختياره لأعمدة الأسماء
                 home.resetZoom();
             }, [showWelcome]);
             // شاشة الترحيب تبقى 380ms بعد الدخول لتنسحب بنعومة
@@ -941,12 +925,24 @@ const BUILD_LABEL = (() => {
                 return () => clearTimeout(t);
             }, [showWelcome]);
             const [showPreview, setShowPreview] = useState(false);
-            closeNamesRef.current = () => { if (!showPreview) return false; setShowPreview(false); return true; };
+            // زر الرجوع يغلق الأعلى وحده: ملف المنتسب المفتوح فوق النتائج قبلها
+            closeNamesRef.current = () => {
+                if (!showPreview) return false;
+                if (showEditModal) cancelEdit(); else setShowPreview(false);
+                return true;
+            };
             // معاينة تبويب لا تبقى فوق تبويب آخر (زر الرجوع)
             React.useEffect(() => { setShowPreview(false); }, [navTab]);
             const [showPrintForm, setShowPrintForm] = useState(false);
             const [previewData, setPreviewData] = useState([]);
-            const [visiblePreviewColumns, setVisiblePreviewColumns] = useState(['الرقم الوظيفي', 'العنوان الوظيفي']);
+            const DEFAULT_NAME_COLUMNS = ['الرقم الوظيفي', 'العنوان الوظيفي'];
+            const [visiblePreviewColumns, setVisiblePreviewColumns] = useState(DEFAULT_NAME_COLUMNS);
+            // نافذة «نتائج البحث والاستعلام»: namesPick اختيار المستخدم طوال الجلسة، وnamesSheet الورقة المفتوحة
+            const [namesPick, setNamesPick] = useState(DEFAULT_NAME_COLUMNS);
+            const [namesSheet, setNamesSheet] = useState(null); // { ids, asked, auto, total, orig }
+            const names = showPreview ? namesSheet : null;
+            // النافذة تُفتح فوق أي تبويب، فالمعاينة وتصديرها لا يعتمدان على view وهي مفتوحة
+            const reportView = names ? 'home' : view;
             const [exporting, setExporting] = useState(false);
 
             const ALL_CUSTOM_COLUMNS = [
@@ -957,7 +953,7 @@ const BUILD_LABEL = (() => {
                 'قياس البدلة', 'قياس حذاء السلامة', 'تاريخ آخر تجهيز', 'البريد الإلكتروني', 'هاتف احد ذوي الموظف', 'عنوان السكن'
             ];
             const fileInputRef = useRef(null);
-            const isCustomizable = ['all', 'units', 'dashboard', 'home'].includes(view);
+            const isCustomizable = ['all', 'units', 'home'].includes(reportView);
 
 
             // الوجبات المستلمة في يوم ما من دورة المناوبة المعتمدة وحدها — بلا إجازات ولا تعديلات فردية.
@@ -2445,6 +2441,9 @@ const BUILD_LABEL = (() => {
                     setPreviewData(doc.rows);
                     // بلا أعمدة = المعاينة تعرض أعمدة المستند كلها (تبويبات الملاك عدا «الملاك»)
                     if (doc.columns) setVisiblePreviewColumns(doc.columns);
+                    if (doc.names) setVisiblePreviewColumns([...new Set([...namesPick, ...doc.names.auto])]);
+                    // الأصل نسخة لا الصفوف نفسها: updateCell يعدّل الصف في مكانه
+                    setNamesSheet(doc.names ? { ...doc.names, orig: doc.rows.map(r => ({ ...r })) } : null);
                     setPreviewTitle(doc.title);
                     setShowPreview(true);
                 } catch (e) {
@@ -3312,43 +3311,6 @@ const BUILD_LABEL = (() => {
                 });
             };
 
-            // إحصائيات ذكية
-            const smartStats = useMemo(() => {
-                const locationCounts = {};
-                const titleCounts = {};
-                const normalizedTitles = {}; // لحفظ النص الأصلي لكل نص موحد
-                
-                staff.forEach(s => {
-                    // الموقع - توحيد
-                    const normalizedLocation = normalizeArabicText(s.location);
-                    locationCounts[normalizedLocation] = (locationCounts[normalizedLocation] || 0) + 1;
-                    
-                    // العنوان الوظيفي - توحيد
-                    const normalizedTitle = normalizeArabicText(s.jobTitle);
-                    titleCounts[normalizedTitle] = (titleCounts[normalizedTitle] || 0) + 1;
-                    
-                    // حفظ النص الأصلي (أول مرة نشوفه)
-                    if (!normalizedTitles[normalizedTitle]) {
-                        normalizedTitles[normalizedTitle] = s.jobTitle;
-                    }
-                });
-                
-                // تحويل titleCounts لاستخدام النص الأصلي كـ display
-                const displayTitleCounts = {};
-                Object.entries(titleCounts).forEach(([normalized, count]) => {
-                    const original = normalizedTitles[normalized];
-                    displayTitleCounts[original] = count;
-                });
-                
-                return {
-                    byLocation: locationCounts,
-                    byTitle: displayTitleCounts,
-                    engineers: staff.filter(s => s.jobTitle.includes('مهندس') || s.jobTitle.includes('م.')).length,
-                    technicians: staff.filter(s => s.jobTitle.includes('فني') || s.jobTitle.includes('مدير')).length,
-                    craftsmen: staff.filter(s => s.jobTitle.includes('حرف')).length
-                };
-            }, [staff]);
-            
             // قوائم الماء تُصنَّف (صباحي/مناوب ونوع المناوبة) بأول شهرها كاستمارة التجهيز، لا بتاريخ اليوم: المرشح من أول
             // الشهر القادم صباحي اليوم ومناوب في قائمة ذلك الشهر (أسامة 2026-12-16: غابوا عن ثلاثية كانون الثاني). الحالة تبقى حالة اليوم.
             const waterMonthFirst = waterMonth + '-01';
@@ -3458,33 +3420,7 @@ const BUILD_LABEL = (() => {
                 return staffToday.filter(s => matchesStaffSearch(s, text));
             };
             const filtered = useMemo(() => filterStaff(search), [staffToday, search]);
-            
-            const statsFiltered = useMemo(() => {
-                if (!statsQuery) return [];
-                // توحيد نص البحث: الألف + التاء المربوطة/الهاء
-                const q = normalizeArabic(statsQuery);
-                const results = [];
-                
-                Object.entries(smartStats.byLocation).forEach(([loc, count]) => {
-                    if (normalizeArabic(loc).includes(q)) {
-                        results.push({ type: 'موقع', name: loc, count });
-                    }
-                });
-                
-                Object.entries(smartStats.byTitle).forEach(([title, count]) => {
-                    if (normalizeArabic(title).includes(q)) {
-                        results.push({ type: 'وظيفة', name: title, count });
-                    }
-                });
-                
-                if (q.includes('مهندس')) results.push({ type: 'تصنيف', name: 'المهندسين', count: smartStats.engineers });
-                if (q.includes('فني')) results.push({ type: 'تصنيف', name: 'الفنيين', count: smartStats.technicians });
-                if (q.includes('حرف')) results.push({ type: 'تصنيف', name: 'الحرفيين', count: smartStats.craftsmen });
-                if (q.includes('ذكور') || q.includes('ذكر') || q.includes('رجال')) results.push({ type: 'جنس', name: 'الذكور', count: stats.male });
-                if (q.includes('اناث') || q.includes('انثي') || q.includes('نساء')) results.push({ type: 'جنس', name: 'الإناث', count: stats.female });
-                
-                return results;
-            }, [statsQuery, smartStats, stats]);
+
             
             
             
@@ -4130,111 +4066,6 @@ const BUILD_LABEL = (() => {
                 }
             };
 
-            const performAdvancedSearch = () => {
-                let results = staffToday;
-                
-                // فلتر حسب العنوان الوظيفي — مع توحيد الأحرف (ة/ه، أإآ/ا)
-                if (advancedSearch.jobTitle) {
-                    const normTitle = normalizeArabic(advancedSearch.jobTitle);
-                    results = results.filter(s => 
-                        normalizeArabic(s.jobTitle).includes(normTitle)
-                    );
-                }
-                
-                // فلتر حسب الموقع
-                if (advancedSearch.location && advancedSearch.location !== 'الكل' && advancedSearch.location !== '') {
-                    const normLoc = normalizeArabic(advancedSearch.location);
-                    results = results.filter(s => normalizeArabic(s.location) === normLoc);
-                }
-                
-                // فلتر حسب الوحدة
-                if (advancedSearch.unit && advancedSearch.unit !== 'الكل' && advancedSearch.unit !== '') {
-                    const normUnit = normalizeArabic(advancedSearch.unit);
-                    results = results.filter(s => normalizeArabic(s.unit) === normUnit);
-                }
-                
-                // فلتر حسب سنوات الخدمة
-                if (advancedSearch.yearsOfService) {
-                    const yearsFilter = advancedSearch.yearsOfService;
-                    results = results.filter(s => {
-                        const years = calculateYearsOfService(s.hireDate);
-                        if (years === null) return false;
-                        if (yearsFilter === 'أقل من 5') return years < 5;
-                        if (yearsFilter === '5-10') return years >= 5 && years <= 10;
-                        if (yearsFilter === '10-15') return years > 10 && years <= 15;
-                        if (yearsFilter === 'أكثر من 15') return years > 15;
-                        return true;
-                    });
-                }
-                
-                setAdvancedResults(results);
-            };
-            
-            const clearAdvancedSearch = () => {
-                setAdvancedSearch({ jobTitle: '', location: '', unit: '', yearsOfService: '' });
-                setAdvancedResults([]);
-            };
-
-            // بحث حسب التحصيل الدراسي أو سنة التخرج أو تاريخ التعيين
-            const performEduSearch = () => {
-                let results = staffToday;
-                const { education, graduationYear, hireYear } = eduSearch;
-                if (education) {
-                    results = results.filter(s => s.education && s.education.includes(education));
-                }
-                if (graduationYear) {
-                    results = results.filter(s => s.graduationYear && String(s.graduationYear).includes(graduationYear));
-                }
-                if (hireYear) {
-                    results = results.filter(s => s.hireDate && String(s.hireDate).includes(hireYear));
-                }
-                setEduResults(results);
-            };
-
-            const clearEduSearch = () => {
-                setEduSearch({ education: '', graduationYear: '', hireYear: '' });
-                setEduResults([]);
-            };
-
-
-            const performUnifiedSearch = () => {
-                let results = staffToday;
-                const f = unifiedFilters;
-                results = results.filter(s => matchesRecordText(s, unifiedQuery));
-                if (f.gender)        results = results.filter(s => s.gender === f.gender);
-                if (f.location)      results = results.filter(s => normalizeArabic(s.location||'') === normalizeArabic(f.location));
-                if (f.selectedUnits && f.selectedUnits.length > 0) {
-                    results = results.filter(s => f.selectedUnits.some(u => normalizeArabic(s.unit||'') === normalizeArabic(u)));
-                } else if (f.unit) {
-                    results = results.filter(s => normalizeArabic(s.unit||'') === normalizeArabic(f.unit));
-                }
-                // العقد يُعرف من العنوان الوظيفي كبقية النظام: نوع الدوام في السجل صباحي أو مناوب فقط
-                if (f.workType === 'عقد') results = results.filter(isContractEmployee);
-                else if (f.workType) results = results.filter(s => normalizeArabic(s.workType||'') === normalizeArabic(f.workType));
-                if (f.education)     results = results.filter(s => normalizeArabic(s.education||'').includes(normalizeArabic(f.education)));
-                if (f.graduationYear) results = results.filter(s => String(s.graduationYear||'').includes(f.graduationYear));
-                if (f.hireYear)      results = results.filter(s => String(s.hireDate||'').includes(f.hireYear));
-                if (f.hasMissingInfo === 'yes') results = results.filter(s => getMissingFields(s).length > 0);
-                if (f.yearsOfService) {
-                    results = results.filter(s => {
-                        const y = calculateYearsOfService(s.hireDate);
-                        if (y === null) return false;
-                        if (f.yearsOfService === 'أقل من 5')   return y < 5;
-                        if (f.yearsOfService === '5-10')        return y >= 5 && y <= 10;
-                        if (f.yearsOfService === '10-15')       return y > 10 && y <= 15;
-                        if (f.yearsOfService === 'أكثر من 15') return y > 15;
-                        return true;
-                    });
-                }
-                setUnifiedResults(results);
-            };
-
-            const clearUnifiedSearch = () => {
-                setUnifiedQuery('');
-                setUnifiedFilters({ location:'', unit:'', selectedUnits:[], workType:'', education:'', yearsOfService:'', graduationYear:'', hireYear:'', gender:'', hasMissingInfo:'' });
-                setUnifiedResults(null);
-            };
-            
             const openEditModal = (employee) => {
                 // يُفتح السجل الخام لا المشتق، فلا تُكتب قيم «اليوم» في السجل عند الحفظ
                 const raw = staff.find(s => s.id === employee.id) || employee;
@@ -4273,11 +4104,31 @@ const BUILD_LABEL = (() => {
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
                 else openListFor(place, emp); // الماء أو السلامة
             };
-            const openRecordSearch = (text) => {
-                clearUnifiedSearch();
-                setUnifiedQuery(text);
-                openTab('query');
+            // ===== البحث والرئيسية: المجموعات وعناصر الرئيسية وسطر «في سجلهم» =====
+            const openHome = () => { if (navTab === 'home') home.closeAll(); else openTab('home'); };
+            // سؤال جديد: فلتر المجموعة وحده
+            const openGroup = (group) => { home.setFilters(group.filters); openHome(); };
+            // النافذة في مكانها فوق التبويب الحالي، بلا مسّ لفلاتر الرئيسية
+            const openNamesOf = (list, question) => openReport(() => buildNamesDoc(list, namesQuestion(home.stats, org, list, question)), '❌ خطأ في تحضير المعاينة: ');
+            const openGroupNames = (group) => openNamesOf(home.stats.filter(group.filters), { filters: group.filters });
+            const openRecordNames = (text) => openNamesOf(staffToday.filter(s => matchesRecordText(s, text)), { label: `في سجلهم «${text}»` });
+            // من تبويب آخر يُكبَّر العنصر بعد استقرار الانتقال، وإلا أغلقه popstate الانتقال نفسه
+            const pendingElementRef = React.useRef(null);
+            const zoomElement = (dim) => {
+                const zoom = { at: [], dim };
+                const top = home.trail[home.trail.length - 1];
+                if (!top || zoomKey(top) !== zoomKey(zoom)) home.openZoom(zoom);
             };
+            const openElement = (dim) => {
+                if (navTab === 'home') zoomElement(dim);
+                else { pendingElementRef.current = dim; openTab('home'); }
+            };
+            React.useEffect(() => {
+                const dim = pendingElementRef.current;
+                if (!dim || navTab !== 'home') return;
+                pendingElementRef.current = null;
+                zoomElement(dim);
+            }, [navTab]);
             // تصفية الجدول المفتوح: من بحث الملاك أو بحث شاشات الوحدات بحسب التبويب
             const searchKind = activeNav?.tab.search;
             const tableText = searchKind === 'table' ? search : searchKind === 'units' ? periodSearchQuery : '';
@@ -5446,7 +5297,7 @@ const BUILD_LABEL = (() => {
                 let text = '';
 
                 // حالة بطاقة البحث والاستعلام (تخصيص الأعمدة المؤشرة فقط بدون حشو)
-                if (view === 'dashboard' || view === 'home' || isCustomizable) {
+                if (reportView === 'home' || isCustomizable) {
                     const activeCols = visiblePreviewColumns || [];
                     const count = previewData.filter(d => d.type === 'data').length;
                     
@@ -5541,9 +5392,9 @@ const BUILD_LABEL = (() => {
                 // أعمدة الحالة قد تكون من شاشة أخرى، فالتصدير المباشر يأخذ أعمدة مستنده
                 const columns = (doc ? doc.columns : visiblePreviewColumns) || [];
                 const names = {all: 'الملاك', shift: 'المناوبين', morning: 'الصباحي', contract: 'العقود', maa: 'الماء', maaMorning: 'الماء-صباحي', maaShift: 'الماء-مناوبين', evaluation: 'التقييم', safety: 'تجهيزات-السلامة', units: 'الوحدات', dailyReport: 'الموقف-اليومي'};
-                const fileName = view && names[view] ? names[view] : 'نتائج-البحث';
+                const fileName = reportView && names[reportView] ? names[reportView] : 'نتائج-البحث';
                 // ملفا الماء والتقييم لشهر بعينه، فيُذكر في اسم الملف
-                const fileMonth = view === 'evaluation' ? evalMonth : ['maa', 'maaMorning', 'maaShift'].includes(view) ? waterMonth : '';
+                const fileMonth = reportView === 'evaluation' ? evalMonth : ['maa', 'maaMorning', 'maaShift'].includes(reportView) ? waterMonth : '';
                 const wb = XLSX.utils.book_new();
                 const exportData = sourceRows.filter(d => d.type === 'data').map(({type, isFirst, location, locationSize, startRow, endRow, rowIndex, ...rest}) => {
                     const isCustom = isCustomizable && !title;
@@ -5559,18 +5410,18 @@ const BUILD_LABEL = (() => {
                 });
                 const ws = XLSX.utils.json_to_sheet(exportData);
                 
-                if (view === 'dailyReport') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 14.7}, {wch: 22.8}, {wch: 14.7}, {wch: 10.8}, {wch: 25.8}, {wch: 20.8}];
-                else if (view === 'shift') ws['!cols'] = [{wch: 5.5}, {wch: 32}, {wch: 14.7}, {wch: 23}, {wch: 20}, {wch: 16.6}, {wch: 13.8}];
-                else if (view === 'safety') ws['!cols'] = [{wch: 5.8}, {wch: 14}, {wch: 30}, {wch: 22}, {wch: 14}, {wch: 18}];
-                else if (view === 'units') ws['!cols'] = [{wch: 5.8}, {wch: 35}, {wch: 14}, {wch: 22}, {wch: 22}, {wch: 12}];
-                else if (view === 'evaluation') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}, {wch: 30}];
-                else if (view === 'morning' || view === 'maa') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}];
-                else if (view === 'contract') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}];
+                if (reportView === 'dailyReport') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 14.7}, {wch: 22.8}, {wch: 14.7}, {wch: 10.8}, {wch: 25.8}, {wch: 20.8}];
+                else if (reportView === 'shift') ws['!cols'] = [{wch: 5.5}, {wch: 32}, {wch: 14.7}, {wch: 23}, {wch: 20}, {wch: 16.6}, {wch: 13.8}];
+                else if (reportView === 'safety') ws['!cols'] = [{wch: 5.8}, {wch: 14}, {wch: 30}, {wch: 22}, {wch: 14}, {wch: 18}];
+                else if (reportView === 'units') ws['!cols'] = [{wch: 5.8}, {wch: 35}, {wch: 14}, {wch: 22}, {wch: 22}, {wch: 12}];
+                else if (reportView === 'evaluation') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}, {wch: 30}];
+                else if (reportView === 'morning' || reportView === 'maa') ws['!cols'] = [{wch: 5.8}, {wch: 12.8}, {wch: 30.8}, {wch: 20.8}, {wch: 15.8}];
+                else if (reportView === 'contract') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}];
                 else ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 12.8}, {wch: 20.8}, {wch: 25.8}, {wch: 40.8}, {wch: 20.8}, {wch: 12.8}, {wch: 12.8}, {wch: 12.8}, {wch: 15.8}, {wch: 15.8}, {wch: 20.8}, {wch: 12.8}, {wch: 20.8}, {wch: 10.8}, {wch: 25.8}, {wch: 15.8}, {wch: 15.8}, {wch: 12.8}, {wch: 25.8}];
                 
                 XLSX.utils.book_append_sheet(wb, ws, fileName);
                 // كشوف شاشات الوحدات ذات العنوان يأخذ ملفها اسمه من عنوانها، فيتطابق من الزر ومن المعاينة
-                const titleName = view === 'units' && title ? title.replace(/[\\/:*?"<>|]/g, '') : '';
+                const titleName = reportView === 'units' && title ? title.replace(/[\\/:*?"<>|]/g, '') : '';
                 XLSX.writeFile(wb, `${titleName || (fileMonth ? `${fileName}-${fileMonth}` : fileName)}.xlsx`);
                 // تصدير Excel قائمة بأعمدة المعاينة لا نسخة احتياطية كاملة، فلا يُسكت تنبيه النسخ الاحتياطي
                 if (!doc) setShowPreview(false);
@@ -5646,7 +5497,7 @@ const BUILD_LABEL = (() => {
                 if (!(await ensureLibs('docx', 'fileSaver'))) return;
                 try {
                     const names = {all: 'الملاك', shift: 'المناوبين', morning: 'الصباحي', contract: 'العقود', maaMorning: 'الماء-صباحي', maaShift: 'الماء-مناوبين', evaluation: 'التقييم'};
-                const fileName = view && names[view] ? names[view] : 'نتائج-البحث';
+                const fileName = reportView && names[reportView] ? names[reportView] : 'نتائج-البحث';
                     const { Document, Paragraph, Table, TableRow, TableCell, WidthType, AlignmentType, HeadingLevel, Packer, PageBreak } = window.docx;
                     
                     const dataRows = previewData.filter(d => d.type === 'data');
@@ -5754,7 +5605,7 @@ const BUILD_LABEL = (() => {
                     const ExcelJS = window.ExcelJS;
                     const workbook = new ExcelJS.Workbook();
                     const names = {all: 'الملاك', shift: 'المناوبين', morning: 'الصباحي', contract: 'العقود', maaMorning: 'الماء-صباحي', maaShift: 'الماء-مناوبين', evaluation: 'التقييم', units: 'الوحدات'};
-                const fileName = view && names[view] ? names[view] : 'نتائج-البحث';
+                const fileName = reportView && names[reportView] ? names[reportView] : 'نتائج-البحث';
                     const worksheet = workbook.addWorksheet(fileName);
                     
                     const dataRows = previewData.filter(d => d.type === 'data');
@@ -5888,11 +5739,43 @@ const BUILD_LABEL = (() => {
             useEscapeClose(!!pendingShiftConfirm, () => setPendingShiftConfirm(null));
             useEscapeClose(!!quickPeriod, () => setQuickPeriod(null));
             useEscapeClose(showUserMenu, () => setShowUserMenu(false));
-            useEscapeClose(showPreview, () => setShowPreview(false));
+            // وما دام ملف المنتسب فوق النتائج فـEsc له وحده
+            useEscapeClose(showPreview && !showEditModal, () => setShowPreview(false));
             // العنوان خاص بالمعاينة المفتوحة، وخلوّه يعني أعمدة قابلة للتخصيص وتصديراً بها، فيُصفَّر
             // عند كل إغلاق (Esc أو انتهاء التصدير) كي لا ترثه المعاينة التالية
             React.useEffect(() => { if (!showPreview) setPreviewTitle(''); }, [showPreview]);
             useEscapeClose(showEditModal && !!editingEmployee, cancelEdit);
+            // حفظ المنتسب من فوق النتائج يجدد صفه
+            React.useEffect(() => {
+                if (!names) return;
+                const { rows, orig } = refreshRows(previewData, names, staffToday);
+                setPreviewData(rows);
+                setNamesSheet({ ...names, orig });
+            }, [staffToday]);
+            // إغلاق الملف يعيد التركيز إلى زره في النتائج
+            const fileOpenerRef = React.useRef(null);
+            const openFileFromNames = (id, button) => {
+                const emp = staffToday.find(s => s.id === id);
+                if (!emp) return;
+                fileOpenerRef.current = button;
+                openEditModal(emp);
+            };
+            React.useEffect(() => {
+                if (showEditModal) return;
+                const button = fileOpenerRef.current;
+                fileOpenerRef.current = null;
+                if (button?.isConnected) button.focus({ preventScroll: true });
+            }, [showEditModal]);
+            // عمود السؤال يُضاف ويُزال في هذه النافذة وحدها، ولا يدخل في الاختيار المحفوظ
+            const toggleNameColumn = (col) => {
+                const on = !visiblePreviewColumns.includes(col);
+                const flip = list => (on ? [...list.filter(c => c !== col), col] : list.filter(c => c !== col));
+                setVisiblePreviewColumns(flip);
+                if (!names.auto.includes(col)) setNamesPick(flip);
+            };
+            const pickNameColumns = (columns) => { setVisiblePreviewColumns(columns); setNamesPick(columns); };
+            const cancelNameEdits = () => setPreviewData(names.orig.map(r => ({ ...r })));
+            const staffIds = useMemo(() => new Set(staff.map(s => s.id)), [staff]);
             useEscapeClose(showPrintForm, () => setShowPrintForm(false));
             useEscapeClose(!!waterMemoGroup, () => setWaterMemoGroup(null));
             useEscapeClose(showSquadSchedule, () => setShowSquadSchedule(false));
@@ -5928,7 +5811,7 @@ return (
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, syncStatus, tableFilter }} />
+                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {navTab === 'daily' && (periodAlerts.endingSoon.length > 0 || periodAlerts.endedUnconfirmed.length > 0) && <PeriodAlerts ctx={{ periodAlerts }} />}
@@ -5940,10 +5823,6 @@ return (
                             <HomeScreen ctx={{ clearFilters: home.clearFilters, closeZoom: home.closeZoom, filters: home.filters, goZoom: home.goZoom, openerOf: home.openerOf, openReport, openZoom: home.openZoom, org, setFilters: home.setFilters, sideZoom: home.sideZoom, stats: home.stats, trail: home.trail }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
-                        ) : view === 'dashboard' ? (
-                            <div className="space-y-5">
-                                <DashboardScreen ctx={{ org, clearUnifiedSearch, openEditModal, performUnifiedSearch, openReport, downloadReport, setSelectedEmployeeCard, setShowUnitDropdown, setUnifiedFilters, setUnifiedQuery, setUnifiedResults, showUnitDropdown, staff: staffToday, stats, unifiedFilters, unifiedQuery, unifiedResults }} />
-                            </div>
                         ) : view === 'units' && unitsSubView === 'dutyMeals' ? (
                             <DutyMealsScreen ctx={{ pendingNomCycles, setShiftAssignmentKey, getEmployeeDailyStatus, getSquadsOnDuty, mealAuthorizations, org, setMealAuthorizations, staff: staffToday }} />
                         ) : view === 'units' ? (
@@ -5989,7 +5868,7 @@ return (
                     {/* قالب طباعة استمارة ضبط الوقت — يظهر أثناء الطباعة فقط (body.printing-timeform) */}
                     <TimeFormPrint ctx={{ org, timeFormData, timeFormKind }} />
 
-                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth }} />}
+                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view: reportView, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord: id => staffIds.has(id), toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames }} />}
                     
                     
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}

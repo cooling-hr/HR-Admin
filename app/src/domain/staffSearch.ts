@@ -1,5 +1,4 @@
-// المطابقة في حقول السجل كلها، بلا React: تقرؤها شاشة «الاستعلام والإحصاءات» وسطر «في سجلهم» في صندوق
-// البحث، فلا يختلف العددان.
+// المطابقة في حقول السجل كلها، بلا React: يقرؤها سطر «في سجلهم» في صندوق البحث ونافذة أسمائهم، فلا يختلف العددان.
 import { expandAbbrev, matchesStaffSearch, normalizeArabicForSearch, normalizeJobNumber } from '../core/arabic';
 
 type SearchableRecord = {

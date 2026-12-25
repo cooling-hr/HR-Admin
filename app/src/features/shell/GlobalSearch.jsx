@@ -3,10 +3,12 @@ import { getTripleName, looseArabic, matchesStaffSearch, normalizeArabicForSearc
 import { localDateStr } from '../../core/dates';
 import { matchesOtherFields, matchesRecordText } from '../../domain/staffSearch';
 import { useArabicGuess, ArabicGuessHint, useSlashShortcut, isModalOpen, isFinePointer, revealFirstSearchHit } from '../../ui/SearchBox';
-import { NAV_SECTIONS, findTab } from './navSections';
+import { NAV_SECTIONS, findTab, HOME, HOME_ELEMENTS } from './navSections';
+import { searchGroups } from '../../domain/staffGroups';
+import { peopleWord, percent } from '../../domain/staffStats';
 
 const MAX_PEOPLE = 6;
-const MAX_OTHER_TABS = 4;
+const MAX_OTHER_FUNCTIONS = 4;
 // المواضع التي يُفتح فيها المنتسب، وموضع القسم الحالي أولها
 const PLACES = [
     { id: 'file', icon: '🧑‍💼', label: 'ملفه' },
@@ -24,14 +26,19 @@ const SECTION_HINT = {
     safety: 'اكتب اسماً لفتح تجهيزاته',
     data: 'اكتب اسم منتسب أو وظيفة'
 };
-const TABS = NAV_SECTIONS.flatMap(section => section.tabs.map(tab => ({ section, tab })));
+// الوظائف: الرئيسية وعناصرها المكبَّرة وتبويبات الأقسام
+const FUNCTIONS = [
+    { key: 't' + HOME.id, icon: HOME.icon, label: HOME.label, keys: HOME.keys, at: '' },
+    ...Object.entries(HOME_ELEMENTS).map(([dim, [icon, label]]) => ({ key: 'e' + dim, dim, icon, label, keys: '', at: HOME.label })),
+    ...NAV_SECTIONS.flatMap(section => section.tabs.map(tab => ({ key: 't' + tab.id, id: tab.id, icon: tab.icon, label: tab.label, keys: tab.keys, at: section.label })))
+];
 
 const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]';
 
-// صندوق البحث الواحد في الشريط العلوي: منتسبون ووظائف، وتصفية الجدول المفتوح.
+// صندوق البحث الواحد في الشريط العلوي: منتسبون ومجموعات ووظائف، وتصفية الجدول المفتوح.
 // لا يُحسب شيء من المطابقات إلا والقائمة مفتوحة وفيها نص.
 export const GlobalSearch = ({ ctx }) => {
-    const { applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openEmployeeIn, openRecordSearch, openTab, org, staff, tableFilter } = ctx;
+    const { applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter } = ctx;
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
@@ -64,17 +71,21 @@ export const GlobalSearch = ({ ctx }) => {
         const people = staff.filter(s => matchesStaffSearch(s, text));
         morePeople = Math.max(0, people.length - MAX_PEOPLE);
         people.slice(0, MAX_PEOPLE).forEach(emp => items.push({ type: 'person', key: 'p' + emp.id, emp, name: getTripleName(emp.name) }));
+        items.push(...searchGroups(stats, org, text).map(group => ({
+            type: 'group', key: 'g' + group.key, group, name: group.name,
+            share: `${group.count} من ${stats.all.length}`
+        })));
         const loose = looseArabic(text);
-        const tabItem = ({ section, tab }) => ({ type: 'tab', key: 't' + tab.id, section, tab, name: tab.label });
-        const starting = loose ? TABS.filter(({ tab }) => looseArabic(tab.label).startsWith(loose)) : [];
-        items.push(...starting.map(tabItem));
+        const functionItem = (fn) => ({ type: 'function', key: fn.key, fn, name: fn.label });
+        const starting = loose ? FUNCTIONS.filter(fn => looseArabic(fn.label).startsWith(loose)) : [];
+        items.push(...starting.map(functionItem));
         if (staff.some(s => matchesOtherFields(s, text))) {
             const count = staff.filter(s => matchesRecordText(s, text)).length;
-            items.push({ type: 'records', key: 'records', name: `${count} في سجلهم «${text}»، افتح الاستعلام والإحصاءات` });
+            items.push({ type: 'records', key: 'records', name: `${count} في سجلهم «${text}»` });
         }
         if (loose) {
-            items.push(...TABS.filter(t => !starting.includes(t) && (looseArabic(t.tab.label).includes(loose) || looseArabic(t.tab.keys).includes(loose)))
-                .slice(0, MAX_OTHER_TABS).map(tabItem));
+            items.push(...FUNCTIONS.filter(fn => !starting.includes(fn) && (looseArabic(fn.label).includes(loose) || looseArabic(fn.keys).includes(loose)))
+                .slice(0, MAX_OTHER_FUNCTIONS).map(functionItem));
         }
         if (findTab(navTab)?.tab.search) {
             const count = countInTable(text);
@@ -94,10 +105,15 @@ export const GlobalSearch = ({ ctx }) => {
     const choose = (item) => {
         if (item.type === 'person') { openPerson(place, item.emp); return; }
         done();
-        if (item.type === 'tab') openTab(item.tab.id);
-        else if (item.type === 'records') openRecordSearch(text);
-        else applyTableFilter(text);
+        if (item.type === 'group') openGroup(item.group);
+        else if (item.type === 'records') showNames(() => openRecordNames(text));
+        else if (item.type === 'all') applyTableFilter(text);
+        else if (item.fn.dim) { inputRef.current?.blur(); openElement(item.fn.dim); }
+        else if (item.fn.id) openTab(item.fn.id);
+        else openHome();
     };
+    // النافذة فوق التبويب الحالي: المؤشر لا يبقى في صندوق تحتها
+    const showNames = (show) => { inputRef.current?.blur(); show(); };
     const clear = () => {
         setQuery(''); setOpen(false); setActive(0);
         clearTableFilter();
@@ -180,24 +196,38 @@ export const GlobalSearch = ({ ctx }) => {
         const on = i === chosen;
         return (
             <li key={item.key} data-chosen={on ? '' : undefined} {...pointerProps(i)} className={`border-b border-[color:var(--border)] last:border-b-0 ${on ? 'bg-[var(--action-tint)]' : ''}`}>
-                <div className={item.type === 'person' ? 'md:flex md:items-center' : ''}>
-                    <button type="button" onClick={() => choose(item)} className={`${ROW} text-[color:var(--ink)] ${item.type === 'person' ? 'md:flex-1 md:min-w-0' : ''}`}>
+                <div className={item.type === 'person' ? 'md:flex md:items-center' : item.type === 'group' ? 'flex items-center' : ''}>
+                    <button type="button" onClick={() => choose(item)} className={`${ROW} text-[color:var(--ink)] ${item.type === 'person' ? 'md:flex-1 md:min-w-0' : item.type === 'group' ? 'flex-1 min-w-0' : ''}`}>
                         {item.type === 'person' && (
                             <>
                                 <span className="block text-sm font-black md:truncate">{item.name}</span>
                                 <span className="block text-xs text-[color:var(--ink-2)] md:truncate"><span className="font-mono">{item.emp.jobNumber}</span> · {item.emp.unit || 'بلا وحدة'} · {dayLabel}: {getEmployeeDailyStatus(item.emp, day)}</span>
                             </>
                         )}
-                        {item.type === 'tab' && (
+                        {item.type === 'function' && (
                             <span className="flex items-center gap-2 text-sm font-bold">
-                                <span aria-hidden="true">{item.tab.icon}</span>
-                                <span>{item.tab.label}</span>
-                                <span className="ms-auto text-xs text-[color:var(--ink-2)]">{item.section.label}</span>
+                                <span aria-hidden="true">{item.fn.icon}</span>
+                                <span>{item.fn.label}</span>
+                                <span className="ms-auto text-xs text-[color:var(--ink-2)]">{item.fn.at}</span>
+                            </span>
+                        )}
+                        {item.type === 'group' && (
+                            <span className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                                <span aria-hidden="true">📊</span>
+                                <span className="font-black">{item.name}</span>
+                                <span className="text-xs text-[color:var(--ink-2)]">{item.share}، أي <bdi>{percent(item.group.count, stats.all.length)}</bdi></span>
                             </span>
                         )}
                         {item.type === 'records' && <span className="block text-sm font-bold"><span aria-hidden="true">📋 </span>{item.name}</span>}
                         {item.type === 'all' && <span className="block text-sm font-black text-[color:var(--action-ink)]">{item.name}</span>}
                     </button>
+                    {item.type === 'group' && (
+                        <button type="button" onClick={() => { done(); showNames(() => openGroupNames(item.group)); }}
+                            aria-label={`أسماء ${item.name}: ${item.group.count} ${peopleWord(item.group.count)}`}
+                            className="flex-shrink-0 px-3 py-2 text-xs font-bold whitespace-nowrap cursor-pointer text-[color:var(--action-ink)] underline underline-offset-4">
+                            <span aria-hidden="true">📋 </span>الأسماء
+                        </button>
+                    )}
                     {/* على الحاسبة بجانب الاسم بلا أيقونات، فلا يتغير ارتفاع الصف ولا تقفز الصفوف من تحت المؤشر؛ وعلى الهاتف تحته */}
                     {item.type === 'person' && on && (
                         <div className="flex flex-wrap md:flex-nowrap md:flex-shrink-0 gap-1 px-3 pb-2 md:ps-0 md:pb-0">
@@ -218,8 +248,9 @@ export const GlobalSearch = ({ ctx }) => {
 
     const empty = !query && !tableFilter;
     const people = items.filter(item => item.type === 'person').length;
-    // ما يُعلن هو المطابق من المنتسبين والوظائف، لا سطرا «في سجلهم» و«اعرض كل المطابقين»
-    const found = people + morePeople + items.filter(item => item.type === 'tab').length;
+    // ما يُعلن هو المطابق من المنتسبين والمجموعات والوظائف، لا سطرا «في سجلهم» و«اعرض كل المطابقين»
+    const found = people + morePeople + items.filter(item => item.type === 'group' || item.type === 'function').length;
+    const firstGroup = items.findIndex(item => item.type === 'group');
     return (
         <div ref={boxRef} className="relative w-full min-w-0"
             onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
@@ -228,8 +259,7 @@ export const GlobalSearch = ({ ctx }) => {
                 <input
                     ref={inputRef}
                     data-main-search=""
-                    // في «الاستعلام والإحصاءات» صندوق الشاشة يبقى صاحب المؤشر
-                    data-sticky-search={navTab === 'query' ? undefined : ''}
+                    data-sticky-search=""
                     aria-keyshortcuts="/"
                     type="text"
                     value={query}
@@ -252,7 +282,7 @@ export const GlobalSearch = ({ ctx }) => {
                 )}
             </div>
             <ArabicGuessHint guess={guess} onApply={apply} />
-            <span className="sr-only" role="status">{!listOpen ? '' : items.length === 0 ? 'لا منتسب ولا وظيفة بهذا النص' : `${found} نتيجة، المختارة: ${items[chosen].name}`}</span>
+            <span className="sr-only" role="status">{!listOpen ? '' : items.length === 0 ? 'لا منتسب ولا وظيفة بهذا النص' : `${found} نتيجة، المختارة: ${items[chosen].name}${items[chosen].share ? `، ${items[chosen].share}` : ''}`}</span>
             {listOpen && (
                 <div style={listPlace || undefined} className="absolute top-full mt-1 z-50 max-h-[min(430px,62vh)] overflow-y-auto rounded-xl shadow-xl bg-[var(--surface)] border border-[color:var(--border-strong)] text-right">
                     {items.length === 0 ? (
@@ -267,7 +297,14 @@ export const GlobalSearch = ({ ctx }) => {
                             {morePeople > 0 && (
                                 <li className="px-3 py-2 text-xs font-bold text-[color:var(--ink-2)] bg-[var(--surface-muted)] border-b border-[color:var(--border)]">و {morePeople} غيرهم، أكمل الاسم أو الرقم</li>
                             )}
-                            {items.slice(people).map((item, i) => renderItem(item, people + i))}
+                            {items.slice(people).map((item, i) => (
+                                <React.Fragment key={item.key}>
+                                    {people + i === firstGroup && (
+                                        <li className="px-3 py-1.5 text-xs font-bold text-[color:var(--ink-2)] bg-[var(--surface-muted)] border-b border-[color:var(--border)]">العدد من {org.terms.the}</li>
+                                    )}
+                                    {renderItem(item, people + i)}
+                                </React.Fragment>
+                            ))}
                         </ul>
                     )}
                 </div>

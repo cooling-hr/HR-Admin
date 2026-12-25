@@ -1,7 +1,8 @@
 import { getThreeName } from '../../core/arabic';
+import { ANY_MISSING, DIMS, describeFilters, wordFor } from '../../domain/staffStats';
 import { getJobRank } from '../../domain/sorting';
 
-// ورقة «نتائج البحث والاستعلام»: تقرؤها شاشة الاستعلام و«عرض الأسماء» في الرئيسية، فالورقة وملف Excel واحد
+// ورقة «نتائج البحث والاستعلام»: تقرؤها الرئيسية والبحث، فالورقة وملف Excel واحد
 export const resSorted = (res) => [...res].sort((a, b) => {
     const ap = a.globalPriorityRank, bp = b.globalPriorityRank;
     if (ap != null && bp != null) {
@@ -45,11 +46,42 @@ export const exportRows = (sorted) => sorted.map((s, i) => ({
     'عنوان السكن': s.address || ''
 }));
 
-// edu: سؤال التحصيل أو سنة التخرج يضيف عموديهما
-export const buildNamesDoc = (list, { edu = false } = {}) => ({
-    rows: exportRows(resSorted(list)),
-    columns: edu
-        ? ['الرقم الوظيفي', 'العنوان الوظيفي', 'سنة التخرج', 'الاختصاص']
-        : ['الرقم الوظيفي', 'العنوان الوظيفي'],
-    title: ''
-});
+// ما تسأل عنه النافذة: وصفه، وأعمدته التي تُضاف تلقائياً ولا تُحفظ في اختيار المستخدم.
+// filters فلاتر الرئيسية، وat وdim شروط العنصر المكبَّر وبُعده، وlabel وصف لا يُعرف منها (مجموعة بحث أو صف فرعي)
+export const namesQuestion = (stats, org, list, { filters, at = [], dim, label } = {}) => {
+    const facets = new Set([...(filters ? DIMS.filter(d => filters[d].length) : []), ...at.map(a => a[0]), dim]);
+    const lacks = at.filter(a => a[0] === 'missing').map(a => a[1]);
+    const named = lacks.filter(v => v !== ANY_MISSING);
+    return {
+        total: stats.all.length,
+        asked: [filters && describeFilters(filters, org), ...at.map(a => wordFor(a[0], a[1], org)), label].filter(Boolean).join('، '),
+        auto: [
+            ...(facets.has('edu') || filters?.gradYear ? ['سنة التخرج', 'الاختصاص'] : []),
+            ...(facets.has('service') || filters?.hireYear ? ['تاريخ التعيين'] : []),
+            // «أي حقل ناقص»: أكثر أربعة حقول نقصاً في القائمة
+            ...(named.length ? named : lacks.length || dim === 'missing' ? stats.count(list, 'missing').slice(0, 4).map(x => x[0]) : [])
+        ]
+    };
+};
+
+// ids موازية للصفوف لا مفتاحاً فيها: مفاتيح الصف تصير أعمدة في الورقة وExcel وواتساب
+export const buildNamesDoc = (list, question) => {
+    const sorted = resSorted(list);
+    return { rows: exportRows(sorted), title: '', names: { ...question, ids: sorted.map(s => s.id) } };
+};
+
+// بعد حفظ منتسب من فوق النافذة: يتجدد صفه وأصله، وتبقى الخلايا المعدَّلة يدوياً، والترتيب لا يتغير
+export const refreshRows = (rows, sheet, staff) => {
+    const byId = new Map(staff.map(s => [s.id, s]));
+    const orig = [];
+    const next = rows.map((row, i) => {
+        const before = sheet.orig[i], emp = byId.get(sheet.ids[i]);
+        if (!emp) { orig.push(before); return row; }
+        const fresh = { ...exportRows([emp])[0], 'ت': before['ت'] };
+        orig.push(fresh);
+        const merged = { ...fresh };
+        Object.keys(row).forEach(k => { if (String(row[k]) !== String(before[k])) merged[k] = row[k]; });
+        return merged;
+    });
+    return { rows: next, orig };
+};
