@@ -34,6 +34,6 @@ export const CheckAll = ({ shownIds, view }) => {
     const all = shownIds.every(id => view.selected.includes(id));
     return (
         <button type="button" className="dy-ck" aria-pressed={all} aria-label="تحديد كل المعروضين" title="تحديد كل المعروضين"
-            onClick={() => view.setSelected(all ? [] : shownIds)}>{all ? '✓' : ''}</button>
+            onClick={() => view.setSelected(prev => (all ? prev.filter(id => !shownIds.includes(id)) : [...new Set([...prev, ...shownIds])]))}>{all ? '✓' : ''}</button>
     );
 };
