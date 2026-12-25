@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Arch, Ring } from './Ring';
+import { zoomKey } from './useHomeStats';
 import { completeness, percent, NO_UNIT, UNSET } from '../../domain/staffStats';
 import { unitIcon } from '../../domain/org';
 
 // ترتيب الأجزاء ولونها. «غير محدد» يظهر حين يوجد أصحابه، فيبقى المجموع مساوياً للعدد
-const PARTS = {
+export const PARTS = {
     work: [['صباحي', 'var(--c-morning)'], ['مناوب', 'var(--c-shift)'], ['عقود', 'var(--c-contract)'], [UNSET, 'var(--c-unset)']],
     gender: [['ذكور', 'var(--c-male)'], ['إناث', 'var(--c-female)'], [UNSET, 'var(--c-unset)']]
 };
@@ -26,6 +27,44 @@ const useWide = () => {
     return wide;
 };
 
+const open = (openZoom, zoom) => ({ 'data-zoom-from': zoomKey(zoom), onClick: e => openZoom(zoom, e.currentTarget) });
+
+// دائرة طبيعة العمل أو الجنس بمفتاحها. total مَن تُحسب منه النسبة، وwhole الأعداد الباهتة خلف المطابق
+export const SplitCard = ({ dim, icon, label, list, whole, total, on, at = [], openZoom, stats }) => {
+    const all = new Map(stats.count(whole, dim)), now = new Map(stats.count(list, dim));
+    const rows = PARTS[dim].filter(([value]) => value !== UNSET || all.get(value));
+    return (
+        <section className="hm-sx">
+            <Ring parts={rows.map(([value, color]) => ({ color, matched: now.get(value) || 0, total: all.get(value) || 0 }))}>
+                <span className="hm-ce" aria-hidden="true">{icon}</span>
+            </Ring>
+            <div className="hm-lg">
+                <h2><button type="button" className="hm-ob" {...open(openZoom, { at, dim })}>{label}</button></h2>
+                {rows.map(([value, color]) => {
+                    const m = now.get(value) || 0, n = all.get(value) || 0;
+                    return (
+                        <div key={value} className={m ? 'hm-lr' : 'hm-lr hm-z'}>
+                            <i className="hm-dt" style={{ background: color }} />{value}<b>{m}</b>
+                            <em>{on ? `من ${n}` : <bdi>{percent(m, total)}</bdi>}</em>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+};
+
+export const CompleteCard = ({ list, at = [], openZoom }) => {
+    const full = completeness(list);
+    return (
+        <section className={list.length ? 'hm-sx hm-gx' : 'hm-sx hm-gx hm-z'}>
+            <h2><button type="button" className="hm-ob" {...open(openZoom, { at, dim: 'missing' })}>اكتمال البيانات</button></h2>
+            <Arch percent={list.length ? full.percent : null} />
+            <p className={full.missing ? 'hm-hot' : undefined}>{lackText(full.missing)}</p>
+        </section>
+    );
+};
+
 // الهيكل يتفرّع بحركة مرة واحدة في الجلسة
 let grown = false;
 
@@ -39,31 +78,6 @@ export const OrgTree = ({ ctx }) => {
     const whole = (dim) => new Map(stats.count(stats.all, dim));
     const some = (l, dim) => new Map(stats.count(l, dim));
 
-    const split = (dim, icon, label) => {
-        const all = whole(dim), now = some(list, dim);
-        const rows = PARTS[dim].filter(([value]) => value !== UNSET || all.get(value));
-        return (
-            <section className="hm-sx">
-                <Ring parts={rows.map(([value, color]) => ({ color, matched: now.get(value) || 0, total: all.get(value) || 0 }))}>
-                    <span className="hm-ce" aria-hidden="true">{icon}</span>
-                </Ring>
-                <div className="hm-lg">
-                    <h2><button type="button" className="hm-ob" onClick={() => openZoom({ at: [], dim })}>{label}</button></h2>
-                    {rows.map(([value, color]) => {
-                        const m = now.get(value) || 0, n = all.get(value) || 0;
-                        return (
-                            <div key={value} className={m ? 'hm-lr' : 'hm-lr hm-z'}>
-                                <i className="hm-dt" style={{ background: color }} />{value}<b>{m}</b>
-                                <em>{on ? `من ${n}` : <bdi>{percent(m, total)}</bdi>}</em>
-                            </div>
-                        );
-                    })}
-                </div>
-            </section>
-        );
-    };
-
-    const full = completeness(list);
     const cards = org.units.map(u => ({ name: u.name, label: u.shortName, icon: unitIcon(u) }));
     if (whole('unit').get(NO_UNIT)) cards.push({ name: NO_UNIT, label: NO_UNIT, icon: '❔' });
 
@@ -75,7 +89,7 @@ export const OrgTree = ({ ctx }) => {
                         <div>
                             {on ? <small className="hm-asked">{asked}</small>
                                 : <small>{org.company}<i>‹</i>{org.authority}<i>‹</i>{org.department}</small>}
-                            <h1 tabIndex={-1} data-home-title=""><button type="button" className="hm-ob" onClick={() => openZoom({ at: [], dim: 'unit' })}>{org.sectionShort}</button></h1>
+                            <h1 tabIndex={-1} data-home-title=""><button type="button" className="hm-ob" {...open(openZoom, { at: [], dim: 'unit' })}>{org.sectionShort}</button></h1>
                             <p className="hm-hero" aria-live="polite">
                                 <b>{list.length}</b> {on
                                     ? <>من {total} {peopleWord(total)}<button type="button" className="hm-nmb" disabled={!list.length} onClick={() => openNames(list)}>عرض الأسماء</button></>
@@ -91,13 +105,9 @@ export const OrgTree = ({ ctx }) => {
                             </div>
                         )}
                     </div>
-                    {split('work', '⏰', 'طبيعة العمل')}
-                    {split('gender', '👫', 'الجنس')}
-                    <section className={list.length ? 'hm-sx hm-gx' : 'hm-sx hm-gx hm-z'}>
-                        <h2><button type="button" className="hm-ob" onClick={() => openZoom({ at: [], dim: 'missing' })}>اكتمال البيانات</button></h2>
-                        <Arch percent={list.length ? full.percent : null} />
-                        <p className={full.missing ? 'hm-hot' : undefined}>{lackText(full.missing)}</p>
-                    </section>
+                    <SplitCard dim="work" icon="⏰" label="طبيعة العمل" list={list} whole={stats.all} total={total} on={on} openZoom={openZoom} stats={stats} />
+                    <SplitCard dim="gender" icon="👫" label="الجنس" list={list} whole={stats.all} total={total} on={on} openZoom={openZoom} stats={stats} />
+                    <CompleteCard list={list} openZoom={openZoom} />
                 </div>
             </div>
             <ul className={`hm-br${wide && cards.length <= 7 ? '' : ' hm-list'}${grow ? ' hm-grow' : ''}`} style={{ '--n': cards.length }}>
@@ -110,7 +120,8 @@ export const OrgTree = ({ ctx }) => {
                         <li key={card.name} style={{ '--i': i }}>
                             {/* من بلا وحدة لا جدول لهم: النقر يفتح أسماءهم */}
                             <button type="button" className={now.length || !on ? 'hm-uc' : 'hm-uc hm-z'} disabled={!now.length}
-                                onClick={() => (card.name === NO_UNIT ? openNames(now) : openZoom({ at }))}>
+                                data-zoom-from={zoomKey({ at })}
+                                onClick={e => (card.name === NO_UNIT ? openNames(now) : openZoom({ at }, e.currentTarget))}>
                                 <span className="hm-ut">{card.icon} {card.label}</span>
                                 <Ring parts={rows.map(([value, color]) => ({ color, matched: nowWork.get(value) || 0, total: allWork.get(value) || 0 }))}>
                                     <b>{now.length}{on && <small>من {all.length}</small>}</b>

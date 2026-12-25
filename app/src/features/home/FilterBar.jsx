@@ -129,7 +129,7 @@ export const FilterBar = ({ ctx }) => {
                                     </>
                                 )}
                                 {DIMS.includes(key) && (
-                                    <button type="button" className="hm-lk" onClick={() => { setOpen(null); openZoom({ at: [], dim: key }); }}>
+                                    <button type="button" className="hm-lk" onClick={() => { setOpen(null); openZoom({ at: [], dim: key }, opener(key)); }}>
                                         📊 {key === 'unit' ? 'تفاصيل الوحدات' : 'العدد في كل وحدة'}
                                     </button>
                                 )}

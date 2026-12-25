@@ -15,9 +15,12 @@ export const Ring = ({ parts, children }) => {
                     const offset = start + (value - width) / 2;
                     start += value;
                     if (!p.total) return null;
+                    // onPick للمؤشر وحده (الدائرة المكبَّرة)، ولوحة المفاتيح تفتح من صف الجدول
                     const arc = (cls, length) => (
-                        <circle className={cls} cx="20" cy="20" r="17" pathLength="100" stroke={p.color}
-                            strokeDasharray={`${length.toFixed(2)} 100`} strokeDashoffset={(-offset).toFixed(2)} />
+                        <circle className={cls} cx="20" cy="20" r="17" pathLength="100" stroke={p.color} onClick={p.onPick}
+                            strokeDasharray={`${length.toFixed(2)} 100`} strokeDashoffset={(-offset).toFixed(2)}>
+                            {p.title && <title>{p.title}</title>}
+                        </circle>
                     );
                     return (
                         <React.Fragment key={i}>

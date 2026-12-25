@@ -30,6 +30,10 @@ const EDUCATION = ['بكالوريوس', 'ماجستير', 'دكتوراه', 'م
 const FIXED: Partial<Record<Facet, string[]>> = { work: ['صباحي', 'مناوب', 'عقود'], gender: ['ذكور', 'إناث'], service: SERVICE };
 const LABELS: Record<Dim, string> = { title: 'العنوان الوظيفي', unit: 'الوحدة', site: 'الموقع', work: 'طبيعة العمل', edu: 'التحصيل', gender: 'الجنس', service: 'سنوات الخدمة' };
 
+// قيم البعد التي تظهر كلها ولو كانت صفراً (جداول التكبير)
+export const fixedValues = (facet: Facet, org: Org): string[] | undefined =>
+  facet === 'unit' ? org.units.map(u => u.name) : FIXED[facet];
+
 const text = (v: unknown): string => String(v || '').trim();
 
 // السجلات القديمة قد تحمل أرقاماً، ودوال employees تفترض نصوصاً

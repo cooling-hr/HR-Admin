@@ -171,7 +171,9 @@ const BUILD_LABEL = (() => {
                 setNavTab('home');
             };
             // أعداد الرئيسية وفلاترها: هنا لا في الشاشة، فتبقى بعد الخروج منها
-            const home = useHomeStats({ staff: staffToday, org });
+            // معاينة الأسماء تُعرَّف بعد هذا الموضع، فيغلقها زر الرجوع عبر ref
+            const closeNamesRef = React.useRef(() => false);
+            const home = useHomeStats({ staff: staffToday, org, navTab, closeOverlay: () => closeNamesRef.current() });
 
             // حركة فتح التبويب: تُعاد بضبط الصنف يدوياً لا بـ key={view}.
             // key كان سيُجبر React على إعادة تركيب الشجرة كاملة عند كل تنقّل،
@@ -929,7 +931,7 @@ const BUILD_LABEL = (() => {
                 if (showWelcome) return;
                 goHome();
                 home.clearFilters(); // فلاتر من خرج لا تبقى لمن دخل بعده
-                home.closeAll();
+                home.resetZoom();
             }, [showWelcome]);
             // شاشة الترحيب تبقى 380ms بعد الدخول لتنسحب بنعومة
             const [splashGone, setSplashGone] = useState(false);
@@ -939,6 +941,7 @@ const BUILD_LABEL = (() => {
                 return () => clearTimeout(t);
             }, [showWelcome]);
             const [showPreview, setShowPreview] = useState(false);
+            closeNamesRef.current = () => { if (!showPreview) return false; setShowPreview(false); return true; };
             // معاينة تبويب لا تبقى فوق تبويب آخر (زر الرجوع)
             React.useEffect(() => { setShowPreview(false); }, [navTab]);
             const [showPrintForm, setShowPrintForm] = useState(false);
@@ -5923,7 +5926,7 @@ return (
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
-                    <SideRail ctx={{ BOC_LOGO_DATA_URI, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
+                    <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
                     <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openEmployeeIn, openRecordSearch, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, syncStatus, tableFilter }} />
 
@@ -5934,7 +5937,7 @@ return (
                             فتنبيه «انتهت فترته ولم تُؤكَّد المباشرة» يبقى ثابتاً لا يومض مع كل نقرة */}
                         <div ref={mainContentRef}>
                         {view === 'home' ? (
-                            <HomeScreen ctx={{ clearFilters: home.clearFilters, closeZoom: home.closeZoom, filters: home.filters, openReport, openZoom: home.openZoom, org, setFilters: home.setFilters, stats: home.stats, trail: home.trail }} />
+                            <HomeScreen ctx={{ clearFilters: home.clearFilters, closeZoom: home.closeZoom, filters: home.filters, goZoom: home.goZoom, openerOf: home.openerOf, openReport, openZoom: home.openZoom, org, setFilters: home.setFilters, sideZoom: home.sideZoom, stats: home.stats, trail: home.trail }} />
                         ) : view === 'files' ? (
                             <DataFilesScreen ctx={{ exportBackupJSON, fileInputRef, loadFile, showBackupWarning, staff: staffToday }} />
                         ) : view === 'dashboard' ? (

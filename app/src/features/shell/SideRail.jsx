@@ -9,7 +9,7 @@ const ICON = 'rail-icon max-md:leading-none';
 
 // الشريط الجانبي: الأقسام ونهاري/ليلي وحسابي وخروج. على الهاتف شريط سفلي بالأقسام وحدها.
 export const SideRail = ({ ctx }) => {
-    const { BOC_LOGO_DATA_URI, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu } = ctx;
+    const { BOC_LOGO_DATA_URI, closeHomeZoom, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu } = ctx;
     const activeSection = findTab(navTab)?.section.id ?? HOME.id;
     const items = [
         { ...HOME, href: tabHref(HOME.id), alerts: '' },
@@ -17,9 +17,12 @@ export const SideRail = ({ ctx }) => {
         ...NAV_SECTIONS.map(s => ({ id: s.id, icon: s.icon, label: s.label, href: tabHref(s.tabs[0].id), alerts: s.tabs.map(t => navAlerts[t.id]?.title).filter(Boolean).join('، ') }))
     ];
 
+    // «الرئيسية» وهي مفتوحة على مكبَّر تغلقه بدل إضافة خطوة إلى السجل
+    const goHomeLink = (e) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey) && closeHomeZoom()) e.preventDefault(); };
+
     return (
         <nav data-rail="" aria-label="الأقسام" className="no-print fixed z-40 bottom-0 inset-x-0 h-[66px] flex items-stretch px-1 py-1 bg-[var(--rail)] text-[color:var(--rail-ink)] md:top-0 md:start-0 md:end-auto md:h-auto md:w-[84px] md:flex-col md:gap-[3px] md:p-2 md:overflow-y-auto">
-            <a href={tabHref(HOME.id)} title={HOME.label} className="hidden md:flex flex-shrink-0 justify-center mt-0.5 mb-2 rounded-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fff]">
+            <a href={tabHref(HOME.id)} onClick={goHomeLink} title={HOME.label} className="hidden md:flex flex-shrink-0 justify-center mt-0.5 mb-2 rounded-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fff]">
                 <img src={BOC_LOGO_DATA_URI} alt={HOME.label} className="w-[46px] h-[46px] object-cover bg-[#fff] rounded-[10px]" />
             </a>
             <ul className="flex flex-1 md:flex-none md:flex-col gap-[3px]">
@@ -27,7 +30,7 @@ export const SideRail = ({ ctx }) => {
                     const on = item.id === activeSection;
                     return (
                         <li key={item.id} className="flex-1 md:flex-none flex flex-col">
-                            <a href={item.href} aria-current={on ? 'page' : undefined} className={`${ITEM} flex-1 md:flex-none ${on ? 'bg-[var(--rail-on)] text-[#fff]' : IDLE}`}>
+                            <a href={item.href} onClick={item.id === HOME.id ? goHomeLink : undefined} aria-current={on ? 'page' : undefined} className={`${ITEM} flex-1 md:flex-none ${on ? 'bg-[var(--rail-on)] text-[#fff]' : IDLE}`}>
                                 <span aria-hidden="true" className={ICON}>{item.icon}</span>
                                 <span>{item.label}</span>
                                 {item.alerts && (
