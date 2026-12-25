@@ -518,8 +518,8 @@ const BUILD_LABEL = (() => {
                     return next;
                 });
                 setHourlyLeaveRecords(prev => {
-                    const next = { ...prev };
-                    if (!next[dateStr]) next[dateStr] = {};
+                    // سجل اليوم يُنسخ ولا يُعدَّل في مكانه: هو نفسه كائن الحزمة التي يُبنى عليها الدمج مع حفظ الزملاء
+                    const next = { ...prev, [dateStr]: { ...(prev[dateStr] || {}) } };
                     if (!hours || hours <= 0) {
                         delete next[dateStr][empId];
                         if (Object.keys(next[dateStr]).length === 0) delete next[dateStr];
@@ -532,8 +532,8 @@ const BUILD_LABEL = (() => {
 
             const setEmployeeOvertimeHours = (empId, dateStr, hours) => {
                 setOvertimeHoursRecords(prev => {
-                    const next = { ...prev };
-                    if (!next[dateStr]) next[dateStr] = {};
+                    // سجل اليوم يُنسخ ولا يُعدَّل في مكانه: هو نفسه كائن الحزمة التي يُبنى عليها الدمج مع حفظ الزملاء
+                    const next = { ...prev, [dateStr]: { ...(prev[dateStr] || {}) } };
                     if (!hours || hours <= 0) {
                         delete next[dateStr][empId];
                         if (Object.keys(next[dateStr]).length === 0) delete next[dateStr];
@@ -1574,6 +1574,7 @@ const BUILD_LABEL = (() => {
                     setDailyStatusOverrides(prev => {
                         const next = { ...prev };
                         if (next[dateStr]) {
+                            next[dateStr] = { ...next[dateStr] };
                             delete next[dateStr][empId];
                             if (Object.keys(next[dateStr]).length === 0) delete next[dateStr];
                         }
@@ -1877,9 +1878,9 @@ const BUILD_LABEL = (() => {
                 if (emp) updateTombstones({ removeDays: [tombstoneKeyOfDay(dateStr, emp.jobNumber)] });
                 let nextOverrides;
                 setDailyStatusOverrides(prev => {
-                    const next = { ...prev };
-                    if (!next[dateStr]) next[dateStr] = {};
-                    next[dateStr][empId] = status;
+                    // نسخة من سجل اليوم لا تعديل في مكانه: كان التعديل يدخل أساس الدمج نفسه، فيبدو عند الدمج مع حفظ زميل
+                    // تعديلاً كان على السحابة وحذفه الزميل، فيُحذف بصمت (2026-12-25)
+                    const next = withDayValue(prev, dateStr, empId, status);
                     nextOverrides = next;
                     return next;
                 });
