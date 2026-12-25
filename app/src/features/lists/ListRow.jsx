@@ -13,7 +13,7 @@ export const ListRow = ({ id, name, sub, shownIds, view, selectable, searchHit, 
                 <div className="dy-state">{state}</div>
                 {picker
                     ? <div className="dy-pick">{picker}</div>
-                    : <div className="dy-acts" role="group" aria-label={`${actionsLabel} — ${name}`}>{actions}</div>}
+                    : actions ? <div className="dy-acts" role="group" aria-label={`${actionsLabel} — ${name}`}>{actions}</div> : <span />}
             </div>
             {open && <div className="dy-rec" role="region" aria-label={`سجل ${name}`}>{record}</div>}
         </>

@@ -17,7 +17,8 @@ import { ReasonPicker } from '../staffList/WaterAdjustPanel';
 import { BarOutputs } from '../lists/BarOutputs';
 import { ListBulkBar } from '../lists/ListBulkBar';
 import { ListRow } from '../lists/ListRow';
-import { UnitRows, countPhrase, groupByUnit, unitScope } from '../lists/unitList';
+import { focusRowAfter } from '../lists/focusRow';
+import { UnitRows, countPhrase, groupByUnit, unitScope, useVisibleSelection } from '../lists/unitList';
 
 // «قائمة الشهر» و«المستبعَدون» (excludedTab) بصفوف الموقف اليومي. يرسم فقط؛ الكتابة في StaffSystem (setManyWaterAdjust).
 // people قائمة التبويب كلها بلا بحث ولا وحدة، وcurrent ما يدخل الورقة (بعد البحث)
@@ -28,28 +29,35 @@ export const WaterListScreen = ({ ctx }) => {
     const listed = searching ? current : people.filter(scope.inScope);
     const grouped = groupByUnit(org, listed);
     const shownIds = grouped.flatMap(g => g.people.map(s => s.id));
-    // المحدد الذي لم يعد ظاهراً لا يدخل في الإجراء الجماعي
-    const selected = view.selected.filter(id => shownIds.includes(id));
+    const selected = useVisibleSelection(view, shownIds);
     const monthName = ARABIC_MONTH_NAMES[Number(waterMonth.slice(5)) - 1];
     const when = waterMonth === localDateStr().slice(0, 7) ? 'هذا الشهر' : `لشهر ${monthLabelAr(waterMonth)}`;
     const manualOf = (s) => waterAdjustOf(s, waterMonth)?.action === 'exclude';
 
     // صف (معرّف) أو 'bulk': أين يظهر اختيار السبب
     const [picking, setPicking] = React.useState(null);
-    React.useEffect(() => { setPicking(null); }, [waterMonth, search, selectedUnit?.name]);
+    React.useEffect(() => { setPicking(null); }, [waterMonth, search, selectedUnit?.name, view.noUnit]);
+    const bulkEmpty = picking === 'bulk' && !selected.length;
+    React.useEffect(() => { if (bulkEmpty) setPicking(null); }, [bulkEmpty]);
     const cancelPick = (id) => {
         setPicking(null);
         setTimeout(() => document.querySelector(id === 'bulk' ? '.dy-bulk button' : `#${CSS.escape('listRow-' + id)} .dy-acts button`)?.focus());
     };
 
     useEscapeSteps(() => {
-        if (view.selected.length) view.clearSelected();
+        if (picking != null) cancelPick(picking);
+        else if (selected.length) view.clearSelected();
         else if (view.openId != null) view.setOpenId(null);
         else return false;
         return true;
     });
 
-    const bulkDone = (ok) => { if (ok) { setPicking(null); view.clearSelected(); } };
+    const bulkDone = (ok) => { if (ok) { setPicking(null); view.clearSelected(); focusRowAfter(selected, shownIds); } };
+    const adjust = (id, value) => {
+        const ok = setWaterAdjust(id, waterMonth, value);
+        if (ok) focusRowAfter(id, shownIds);
+        return ok;
+    };
     const bulkExclude = (reason) => bulkDone(setManyWaterAdjust(selected, waterMonth, () => ({ action: 'exclude', reason })));
     // اليدوي يُلغى استبعاده، والتلقائي يُضاف بسبب
     const bulkRestore = (reason) => bulkDone(setManyWaterAdjust(selected, waterMonth, s => (manualOf(s) ? null : { action: 'include', reason })));
@@ -75,13 +83,13 @@ export const WaterListScreen = ({ ctx }) => {
         if (canAdjust && added) {
             actions = (
                 <button type="button" aria-label={`إلغاء إضافة ${name} اليدوية إلى ماء ${waterMonth}`} title={`إلغاء إضافة ${name} اليدوية`}
-                    onClick={() => setWaterAdjust(s.id, waterMonth, null)}><span aria-hidden="true">↺</span> إلغاء</button>
+                    onClick={() => adjust(s.id, null)}><span aria-hidden="true">↺</span> إلغاء</button>
             );
         } else if (canAdjust && excludedTab) {
             const label = manual ? `إلغاء استبعاد ${name} اليدوي من ماء ${waterMonth}` : `إعادة ${name} إلى ماء ${waterMonth}`;
             actions = (
                 <button type="button" aria-label={label} title={label}
-                    onClick={() => (manual ? setWaterAdjust(s.id, waterMonth, null) : setPicking(s.id))}><span className="dy-ic" aria-hidden="true">↩️</span> إعادة إلى القائمة</button>
+                    onClick={() => (manual ? adjust(s.id, null) : setPicking(s.id))}><span className="dy-ic" aria-hidden="true">↩️</span> إعادة إلى القائمة</button>
             );
         } else if (canAdjust) {
             actions = (
@@ -93,7 +101,7 @@ export const WaterListScreen = ({ ctx }) => {
         const action = excludedTab ? 'include' : 'exclude';
         const picker = canAdjust && picking === s.id && !added && (
             <ReasonPicker key={waterMonth} action={action} monthStr={waterMonth} empName={name} onCancel={() => cancelPick(s.id)}
-                onConfirm={(r) => { if (setWaterAdjust(s.id, waterMonth, { action, reason: r })) setPicking(null); }} />
+                onConfirm={(r) => { if (adjust(s.id, { action, reason: r })) setPicking(null); }} />
         );
 
         const record = (
@@ -114,8 +122,8 @@ export const WaterListScreen = ({ ctx }) => {
 
     const manualCount = listed.filter(manualOf).length;
     const summary = excludedTab
-        ? countPhrase(listed.length, ['لا مستبعَدين', 'مستبعَد واحد', 'مستبعَدان', 'مستبعَدين', 'مستبعَداً']) + (manualCount ? `، منهم يدوياً ${manualCount}` : '') + (when === 'هذا الشهر' ? '' : ` ${when}`)
-        : `${countPhrase(listed.length, ['لا مشمولين', 'مشمول واحد', 'مشمولان', 'مشمولين', 'مشمولاً'])} ${when}`;
+        ? countPhrase(listed.length, ['لا مستبعَدين', 'مستبعَد واحد', 'مستبعَدان', 'مستبعَدين', 'مستبعَداً', 'مستبعَد']) + (manualCount ? `، منهم يدوياً ${manualCount}` : '') + (when === 'هذا الشهر' ? '' : ` ${when}`)
+        : `${countPhrase(listed.length, ['لا مشمولين', 'مشمول واحد', 'مشمولان', 'مشمولين', 'مشمولاً', 'مشمول'])} ${when}`;
     // من يطابق البحث لكنه مستبعَد من ماء الشهر: يُذكر وسببه، فلا يظنه المستخدم مفقوداً
     const excludedMatches = searching && !current.length
         ? staffWater.filter(s => excludedWaterIds.has(s.id) && matchesStaffSearch(s, search))

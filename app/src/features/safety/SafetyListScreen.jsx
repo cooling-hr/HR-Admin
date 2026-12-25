@@ -13,7 +13,8 @@ import { useEscapeSteps } from '../../ui/useEscapeSteps';
 import { BarOutputs } from '../lists/BarOutputs';
 import { ListBulkBar } from '../lists/ListBulkBar';
 import { ListRow } from '../lists/ListRow';
-import { UnitRows, countPhrase, groupByUnit, unitScope } from '../lists/unitList';
+import { focusRowAfter } from '../lists/focusRow';
+import { UnitRows, countPhrase, groupByUnit, unitScope, useVisibleSelection } from '../lists/unitList';
 import { SizesPopover } from './SizesPopover';
 
 const FILTERS = [
@@ -45,8 +46,7 @@ export const SafetyListScreen = ({ ctx }) => {
     const listed = searching ? all : all.filter(scope.inScope);
     const grouped = groupByUnit(org, listed);
     const shownIds = grouped.flatMap(g => g.people.map(s => s.id));
-    // المحدد الذي لم يعد ظاهراً لا يدخل في الإجراء الجماعي
-    const selected = view.selected.filter(id => shownIds.includes(id));
+    const selected = useVisibleSelection(view, shownIds);
     const scoped = roster.filter(scope.inScope);
     const counts = searching ? safetyGroupCounts : {
         all: scoped.length,
@@ -55,7 +55,7 @@ export const SafetyListScreen = ({ ctx }) => {
     };
 
     useEscapeSteps(() => {
-        if (view.selected.length) view.clearSelected();
+        if (selected.length) view.clearSelected();
         else if (view.openId != null) view.setOpenId(null);
         else if (!searching && safetyFilter !== 'all') setSafetyFilter('all');
         else return false;
@@ -75,6 +75,7 @@ export const SafetyListScreen = ({ ctx }) => {
     const bulk = (date) => {
         if (!record(selected, date, askDate(selected.length, date))) return;
         view.clearSelected();
+        focusRowAfter(selected, shownIds);
         if (date) alert('✅ تم تحديث تاريخ التجهيز للموظفين المحددين بنجاح!\nيمكنك التراجع عنه من زر «تراجع» في هذا الشريط.');
     };
 
@@ -128,6 +129,9 @@ export const SafetyListScreen = ({ ctx }) => {
         ? staffToday.filter(s => matchesStaffSearch(s, search) && !isInSafetyRoster(s))
         : [];
 
+    // ومن فيها لكن الفلتر يخفيه
+    const hidden = searching && !listed.length ? roster.filter(s => matchesStaffSearch(s, search)).length : 0;
+
     return (
         <div className={`tb-page dy dy-list dy-safety${searching ? ' dy-searching' : ''}${selected.length ? ' dy-selecting' : ''}`}>
             <StickyBar className="tb-sticky">
@@ -143,12 +147,18 @@ export const SafetyListScreen = ({ ctx }) => {
                     {safetyUndo && (
                         <div className="dy-undo" role="status">
                             <span>آخر تعديل: {safetyUndo.applied ? <>تاريخ التجهيز <bdi>{safetyUndo.applied}</bdi></> : 'مسح تاريخ التجهيز'} لـ ({safetyUndo.count}) موظف</span>
-                            <button type="button" onClick={undoSafetyDate}><span aria-hidden="true">↩️</span> تراجع</button>
-                            <button type="button" onClick={() => setSafetyUndo(null)} title="إخفاء الرسالة وزر التراجع، ويبقى التعديل محفوظاً" aria-label="إخفاء رسالة آخر تعديل وزر التراجع">✕</button>
+                            <button type="button" onClick={() => { undoSafetyDate(); focusRowAfter(shownIds.slice(0, 1), shownIds); }}><span aria-hidden="true">↩️</span> تراجع</button>
+                            <button type="button" onClick={() => { setSafetyUndo(null); focusRowAfter(shownIds.slice(0, 1), shownIds); }} title="إخفاء الرسالة وزر التراجع، ويبقى التعديل محفوظاً" aria-label="إخفاء رسالة آخر تعديل وزر التراجع">✕</button>
                         </div>
                     )}
                     {searching && !listed.length ? (
                         <EmptySearch query={search} screen="تجهيزات السلامة" onClear={() => setSearch('')}>
+                            {hidden > 0 && (
+                                <p className="text-xs font-bold text-[color:var(--ink-2)]">
+                                    {peopleCountLabel(hidden)} بهذا البحث خارج فلتر «{FILTERS.find(f => f.key === safetyFilter)?.label}».{' '}
+                                    <button type="button" onClick={() => setSafetyFilter('all')} className="underline font-black text-[color:var(--action-ink)]">اعرض الجميع</button>
+                                </p>
+                            )}
                             {outside.length > 0 && (
                                 <div className="text-xs font-bold text-[color:var(--ink-2)] space-y-1">
                                     {outside.map(s => (
@@ -167,7 +177,7 @@ export const SafetyListScreen = ({ ctx }) => {
                                 <h1>{searching ? 'نتائج البحث' : scope.title}</h1>
                                 <p>{searching
                                     ? peopleCountLabel(listed.length)
-                                    : `${countPhrase(due, ['لا أحد يستحق', 'واحد يستحق', 'اثنان يستحقان', 'يستحقون', 'يستحقون'])} التجهيز من ${scoped.length}`}</p>
+                                    : !scoped.length ? 'لا أحد في قائمة التجهيز' : `${countPhrase(due, ['لا أحد يستحق', 'واحد يستحق', 'اثنان يستحقان', 'يستحقون', 'يستحقون'])} التجهيز من ${scoped.length}`}</p>
                                 <span className="dy-sp" />
                                 <div className="dy-sw" role="group" aria-label="فلتر حالة التجهيز">
                                     {FILTERS.map(f => (

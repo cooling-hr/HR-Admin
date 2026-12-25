@@ -120,7 +120,7 @@ export const planBulkStatus = <T>({ people, status, factsOf }: { people: T[]; st
 };
 
 export const peopleCountLabel = (n: number): string =>
-  n === 1 ? 'منتسب واحد' : n === 2 ? 'منتسبان' : n <= 10 ? `${n} منتسبين` : `${n} منتسباً`;
+  n === 1 ? 'منتسب واحد' : n === 2 ? 'منتسبان' : n % 100 >= 3 && n % 100 <= 10 ? `${n} منتسبين` : n >= 100 && n % 100 < 3 ? `${n} منتسب` : `${n} منتسباً`;
 
 // خلاصة تظهر حين يُستثنى أحد: حتى خمسة أسماء ثم الباقي عدداً
 export const bulkSummary = (applied: number, skipped: { name: string; reason: string }[]): string => {

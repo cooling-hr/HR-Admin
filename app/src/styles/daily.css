@@ -294,7 +294,7 @@
   .dy-bulk > b { padding-inline: 6px 10px; white-space: nowrap; }
   .dy-bulk button { height: 38px; padding-inline: 10px; border-radius: 8px; white-space: nowrap; background: color-mix(in srgb, var(--surface) 14%, transparent); }
   .dy-bulk button:hover, .dy-bulk button[aria-expanded="true"] { background: color-mix(in srgb, var(--surface) 30%, transparent); }
-  .dy.dy-bulk button:focus-visible { outline-color: var(--day); }
+  .dy.dy-bulk :focus-visible { outline-color: var(--surface); }
 }
 @media screen and (max-width: 767px) {
   .dy-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -313,9 +313,11 @@
 }
 
 /* ===== قوائم الماء والسلامة: صف الموقف اليومي نفسه، بأعمدة تناسب شاراتها ===== */
-@media screen and (min-width: 941px) {
+@media screen and (min-width: 768px) {
   .dy-water .dy-row { grid-template-columns: 30px minmax(150px, 1fr) 210px minmax(110px, auto); }
   .dy-excluded .dy-row { grid-template-columns: 30px minmax(150px, 1fr) 270px minmax(150px, auto); }
+  /* زر واحد يبقى في سطر الاسم حين تنزل أزرار الشاشات الأخرى تحته */
+  .dy-water .dy-acts, .dy-excluded .dy-acts { grid-column: auto; justify-content: flex-end; }
 }
 @media screen {
   .dy-list .dy-chip bdi, .dy-list .dy-on bdi { unicode-bidi: isolate; }
@@ -328,7 +330,8 @@
   p.dy-ft { padding-inline: 8px; }
   .dy.dy-bulk button { color: var(--surface); }
   .dy.dy-bulk [data-picking] select { height: 34px; }
-  .dy.dy-bulk [data-picking] button:disabled { opacity: .5; }
+  .dy.dy-bulk [data-picking] button:first-of-type { background: var(--action); color: var(--on-action); }
+  .dy.dy-bulk [data-picking] button:disabled { opacity: .6; }
   .dy-sizes { display: flex; flex-direction: column; gap: 9px; }
   .dy-size { display: flex; flex-direction: column; gap: 3px; font-weight: 500; }
   .dy-size select { height: 36px; padding-inline: 8px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
@@ -338,6 +341,7 @@
 }
 @media screen and (max-width: 767px) {
   .dy-pick { grid-column: 1 / -1; justify-content: flex-start; }
+  .dy-selecting .dy-row { scroll-margin-bottom: 210px; }
   .dy-excluded .dy-state { max-width: 160px; }
   .dy .dy-undo button { min-height: 36px; }
 }
