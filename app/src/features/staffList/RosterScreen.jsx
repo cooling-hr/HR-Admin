@@ -12,7 +12,8 @@ import { RosterBar } from './RosterBar';
 import { StaffFile } from './StaffFile';
 import { rosterDoc } from './rosterDoc';
 
-const onPhone = () => window.matchMedia('(max-width: 767px)').matches;
+const phoneWidth = window.matchMedia('(max-width: 767px)');
+const onPhone = () => phoneWidth.matches;
 
 // «الملاك»: الوحدات، ثم الأسماء، ثم ملف المنتسب. يرسم فقط؛ الحالة والحذف في StaffSystem.
 // current المعروض بعد نوع الدوام و«بيانات ناقصة» والبحث (rowsFor)
@@ -36,8 +37,11 @@ export const RosterScreen = ({ ctx }) => {
         const row = list?.querySelector('[aria-current]');
         if (row) list.scrollTop = row.offsetTop - list.clientHeight / 2;
     }, []);
-    const pick = (id, open) => { setFileId(id); if (open) setFileOpen(true); };
-    const focusRow = () => setTimeout(() => (listRef.current?.querySelector('[aria-current]') || listRef.current)?.focus());
+    const pick = (id, open) => { setFileId(id); if (open && onPhone()) setFileOpen(true); };
+    // بلا قائمة (بحث صار بلا نتائج): التركيز على زر مسح البحث
+    const emptyRef = React.useRef(null);
+    const focusRow = () => setTimeout(() => (listRef.current?.querySelector('[aria-current]') || listRef.current || emptyRef.current?.querySelector('button'))?.focus());
+    const showAll = missingOnly || staffFilter !== 'all' ? () => { setMissingOnly(false); setStaffFilter('all'); focusRow(); } : null;
     const closeFile = () => { setFileOpen(false); focusRow(); };
     // الملف طبقة على الهاتف وحده: ينتقل التركيز إليه. وفي غيره لا يبقى «مفتوحاً» فيغطي الشاشة إن ضاقت النافذة
     const fileRef = React.useRef(null);
@@ -46,6 +50,11 @@ export const RosterScreen = ({ ctx }) => {
         if (!emp || !onPhone()) setFileOpen(false);
         else fileRef.current?.focus({ preventScroll: true });
     }, [fileOpen, openId]);
+    React.useEffect(() => {
+        const onChange = () => { if (!onPhone()) setFileOpen(false); };
+        phoneWidth.addEventListener('change', onChange);
+        return () => phoneWidth.removeEventListener('change', onChange);
+    }, []);
     // على الهاتف وحده: الملف فوق القائمة، وEsc يغلقه
     useEscapeSteps(() => {
         if (!fileOpen || !onPhone()) return false;
@@ -86,7 +95,16 @@ export const RosterScreen = ({ ctx }) => {
                 <RosterBar ctx={{ title, missingOnly, setMissingOnly, missingCount, staffFilter, setStaffFilter, workCounts, canAdd: manage, openNewEmployee, setShowPrintForm, printCount, printScope, onExcel, onPrint }} />
             </StickyBar>
             {searching && !current.length ? (
-                <div className="dy-card"><EmptySearch query={search} screen="الملاك" onClear={() => setSearch('')} /></div>
+                <div ref={emptyRef} className="dy-card">
+                    <EmptySearch query={search} screen="الملاك" onClear={() => setSearch('')}>
+                        {showAll && searchMatches.length > 0 && (
+                            <p className="text-xs font-bold text-[color:var(--ink-2)]">
+                                {peopleCountLabel(searchMatches.length)} بهذا البحث خارج الفلتر.{' '}
+                                <button type="button" onClick={showAll} className="underline font-black text-[color:var(--action-ink)]">اعرض الجميع</button>
+                            </p>
+                        )}
+                    </EmptySearch>
+                </div>
             ) : (
                 <div className={`dy-day${searching ? ' all' : ''}`}>
                     {!searching && <UnitNav items={scope.navItems} onPick={scope.pickUnit} />}
@@ -96,8 +114,7 @@ export const RosterScreen = ({ ctx }) => {
                         </select>
                     )}
                     <div className="pf">
-                        <NamesList ctx={{ org, groups, headings: searching || scope.headings, shownIds, currentId: openId, pick, searchHit: searching, listRef,
-                            onShowAll: missingOnly || staffFilter !== 'all' ? () => { setMissingOnly(false); setStaffFilter('all'); focusRow(); } : null }} />
+                        <NamesList ctx={{ org, groups, headings: searching || scope.headings, shownIds, currentId: openId, pick, searchHit: searching, listRef, onShowAll: showAll }} />
                         {emp && <StaffFile key={emp.id} ctx={{ emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onBack: closeFile,
                             onDelete: (s) => {
                                 const at = shownIds.indexOf(s.id);

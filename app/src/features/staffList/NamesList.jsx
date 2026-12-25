@@ -10,7 +10,7 @@ export const NamesList = ({ ctx }) => {
     const onKeyDown = (e) => {
         const at = shownIds.indexOf(currentId);
         const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shownIds.length - 1 }[e.key];
-        if (next === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (next === undefined || !shownIds.length || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
         const id = shownIds[Math.max(0, Math.min(next, shownIds.length - 1))];
         pick(id, false);
