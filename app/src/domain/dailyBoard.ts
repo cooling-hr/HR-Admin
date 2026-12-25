@@ -1,4 +1,5 @@
 import { dailyStatusCategory, isHourlyLeaveStatus, isOvertimeStatus, isWorkSheetStatus, SEMINAR_STATUS } from './dailyCounts.js';
+import { TIMED_DAY_STATUSES } from './hourlyLeave.js';
 import type { Org } from './org.js';
 
 // جدول «كل الوحدات» في الموقف اليومي والتسجيل الجماعي، بلا React.
@@ -110,7 +111,8 @@ export const planBulkStatus = <T>({ people, status, factsOf }: { people: T[]; st
     else if (isOvertimeStatus(status) && !f.inOvertimeList) reason = 'ليس في كشف الإضافي';
     // سؤال المباشرة لا يُطرح جماعياً
     else if (f.openPeriodType && isOnDuty(status)) reason = `في ${f.openPeriodType}، وسؤال المباشرة له وحده`;
-    else if (f.currentStatus === status) reason = 'موقفه هذا أصلاً';
+    // الإضافي والزمنية وورقة العمل تُعاد لتصحيح الساعات أو التوقيت. و«مكلف بواجب» لا: الفارغ يمحو نوع واجبه
+    else if (f.currentStatus === status && !isOvertimeStatus(status) && !TIMED_DAY_STATUSES.includes(status)) reason = 'موقفه هذا أصلاً';
     if (reason) skipped.push({ emp, reason });
     else apply.push(emp);
   });
