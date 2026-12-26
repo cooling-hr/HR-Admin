@@ -973,9 +973,9 @@ const BUILD_LABEL = (() => {
                 const triple = mk(), doubleFlat = mk();
                 const monthStart = squadMonth + '-01';
                 staff.forEach(raw => {
-                    // نوع الدوام والوجبة ونوع المناوبة بتاريخ أول الشهر المختار
+                    // الحالة ونوع الدوام والوجبة ونوع المناوبة كلها بتاريخ أول الشهر المختار
                     const s = employeeOn(raw, monthStart);
-                    if (s.workType !== 'مناوب' || statusOn(raw, todayStr) !== 'نشط') return;
+                    if (s.workType !== 'مناوب' || statusOn(raw, monthStart) !== 'نشط') return;
                     const bucket = isThreeShiftOn(raw, monthStart) ? triple : doubleFlat;
                     if (bucket[s.squad]) bucket[s.squad].push({ id: s.id, name: s.name, unit: String(s.unit || '').trim() || 'غير محدد' });
                 });
@@ -994,7 +994,7 @@ const BUILD_LABEL = (() => {
                     double[q] = orderedUnits.map(u => ({ unit: u, employees: byUnit[u] }));
                 });
                 return { triple, double };
-            }, [staff, squadMonth, todayStr]);
+            }, [staff, squadMonth]);
 
 
 
