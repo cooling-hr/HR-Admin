@@ -39,7 +39,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
     const footer = (confirmProps) => (
         <div className="p-4 bg-[var(--surface-muted)] border-t border-[color:var(--border)] flex flex-wrap gap-2 justify-end flex-shrink-0">
             {recorded && (
-                <Button variant="danger" className="me-auto" onClick={removePendingStatus}>
+                <Button variant="danger" className="basis-full sm:basis-auto sm:me-auto" onClick={removePendingStatus}>
                     ↩️ إلغاء {isWorkPaper ? 'ورقة العمل' : isDuty ? 'الواجب' : isOvertime ? 'الإضافي' : 'الزمنية'}
                 </Button>
             )}
