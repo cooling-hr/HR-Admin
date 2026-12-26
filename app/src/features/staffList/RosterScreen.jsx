@@ -62,14 +62,14 @@ export const RosterScreen = ({ ctx }) => {
         return true;
     });
 
-    // وحدة مختارة: ورقة ملاك الوحدة بالمعروض منها. وإلا فورقة نوع الدوام لكل الوحدات
-    const unitSheet = scope.unit && !searching;
+    // وحدة مختارة أو «بلا وحدة»: ورقة بالمعروض منها. وإلا فورقة نوع الدوام لكل الوحدات
+    const unitSheet = (scope.unit || scope.noUnit) && !searching;
     const unitList = () => {
         const shown = new Set(shownIds);
-        return sortByJobTitleHierarchy(staffToday.filter(s => s.unit === scope.unit.name && shown.has(s.id)), scope.unit.name);
+        return sortByJobTitleHierarchy(staffToday.filter(s => shown.has(s.id)), scope.unit?.name || '');
     };
     const printCount = unitSheet ? listed.length : current.length;
-    const printScope = `${searching ? 'لنتائج البحث' : unitSheet ? `لوحدة ${scope.unit.shortName}` : 'لكل الوحدات'} (${peopleCountLabel(printCount)})`;
+    const printScope = `${searching ? 'لنتائج البحث' : unitSheet ? (scope.unit ? `لوحدة ${scope.unit.shortName}` : 'لمن بلا وحدة') : 'لكل الوحدات'} (${peopleCountLabel(printCount)})`;
     const onPrint = unitSheet ? () => openReport(() => ({ ...rosterDoc(unitList()), view: 'units' }), '❌ خطأ في تحضير المعاينة: ') : openStaffPreview;
     const onExcel = unitSheet ? () => exportUnits(rosterDoc(unitList())) : downloadStaffExcel;
     const openDocuments = (s) => {

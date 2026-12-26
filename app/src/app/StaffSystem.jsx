@@ -16,7 +16,7 @@ import { refocusAfterModalClose } from '../ui/SearchBox';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { useHomeStats, zoomKey } from '../features/home/useHomeStats';
 import { useDailyView } from '../features/daily/useDailyView';
-import { BULK_STATUSES, buildBoard, bulkSummary, peopleCountLabel, planBulkStatus, withDayValues, withoutDayValues } from '../domain/dailyBoard';
+import { BULK_STATUSES, NO_UNIT_ROW, buildBoard, bulkSummary, peopleCountLabel, planBulkStatus, withDayValues, withoutDayValues } from '../domain/dailyBoard';
 import { buildNamesDoc, namesQuestion, refreshRows } from '../features/home/namesDoc';
 import { DataFilesScreen } from '../features/dataFiles/DataFilesScreen';
 import { findTab, tabHref, tabFromHash, movedHref } from '../features/shell/navSections';
@@ -5493,8 +5493,10 @@ const BUILD_LABEL = (() => {
                     
                     let counter = 1;
                     
-                    if (selectedUnit) {
-                        // تصدير وحدة واحدة محددة: ما في المعاينة نفسه، بأعمدتها المختارة وتعديلات خلاياها
+                    // ورقة وحدة أو «بلا وحدة»: ليس في معاينتها فواصل وحدات
+                    const single = selectedUnit || doc || !previewData.some(d => d.type === 'separator');
+                    if (single) {
+                        // تصدير ورقة واحدة: ما في المعاينة نفسه، بأعمدتها المختارة وتعديلات خلاياها
                         const columns = doc ? doc.columns : visiblePreviewColumns;
                         (doc ? doc.rows : previewData).filter(d => d.type === 'data').forEach(({ type, ...row }) => {
                             const filtered = {};
@@ -5533,10 +5535,10 @@ const BUILD_LABEL = (() => {
                     const ws = XLSX.utils.json_to_sheet(exportData);
                     ws['!cols'] = [{wch: 5.8}, {wch: 35}, {wch: 14}, {wch: 22}, {wch: 22}, {wch: 12}];
 
-                    const sheetName = selectedUnit ? selectedUnit.name : 'الوحدات';
+                    const sheetName = selectedUnit ? selectedUnit.name : single ? NO_UNIT_ROW : 'الوحدات';
                     XLSX.utils.book_append_sheet(wb, ws, sheetName);
                     
-                    const fileName = selectedUnit ? `${selectedUnit.name}.xlsx` : 'الوحدات.xlsx';
+                    const fileName = `${sheetName}.xlsx`;
                     XLSX.writeFile(wb, fileName);
                     
                     if (!doc) {
