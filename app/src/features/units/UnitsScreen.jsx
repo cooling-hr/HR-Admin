@@ -16,7 +16,7 @@ import { getMissingFields } from '../../domain/employees';
 import { sortByJobTitleHierarchy } from '../../domain/sorting';
 import { withOvertimeMonth } from '../../domain/overtimeMonths';
 import { previousMonthStr } from '../../domain/water';
-import { hasOpenEndedShift, workOn } from '../../domain/workHistory';
+import { employeeOn, hasOpenEndedShift, workOn } from '../../domain/workHistory';
 import { unitJustification, unitNames } from '../../domain/org';
 import { PendingNominationAlert } from '../shifts/ShiftAssignmentModal';
 
@@ -251,6 +251,8 @@ export const UnitsScreen = ({ ctx }) => {
                                         periodReportRows.map((item, idx) => {
                                             const emp = item.employee;
                                             const isExpanded = expandedEmpPeriod === emp.id;
+                                            // كالفلتر والتصدير: طبيعة الدوام بتاريخ نهاية الفترة
+                                            const rowWorkType = employeeOn(emp, periodEndDate).workType;
                                             return (
                                                 <React.Fragment key={emp.id}>
                                                     <tr data-search-hit={periodSearchQuery.trim() ? '' : undefined} className={`border-b border-slate-100 hover:bg-brand-50/40 transition ${isExpanded ? 'bg-brand-50/60' : ''}`}>
@@ -262,8 +264,8 @@ export const UnitsScreen = ({ ctx }) => {
                                                         </td>
                                                         <td className="px-3 py-3 text-center font-mono font-bold text-slate-600">{emp.jobNumber || '-'}</td>
                                                         <td className="px-3 py-3 text-center">
-                                                            <span className={`px-2 py-0.5 rounded text-[11px] font-black ${emp.workType === 'مناوب' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}`}>
-                                                                {emp.workType}
+                                                            <span className={`px-2 py-0.5 rounded text-[11px] font-black ${rowWorkType === 'مناوب' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}`}>
+                                                                {rowWorkType}
                                                             </span>
                                                         </td>
                                                         <td className="px-3 py-3 text-center font-black text-emerald-700 bg-emerald-50/30">{item.regularDuty} يوم</td>
@@ -289,6 +291,7 @@ export const UnitsScreen = ({ ctx }) => {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => setExpandedEmpPeriod(isExpanded ? null : emp.id)}
+                                                                aria-expanded={isExpanded}
                                                             >
                                                                 {isExpanded ? 'إخفاء 🔼' : 'عرض السجل 🔽'}
                                                             </Button>

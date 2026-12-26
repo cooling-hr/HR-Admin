@@ -39,6 +39,8 @@
   .hp-pick { display: block; margin: 10px 12px 0; height: 44px; padding-inline: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 16px; }
   .hp-body { padding: 14px 14px 28px; }
   .hp-open { width: 40px; height: 40px; padding: 0; border-color: var(--border); }
+  /* لصاحب الحساب يختفي الزر هنا، فالدليل في قائمة «حسابي» */
+  .hp-open.max-md\:hidden { display: none; }
 }
 
 /* حين يضيق السطر بخمسة تبويبات تبقى العلامة وحدها */

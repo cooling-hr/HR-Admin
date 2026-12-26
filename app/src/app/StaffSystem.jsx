@@ -5351,7 +5351,9 @@ const BUILD_LABEL = (() => {
                 let text = '';
 
                 // حالة بطاقة البحث والاستعلام (تخصيص الأعمدة المؤشرة فقط بدون حشو)
-                if (reportView === 'home' || isCustomizable) {
+                // كشف الموقف اليومي يُعرف بمحتواه، فعرضه من شاشة الوحدات
+                const isDailyDoc = reportView !== 'home' && previewData.some(d => d.type === 'data' && 'الموقف اليومي' in d);
+                if (!isDailyDoc && (reportView === 'home' || isCustomizable)) {
                     const activeCols = visiblePreviewColumns || [];
                     const count = previewData.filter(d => d.type === 'data').length;
                     
@@ -5464,7 +5466,10 @@ const BUILD_LABEL = (() => {
                 });
                 const ws = XLSX.utils.json_to_sheet(exportData);
                 
-                if (reportView === 'dailyReport') ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 14.7}, {wch: 14.7}, {wch: 22.8}, {wch: exportData.reduce((w, row) => Math.max(w, String(row['الملاحظات'] || '').length + 2), 10.8)}, {wch: 25.8}, {wch: 20.8}];
+                // الموقف اليومي وتقرير الفترة يُعرفان بمفاتيحهما لا بالشاشة
+                const hasKey = key => exportData.some(row => key in row);
+                if (hasKey('الموقف اليومي')) ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 14.7}, {wch: 14.7}, {wch: 22.8}, {wch: exportData.reduce((w, row) => Math.max(w, String(row['الملاحظات'] || '').length + 2), 10.8)}, {wch: 25.8}, {wch: 20.8}];
+                else if (hasKey('الدوام الاعتيادي (يوم)')) ws['!cols'] = [{wch: 5.8}, {wch: 30.8}, {wch: 14.7}, {wch: 22.8}, {wch: 14.7}, {wch: 22.8}, {wch: 20.8}, {wch: 16.8}, {wch: 16.8}, {wch: 16.8}, {wch: 20.8}, {wch: 15.8}, {wch: 22.8}];
                 else if (reportView === 'shift') ws['!cols'] = [{wch: 5.5}, {wch: 32}, {wch: 14.7}, {wch: 23}, {wch: 20}, {wch: 16.6}, {wch: 13.8}];
                 else if (reportView === 'safety') ws['!cols'] = [{wch: 5.8}, {wch: 14}, {wch: 30}, {wch: 22}, {wch: 14}, {wch: 18}];
                 else if (reportView === 'units') ws['!cols'] = [{wch: 5.8}, {wch: 35}, {wch: 14}, {wch: 22}, {wch: 22}, {wch: 12}];
