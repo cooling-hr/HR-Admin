@@ -33,7 +33,7 @@ export const PreviewModal = ({ ctx }) => {
                               view === 'maaShift' ? `ماء مناوبين - ${waterMonth}` :
                               view === 'evaluation' ? `جدول التقييم - ${evalMonth}` : 
                               view === 'units' && selectedUnit ? `منتسبو ${selectedUnit.name}` :
-                              view === 'units' && !previewData.some(d => d.type === 'separator') ? 'منتسبون بلا وحدة' :
+                              view === 'units' && previewData.length > 0 && !previewData.some(d => d.type === 'separator') ? 'منتسبون بلا وحدة' :
                               view === 'home' ? 'نتائج البحث والاستعلام' :
                               'الملاك الكامل')}
                         </h2>

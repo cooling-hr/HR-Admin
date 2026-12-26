@@ -231,8 +231,10 @@ export const GlobalSearch = ({ ctx }) => {
                         </button>
                     )}
                     {more && (
-                        <button type="button" onClick={() => setActive(i)} aria-label={`أقسام ${item.name}`}
-                            className="flex-shrink-0 w-11 self-stretch text-lg font-black cursor-pointer text-[color:var(--action-ink)]">⋯</button>
+                        <button type="button" aria-label={`أقسام ${item.name}`}
+                            // الزر يزول بالضغط: التركيز على اسم الصف كي لا يضيع
+                            onClick={(e) => { e.currentTarget.previousElementSibling.focus({ preventScroll: true }); setActive(i); }}
+                            className="flex-shrink-0 w-11 self-stretch text-lg font-black cursor-pointer text-[color:var(--action-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]">⋯</button>
                     )}
                     {/* على الحاسبة بجانب الاسم بلا أيقونات، فلا يتغير ارتفاع الصف ولا تقفز الصفوف من تحت المؤشر؛ وعلى الهاتف تحته */}
                     {item.type === 'person' && on && (
