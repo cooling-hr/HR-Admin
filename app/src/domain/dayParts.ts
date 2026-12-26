@@ -1,7 +1,6 @@
 // موقفان في يوم واحد (2026-12-26): أي اثنين من الأربعة، في نص واحد بسجل المواقف اليومية، بلا مفتاح مزامنة جديد.
 // «دوام إضافي + إجازة زمنية (بداية الدوام)»: الأول «الرئيسي» بترتيب الأولوية، وتوقيت الثاني بين القوسين.
 // خانة التوقيت (hourlyLeaveTimings) تحمل نوع الواجب إن كان «مكلف بواجب» أحدهما، وإلا توقيت الرئيسي، وإلا فارغة.
-import { isOvertimeStatus } from './dailyCounts.js';
 import { DUTY_STATUS, HOURLY_LEAVE_TIMINGS, LEGACY_COMMITTEE_STATUS, TIMED_DAY_STATUSES } from './hourlyLeave.js';
 
 const OVERTIME_STATUS = 'دوام إضافي';
@@ -49,7 +48,7 @@ export const readDayParts = (raw: unknown, slot?: unknown): DayPart[] => {
     }
     if (typeof raw !== 'string' || !raw) return [];
     if (raw === LEGACY_COMMITTEE_STATUS) return [{ kind: DUTY_STATUS, timing: LEGACY_COMMITTEE_STATUS }];
-    if (isOvertimeStatus(raw)) return [{ kind: OVERTIME_STATUS, timing: '' }];
+    // رمز مخصص في اسمه «إضافي» ليس من الأربعة: دمجه كان يستبدل معناه بـ«دوام إضافي» (Codex على 4b7008e)
     return COMBINABLE_STATUSES.includes(raw) ? [{ kind: raw, timing: slotTiming(raw, slot) }] : [];
 };
 

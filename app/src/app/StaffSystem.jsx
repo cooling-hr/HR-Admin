@@ -1803,7 +1803,9 @@ const BUILD_LABEL = (() => {
                     const isOt = isOvertimeStatus(status);
                     const maxHours = isOt ? overtimeMaxHours(dateStr) : 7;
                     const records = isOt ? overtimeHoursRecords : hourlyLeaveRecords;
-                    const oldHours = records[dateStr] && records[dateStr][empId];
+                    // ساعات موقف لم يعد في اليوم (بعد «وحده») لا تُقترح
+                    const recorded = mine || (dailyStatusOverrides[dateStr] && dailyStatusOverrides[dateStr][empId] === status);
+                    const oldHours = recorded && records[dateStr] && records[dateStr][empId];
                     setPendingHourlyLeave({ empId, dateStr, empName: emp ? emp.name : 'المنتسب', status, timing: (mine && mine.timing) || '',
                         hours: oldHours >= 1 && oldHours <= maxHours ? Number(oldHours) : (isOt ? maxHours : 2),
                         maxHours, others, keep: others.length ? others[0].kind : '' });
