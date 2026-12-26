@@ -4037,7 +4037,7 @@ const BUILD_LABEL = (() => {
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'جدول الملاك');
                     
-                    const date = new Date().toISOString().split('T')[0];
+                    const date = localDateStr();
                     XLSX.writeFile(wb, `جدول_الملاك_قياسي_${date}.xlsx`);
                     alert('✅ تم تصدير الجدول القياسي بنجاح!');
                 } catch (error) {
@@ -4075,7 +4075,7 @@ const BUILD_LABEL = (() => {
                     const url = URL.createObjectURL(dataBlob);
                     const link = document.createElement('a');
                     link.href = url;
-                    const date = new Date().toISOString().split('T')[0];
+                    const date = localDateStr();
                     link.download = `نظام_الملاك_نسخة_احتياطية_${date}.json`;
                     link.click();
                     URL.revokeObjectURL(url);
@@ -4128,7 +4128,7 @@ const BUILD_LABEL = (() => {
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, 'تجهيزات السلامة');
                     
-                    const date = new Date().toISOString().split('T')[0];
+                    const date = localDateStr();
                     XLSX.writeFile(wb, `تجهيزات_السلامة_${date}.xlsx`);
                     alert('✅ تم تصدير تجهيزات السلامة بنجاح!');
                 } catch (error) {
@@ -5383,7 +5383,7 @@ const BUILD_LABEL = (() => {
                     // حالة الموقف اليومي الموحد للشعبة
                     text += `📋 *${previewTitle || 'تقرير الموقف الموحد'}*\n`;
                     text += `🏢 ${org.company} - ${org.section}\n`;
-                    text += `📅 التاريخ: ${dailyReportDate || new Date().toISOString().split('T')[0]}\n`;
+                    text += `📅 التاريخ: ${dailyReportDate || localDateStr()}\n`;
                     text += `━━━━━━━━━━━━━━━━━━━━\n`;
                     
                     let count = 0;

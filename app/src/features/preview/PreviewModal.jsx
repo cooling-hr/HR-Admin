@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
 import { percentExact, peopleWord } from '../../domain/staffStats';
+import { localDateStr } from '../../core/dates';
 
 // عدد الخلايا المعدَّلة بمعدودها
 const editedWord = (n) => {
@@ -14,7 +15,7 @@ const NAME_KEYS = ['ت', 'الاسم الكامل', 'الأسم الكامل', '
 export const PreviewModal = ({ ctx }) => {
     const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames } = ctx;
     // names: نافذة «نتائج البحث والاستعلام» وحدها؛ بقية الأوراق names فيها null ولا يتغير فيها شيء
-    const isEdited = (idx, key, value) => !!names && String(value) !== String(names.orig[idx]?.[key]);
+    const isEdited = (idx, key, value) => !!names && String(value ?? '') !== String(names.orig[idx]?.[key] ?? '');
     const edited = names ? previewData.reduce((n, row, idx) => n + Object.keys(row).filter(k => isEdited(idx, k, row[k])).length, 0) : 0;
     const close = () => { setShowPreview(false); setPreviewTitle(''); };
     return (
@@ -83,7 +84,7 @@ export const PreviewModal = ({ ctx }) => {
                                  Object.keys(previewData.find(d => d.type === 'data'))
                                     .filter(k => !['type', 'isFirst', 'location', 'locationSize', 'startRow', 'endRow', 'rowIndex'].includes(k) &&
                                                  (!isCustomizable || NAME_KEYS.includes(k) || visiblePreviewColumns.includes(k)))
-                                    .map((key, i) => <th key={i}>{key}</th>)
+                                    .map((key) => <th key={key}>{key}</th>)
                                 }
                                 {names && <th className="no-print nm-file"><span className="sr-only">الملف</span></th>}
                             </tr>
@@ -109,7 +110,7 @@ export const PreviewModal = ({ ctx }) => {
                                                 </div>
                                                 <div className="pt-2 border-t border-slate-300 flex justify-between items-center text-[10px] text-slate-700 font-bold px-2">
                                                     <span>منظم الموقف: <strong className="text-slate-950 font-black">{dataEntryOperator || '....................'}</strong></span>
-                                                    <span>تاريخ الطباعة والتنظيم: <strong className="text-slate-950 font-black font-mono">{new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</strong> ({new Date().toISOString().split('T')[0]})</span>
+                                                    <span>تاريخ الطباعة والتنظيم: <strong className="text-slate-950 font-black font-mono">{new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</strong> ({localDateStr()})</span>
                                                 </div>
                                             </td>
                                         </tr>
@@ -130,13 +131,13 @@ export const PreviewModal = ({ ctx }) => {
                                         {Object.entries(row)
                                             .filter(([k]) => !['type', 'isFirst', 'location', 'locationSize', 'startRow', 'endRow', 'rowIndex'].includes(k) &&
                                                              (!isCustomizable || NAME_KEYS.includes(k) || visiblePreviewColumns.includes(k)))
-                                            .map(([key, value], i) => {
+                                            .map(([key, value]) => {
                                                 if (key === 'مبررات التشغيل' && !isFirstInLocation) {
                                                     return null;
                                                 }
 
                                                 return (
-                                                    <td key={i} 
+                                                    <td key={key} 
                                                         rowSpan={isFirstInLocation && key === 'مبررات التشغيل' ? row.locationSize : 1}
                                                         className={isFirstInLocation && key === 'مبررات التشغيل' ? 'merged-cell justification-cell' : isEdited(idx, key, value) ? 'nm-ed' : ''}>
                                                         {key === 'مبررات التشغيل' ? (
@@ -145,6 +146,7 @@ export const PreviewModal = ({ ctx }) => {
                                                             <div contentEditable suppressContentEditableWarning role="textbox" aria-label="مبررات التشغيل"
                                                                 onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                                                                 onBlur={(e) => { const t = e.currentTarget.textContent || ''; if (t !== (value || '')) updateCell(idx, key, t); }}
+                                                                onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ')); }}
                                                                 className="editable-cell">{value || ''}</div>
                                                         ) : key === 'ت' ? (
                                                             <span className="font-bold text-gray-700">{value}</span>
@@ -192,7 +194,7 @@ export const PreviewModal = ({ ctx }) => {
                     {/* تذييل الورقة نزلت بنفس المقدار التناسبي أسفل التوقيعات بخط أصغر في نهاية الورقة */}
                     <div className="preview-page-footer pt-3 mt-48 border-t border-slate-300 flex justify-between items-center text-[10px] text-slate-700 font-bold px-2">
                         <span>منظم الموقف: <strong className="text-slate-950 font-black">{dataEntryOperator || '....................'}</strong></span>
-                        <span>تاريخ الطباعة والتنظيم: <strong className="text-slate-950 font-black font-mono">{new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</strong> ({new Date().toISOString().split('T')[0]})</span>
+                        <span>تاريخ الطباعة والتنظيم: <strong className="text-slate-950 font-black font-mono">{new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</strong> ({localDateStr()})</span>
                     </div>
                     </>
                     )}
@@ -216,25 +218,25 @@ export const PreviewModal = ({ ctx }) => {
                         </Button>
                     )}
                     <Button variant="secondary" onClick={shareViaWhatsApp}>
-                        <span>📲</span>
+                        <span aria-hidden="true">📲</span>
                         <span>إرسال عبر واتساب</span>
                     </Button>
 
-                    <div className="flex items-stretch rounded-lg overflow-hidden border border-slate-300 shadow-sm" title="اتجاه الورقة عند الطباعة">
-                        {[['portrait', '📄 عمودي'], ['landscape', '📃 أفقي']].map(([val, label]) => (
-                            <button key={val} onClick={() => setPrintOrientation(val)}
-                                className={`px-3 py-3 text-sm font-bold transition ${printOrientation === val ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)]'}`}>
-                                {label}
+                    <div className="flex items-stretch rounded-lg overflow-hidden border border-slate-300 shadow-sm" role="group" aria-label="اتجاه الورقة عند الطباعة" title="اتجاه الورقة عند الطباعة">
+                        {[['portrait', '📄', 'عمودي'], ['landscape', '📃', 'أفقي']].map(([val, icon, label]) => (
+                            <button key={val} type="button" aria-pressed={printOrientation === val} onClick={() => setPrintOrientation(val)}
+                                className={`px-3 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)] ${printOrientation === val ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)]'}`}>
+                                <span aria-hidden="true">{icon}</span> {label}
                             </button>
                         ))}
                     </div>
 
                     <Button variant="primary" onClick={printPreview}>
-                        🖨️ طباعة
+                        <span aria-hidden="true">🖨️</span> طباعة
                     </Button>
 
                     <Button variant="secondary" onClick={() => (view === 'units' && !previewTitle) ? exportUnits() : exportExcel()}>
-                        📥 تصدير Excel
+                        <span aria-hidden="true">📥</span> تصدير Excel
                     </Button>
                 </div>
             </div>
