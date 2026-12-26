@@ -29,8 +29,12 @@ const RIBBON = 'M17 82L40 42C50 24 45 9 30 9S10 24 20 42L43 82';
 
 const BlackRibbon = () => (
     <svg viewBox="0 0 60 90" width="1em" height="1.5em" aria-hidden="true">
-        <path d={RIBBON} fill="none" stroke="#e2e8f0" strokeWidth="13" strokeLinejoin="round" />
+        {/* الإطار الفاتح أطول قليلاً فيحيط الطرفين السفليين */}
+        <path d="M16 83.7L40 42C50 24 45 9 30 9S10 24 20 42L44 83.7" fill="none" stroke="#e2e8f0" strokeWidth="13" strokeLinejoin="round" />
         <path d={RIBBON} fill="none" stroke="#000" strokeWidth="9" strokeLinejoin="round" />
+        {/* الساق الأمامية تُرسم ثانية فوق التقاطع */}
+        <path d="M25 50.7L36 69.8" stroke="#e2e8f0" strokeWidth="13" />
+        <path d="M23 47.2L38 73.3" stroke="#000" strokeWidth="9" />
     </svg>
 );
 
