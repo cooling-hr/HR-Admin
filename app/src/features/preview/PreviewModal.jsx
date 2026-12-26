@@ -146,7 +146,7 @@ export const PreviewModal = ({ ctx }) => {
                                                             <div contentEditable suppressContentEditableWarning role="textbox" aria-label="مبررات التشغيل"
                                                                 onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                                                                 onBlur={(e) => { const t = e.currentTarget.textContent || ''; if (t !== (value || '')) updateCell(idx, key, t); }}
-                                                                onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*[\r\n]+\s*/g, ' ')); }}
+                                                                onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/^\s*[\r\n]+|[\r\n]+\s*$/g, '').replace(/\s*[\r\n]+\s*/g, ' ')); }}
                                                                 className="editable-cell">{value || ''}</div>
                                                         ) : key === 'ت' ? (
                                                             <span className="font-bold text-gray-700">{value}</span>
@@ -222,7 +222,7 @@ export const PreviewModal = ({ ctx }) => {
                         <span>إرسال عبر واتساب</span>
                     </Button>
 
-                    <div className="flex items-stretch rounded-lg overflow-hidden border border-slate-300 shadow-sm" role="group" aria-label="اتجاه الورقة عند الطباعة" title="اتجاه الورقة عند الطباعة">
+                    <div className="flex items-stretch rounded-lg overflow-hidden border border-[color:var(--border-strong)] shadow-sm" role="group" aria-label="اتجاه الورقة عند الطباعة" title="اتجاه الورقة عند الطباعة">
                         {[['portrait', '📄', 'عمودي'], ['landscape', '📃', 'أفقي']].map(([val, icon, label]) => (
                             <button key={val} type="button" aria-pressed={printOrientation === val} onClick={() => setPrintOrientation(val)}
                                 className={`px-3 py-2 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)] ${printOrientation === val ? 'bg-[var(--action-tint)] text-[color:var(--action-ink)]' : 'bg-[var(--surface)] text-[color:var(--ink-2)] hover:bg-[var(--surface-muted)]'}`}>

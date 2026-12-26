@@ -46,7 +46,7 @@ export const WelcomeSplash = ({ ctx }) => {
                     </div>
                     {/* تهنئة المناسبة تحل محل سطر الشعارات، فلا يزيد ارتفاع الشاشة */}
                     {occasion ? (
-                        <p className={`text-sm leading-4 font-bold mt-3 ${occasion.mourning ? 'text-slate-200' : 'text-amber-200'}`}>{occasion.title}</p>
+                        <p className={`text-sm leading-4 max-sm:leading-5 font-bold mt-3 ${occasion.mourning ? 'text-slate-200' : 'text-amber-200'}`}>{occasion.title}</p>
                     ) : (
                         <div className="flex items-center justify-center gap-3 text-xs text-blue-300 mt-3 font-semibold">
                             <span className="flex items-center gap-1">

@@ -25,10 +25,12 @@ const IraqFlag = () => (
     </svg>
 );
 
+const RIBBON = 'M17 82L40 42C50 24 45 9 30 9S10 24 20 42L43 82';
+
 const BlackRibbon = () => (
     <svg viewBox="0 0 60 90" width="1em" height="1.5em" aria-hidden="true">
-        <path d="M18 34C6 16 14 4 30 4S54 16 42 34L20 86L8 78L30 44M42 34L30 16M30 44L52 78L40 86L24 56"
-            fill="#000" stroke="#e2e8f0" strokeWidth="2" strokeLinejoin="round" />
+        <path d={RIBBON} fill="none" stroke="#e2e8f0" strokeWidth="13" strokeLinejoin="round" />
+        <path d={RIBBON} fill="none" stroke="#000" strokeWidth="9" strokeLinejoin="round" />
     </svg>
 );
 
@@ -46,16 +48,16 @@ const Star = () => (
     </svg>
 );
 
-// [الرسم، أعلى %، يسار %، الحجم (مضاعف)، للعريضة وحدها]
+// [الرسم، أعلى %، البعد عن الطرف %، الحجم (مضاعف)، للعريضة وحدها، من اليمين]. ما في اليمين يُقاس من اليمين كي لا يُقصّ على الهاتف الضيق
 const corners = (tl, tr, bl, br) => [
-    [tl, 5, 4, 1], [tr, 5, 87, 1], [bl, 82, 5, 1], [br, 82, 86, 1],
+    [tl, 5, 4, 1], [tr, 5, 4, 1, false, true], [bl, 82, 5, 1], [br, 82, 5, 1, false, true],
 ];
-const sides = (l, r) => [[l, 44, 12, 1.15, true], [r, 44, 78, 1.15, true]];
+const sides = (l, r) => [[l, 44, 12, 1.15, true], [r, 44, 12, 1.15, true, true]];
 
 const SCENES = {
-    winter: [...corners('🎄', '🎄', '⛄', '🎁'), ...sides('🎅', '🎄'), ['✨', 20, 20, 0.6, true], ['✨', 24, 76, 0.6, true]],
-    fitr: [...corners(<Fanoos />, <Fanoos />, '🍬', '🧁'), ...sides('🌙', <Fanoos />), [<Star />, 18, 22, 1, true], [<Star />, 24, 76, 1, true]],
-    adha: [...corners(<Fanoos />, '🌙', '🐑', '🐑'), ...sides('🕋', <Fanoos />), [<Star />, 18, 22, 1, true], [<Star />, 24, 76, 1, true]],
+    winter: [...corners('🎄', '🎄', '⛄', '🎁'), ...sides('🎅', '🎄'), ['✨', 20, 20, 0.6, true], ['✨', 24, 20, 0.6, true, true]],
+    fitr: [...corners(<Fanoos />, <Fanoos />, '🍬', '🧁'), ...sides('🌙', <Fanoos />), [<Star />, 18, 22, 1, true], [<Star />, 24, 22, 1, true, true]],
+    adha: [...corners(<Fanoos />, '🌙', '🐑', '🐑'), ...sides('🕋', <Fanoos />), [<Star />, 18, 22, 1, true], [<Star />, 24, 22, 1, true, true]],
     mawlid: [...corners('🌙', <Star />, <Star />, <Star />), ...sides(<Star />, '🌙')],
     'hijri-new-year': [...corners(<Star />, '🌙', <Star />, <Star />), ...sides('🌙', <Star />)],
     ghadir: [...corners('🌙', <Star />, <Star />, <Star />), ...sides(<Star />, <Star />)],
@@ -81,9 +83,9 @@ export const OccasionDecor = ({ occasion }) => (
                 <span className="absolute rounded-full bg-white opacity-60" style={{ top: `${f.top}%`, width: f.size, height: f.size }}></span>
             </span>
         ))}
-        {(SCENES[occasion.key] || []).map(([art, top, left, scale, wide], i) => (
-            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : 'block'}`}
-                style={{ top: `${top}%`, left: `${left}%`, fontSize: `calc(clamp(30px, 4.6vw, 68px) * ${scale})` }}>
+        {(SCENES[occasion.key] || []).map(([art, top, x, scale, wide, fromRight], i) => (
+            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : top > 50 ? 'block max-[359px]:hidden' : 'block'}`}
+                style={{ top: `${top}%`, [fromRight ? 'right' : 'left']: `${x}%`, fontSize: `calc(clamp(30px, 4.6vw, 68px) * ${scale})` }}>
                 {/* الحداد ساكن */}
                 <span className={`inline-block ${occasion.mourning ? '' : 'occasion-sway'}`} style={{ animationDelay: `${-i * 0.7}s` }}>{art}</span>
             </span>
