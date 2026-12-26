@@ -8,6 +8,7 @@ import { dailyStatusGroups } from './statuses';
 import { EmptySearch } from '../../ui/EmptySearch';
 import { CheckAll } from '../../ui/RowHead';
 import { useEscapeSteps } from '../../ui/useEscapeSteps';
+import { useVisibleSelection } from '../lists/unitList';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { getTripleName, matchesStaffSearch } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
@@ -125,6 +126,8 @@ export const DailyScreen = ({ ctx }) => {
 
     // المعروضون بترتيب الشاشة، لمربع الرأس ولمدى Shift
     const shownIds = grouped.flatMap(g => g.people.map(s => s.id));
+    // من أخفاه البحث أو غيره لا يبقى محدداً، فلا يناله الموقف الجماعي
+    useVisibleSelection(dailyView, shownIds);
     const checkAll = <CheckAll shownIds={shownIds} view={dailyView} />;
 
     const rows = grouped.map(g => (
