@@ -65,7 +65,7 @@ export const TopBar = ({ ctx }) => {
                 <span aria-hidden="true">{isDarkTheme ? '☀️' : '🌙'}</span>
             </button>
             {currentUserRole && (
-                <button type="button" data-phone="" onClick={() => setShowUserMenu(v => !v)} aria-expanded={showUserMenu} className={PHONE_BUTTON} title="حسابك وإدارة النظام" aria-label="حسابي">
+                <button type="button" data-phone="" data-account-button="" onClick={() => setShowUserMenu(v => !v)} aria-expanded={showUserMenu} className={PHONE_BUTTON} title="حسابك وإدارة النظام" aria-label="حسابي">
                     <span aria-hidden="true">{ROLE_ICONS[currentUserRole] || ROLE_ICONS.viewer}</span>
                 </button>
             )}

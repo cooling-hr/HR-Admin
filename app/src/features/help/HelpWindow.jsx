@@ -27,18 +27,31 @@ export const HelpWindow = ({ ctx }) => {
     const windowRef = React.useRef(null);
     const bodyRef = React.useRef(null);
 
-    // التركيز يدخل النافذة ويعود إلى زرها
+    // التركيز يدخل النافذة ويعود إلى زرها. وعلى الهاتف يختفي بند «حسابي» الذي فتحها، فيعود إلى زر «حسابي»
     React.useEffect(() => {
         const opener = document.activeElement;
         windowRef.current?.focus({ preventScroll: true });
-        return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+        return () => {
+            const back = opener?.isConnected && opener !== document.body ? opener : document.querySelector('[data-account-button]');
+            back?.focus({ preventScroll: true });
+        };
     }, []);
+    // Tab يدور داخل النافذة ولا يخرج إلى الصفحة خلفها
+    const keepTabInside = (e) => {
+        if (e.key !== 'Tab') return;
+        const items = [...windowRef.current.querySelectorAll('button, select, a[href], [tabindex="0"]')].filter(el => el.getClientRects().length);
+        const first = items[0], last = items[items.length - 1], at = document.activeElement;
+        if (e.shiftKey ? (at === first || at === windowRef.current) : at === last) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        }
+    };
     const show = (id) => { setTopicId(id); if (bodyRef.current) bodyRef.current.scrollTop = 0; };
 
     return (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[120] flex items-center justify-center p-2 md:p-5 animate-fadeIn no-print"
             onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-            <div ref={windowRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="دليل النظام" className="hp-win">
+            <div ref={windowRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="دليل النظام" onKeyDown={keepTabInside} className="hp-win">
                 <ModalHeader icon="📖" title="دليل النظام" onClose={onClose} />
                 {/* على الهاتف قائمة اختيار بدل العمود */}
                 <select className="hp-pick" value={topicId} onChange={(e) => show(e.target.value)} aria-label="الموضوع">
