@@ -55,7 +55,8 @@ export const DailyRow = ({ ctx }) => {
                     : <span className="dy-on">في الدوام</span>}
                 {extra && (
                     <span className={`dy-chip dy-t-${extraChip.tone}`} title={[extra.kind, extra.timing].filter(Boolean).join(' — ')}>
-                        <span aria-hidden="true">{extraChip.icon}</span> {extraChip.text}
+                        <span className="sr-only">ومعه </span><span aria-hidden="true">{extraChip.icon}</span> {extraChip.text}
+                        {extra.timing && <span className="sr-only"> {extra.timing}</span>}
                     </span>
                 )}
             </div>
@@ -66,7 +67,7 @@ export const DailyRow = ({ ctx }) => {
                     // يفتح نافذتها للتعديل. والحالة الآتية من فترة مؤرَّخة لا تُكرَّر تعديلاً لليوم
                     const reopens = isOverride && COMBINABLE_STATUSES.includes(q.value);
                     const inert = active && !reopens;
-                    const editLabel = `تعديل ${q.value === 'دوام إضافي' ? 'ساعات' : 'توقيت'} ${q.value}`;
+                    const editLabel = `تعديل ${q.value === 'دوام إضافي' ? 'ساعات' : q.value === 'إجازة زمنية' ? 'ساعات وتوقيت' : 'توقيت'} ${q.value}`;
                     return (
                         <button key={q.value} type="button" aria-pressed={active} aria-disabled={inert}
                             className={active ? `dy-t-${statusChip(q.value).tone}` : undefined}
@@ -88,7 +89,7 @@ export const DailyRow = ({ ctx }) => {
                         <span className="dy-ic" aria-hidden="true">📅</span> أكثر من يوم
                     </button>
                 )}
-                <StatusMenu ctx={{ name, value: menuValue, groups, onPick: record,
+                <StatusMenu ctx={{ name, value: menuValue, extraValue: extra?.kind, groups, onPick: record,
                     reopenSame: isOverride && COMBINABLE_STATUSES.includes(menuValue),
                     defaultLabel: getEmployeeDefaultNaturalStatus(emp, dateStr),
                     unknownValue: isOverride && !knownValues.has(menuValue) ? menuValue : null }} />

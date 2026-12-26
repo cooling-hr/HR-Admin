@@ -22,10 +22,10 @@ export const HourlyLeaveModal = ({ ctx }) => {
 
     const keepChoice = others.length > 0 && (
         <div className="space-y-2">
-            <p id="day-keep-label" className="text-xs font-black text-[color:var(--ink)]">للمنتسب في هذا اليوم موقف مسجَّل:</p>
-            <div role="radiogroup" aria-labelledby="day-keep-label" className="flex flex-wrap gap-2">
+            <p id="day-keep-label" className="text-xs font-black text-[color:var(--ink)]">مسجَّل له في هذا اليوم: {others.map(o => (o.timing ? `${o.kind} (${o.timing})` : o.kind)).join('، و')}</p>
+            <div role="group" aria-labelledby="day-keep-label" className="flex flex-wrap gap-2">
                 {[...others.map(o => ({ value: o.kind, label: `مع ${o.kind}` })), { value: '', label: aloneLabel(status) }].map(o => (
-                    <button key={o.value} type="button" role="radio" aria-checked={keep === o.value} onClick={() => set({ keep: o.value })}
+                    <button key={o.value} type="button" aria-pressed={keep === o.value} onClick={() => set({ keep: o.value })}
                         className={`px-4 py-2 rounded-xl text-xs font-black border transition cursor-pointer ${keep === o.value ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)] shadow-sm' : 'bg-[var(--surface)] text-[color:var(--ink)] border-[color:var(--border-strong)] hover:bg-[var(--surface-muted)]'}`}>
                         {o.label}
                     </button>
@@ -81,7 +81,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                         <label htmlFor="duty-kind-input" className="block text-xs font-black text-[color:var(--ink)]">نوع الواجب (اختياري):</label>
                         <div className="flex flex-wrap gap-2">
                             {DUTY_KIND_PRESETS.map(k => (
-                                <button key={k} type="button" onClick={() => set({ timing: text === k ? '' : k })}
+                                <button key={k} type="button" aria-pressed={text === k} onClick={() => set({ timing: text === k ? '' : k })}
                                     className={`px-4 py-2 rounded-xl text-xs font-black border transition cursor-pointer ${text === k ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}>
                                     {k}
                                 </button>
@@ -121,7 +121,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                         <label className="block text-xs font-black text-[color:var(--ink)]">عدد الساعات:</label>
                         <div className="flex flex-wrap gap-2">
                             {[1, 2, 3, 4, 5, 6, 7].map(h => (
-                                <button key={h} onClick={() => set({ hours: h })}
+                                <button key={h} type="button" aria-pressed={hours === h} onClick={() => set({ hours: h })}
                                     className={`w-10 h-10 rounded-xl text-sm font-black border transition cursor-pointer ${hours === h ? pickedCls : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}>
                                     {h}
                                 </button>
@@ -133,7 +133,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                         <label className="block text-xs font-black text-[color:var(--ink)]">{isWorkPaper ? 'توقيت ورقة العمل:' : 'توقيت الإجازة:'}</label>
                         <div className="grid grid-cols-3 gap-2">
                             {HOURLY_LEAVE_TIMINGS.map(t => (
-                                <button key={t} onClick={() => set({ timing: t })}
+                                <button key={t} type="button" aria-pressed={timing === t} onClick={() => set({ timing: t })}
                                     className={`px-2 py-2.5 rounded-xl text-xs font-black border transition cursor-pointer ${timing === t ? pickedCls : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}>
                                     {t}
                                 </button>

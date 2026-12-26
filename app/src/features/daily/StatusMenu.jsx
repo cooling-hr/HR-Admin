@@ -10,7 +10,7 @@ const firstLetter = (label) => label.replace(/^[^\u0621-\u064A]+/, '')[0];
 // «موقف آخر ▾»: كل المواقف بمجموعاتها. القائمة في بوابة على body بموضع ثابت من الزر، فلا يقصّها إطار ولا تنكسر
 // بحركة الصف؛ وعلى الهاتف من أسفل الشاشة. الأسهم تنقل التركيز وحده، والتسجيل بالنقر أو Enter.
 export const StatusMenu = ({ ctx }) => {
-    const { name, value, defaultLabel, unknownValue, groups, onPick, reopenSame } = ctx;
+    const { name, value, defaultLabel, unknownValue, groups, onPick, reopenSame, extraValue } = ctx;
     const [open, setOpen] = React.useState(false);
     const [style, setStyle] = React.useState(undefined);
     const buttonRef = React.useRef(null);
@@ -100,7 +100,7 @@ export const StatusMenu = ({ ctx }) => {
     };
 
     const item = (option) => (
-        <button key={option.value} type="button" role="menuitemradio" aria-checked={option.value === value} tabIndex={-1}
+        <button key={option.value} type="button" role="menuitemradio" aria-checked={option.value === value || (!!extraValue && option.value === extraValue)} tabIndex={-1}
             data-letter={firstLetter(option.label)} onClick={(e) => pick(e, option.value)}>
             {option.label}
         </button>

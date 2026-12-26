@@ -160,7 +160,8 @@ export const PreviewModal = ({ ctx }) => {
                                                         ) : (
                                                             // الملاحظات: الحقل يتسع لنصه (العرض الافتراضي ~20 حرفاً كان يقصّ «إجازة ذوي الاحتياجات الخاصة»)
                                                             <input type="text" value={value || ''} aria-label={key}
-                                                                size={key === 'الملاحظات' ? Math.max(20, String(value || '').length + 2) : undefined}
+                                                                size={key === 'الملاحظات' ? Math.max(20, String(value || '').length + 2)
+                                                                    : !names && 'الموقف اليومي' in row ? Math.max(4, String(value || '').length + 1) : undefined}
                                                                 onChange={(e) => updateCell(idx, key, e.target.value)}
                                                                 // كشف الموقف اليومي: كل حقل بعرض نصه، فالعرض المتساوي كان يقصّ الاسم والموقف
                                                                 className={`editable-cell${!names && 'الموقف اليومي' in row ? ' w-auto min-w-full [field-sizing:content]' : ''}`} />
