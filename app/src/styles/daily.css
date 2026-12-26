@@ -127,6 +127,7 @@
   .dy-menu button:hover, .dy-menu button:focus { background: var(--action-tint); }
   .dy-menu button:focus-visible { outline-offset: -2px; }
   .dy-menu button[aria-checked="true"] { font-weight: 600; color: var(--action-ink); }
+  .dy-menu .dy-menu-cancel { font-weight: 600; color: var(--danger); }
   .dy-menu button[aria-checked="true"]::after { content: '✓'; flex-shrink: 0; }
   .dy-menu-h { margin-top: 4px; padding: 6px 10px 2px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-2); }
 

@@ -91,6 +91,7 @@ export const DailyRow = ({ ctx }) => {
                 )}
                 <StatusMenu ctx={{ name, value: menuValue, extraValue: extra?.kind, groups, onPick: record,
                     reopenSame: isOverride && COMBINABLE_STATUSES.includes(menuValue),
+                    recordedCount: isOverride ? (extra ? 2 : 1) : 0,
                     defaultLabel: getEmployeeDefaultNaturalStatus(emp, dateStr),
                     unknownValue: isOverride && !knownValues.has(menuValue) ? menuValue : null }} />
             </div>

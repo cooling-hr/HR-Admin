@@ -10,7 +10,7 @@ const firstLetter = (label) => label.replace(/^[^\u0621-\u064A]+/, '')[0];
 // «موقف آخر ▾»: كل المواقف بمجموعاتها. القائمة في بوابة على body بموضع ثابت من الزر، فلا يقصّها إطار ولا تنكسر
 // بحركة الصف؛ وعلى الهاتف من أسفل الشاشة. الأسهم تنقل التركيز وحده، والتسجيل بالنقر أو Enter.
 export const StatusMenu = ({ ctx }) => {
-    const { name, value, defaultLabel, unknownValue, groups, onPick, reopenSame, extraValue } = ctx;
+    const { name, value, defaultLabel, unknownValue, groups, onPick, reopenSame, extraValue, recordedCount = 0 } = ctx;
     const [open, setOpen] = React.useState(false);
     const [style, setStyle] = React.useState(undefined);
     const buttonRef = React.useRef(null);
@@ -99,8 +99,14 @@ export const StatusMenu = ({ ctx }) => {
         if (byPointer) refocusMainSearch();
     };
 
+    // لليوم موقف مسجَّل: «الافتراضي» هو إلغاؤه، فيُسمّى به (سأل أسامة 2026-12-26 كيف يُلغى موقف أُدخل خطأً)
+    const defaultItem = recordedCount
+        ? { value: 'default', cancels: true, label: `↩️ ${recordedCount > 1 ? 'إلغاء الموقفين' : 'إلغاء الموقف'} (الافتراضي: ${defaultLabel})` }
+        : { value: 'default', label: `⚙️ الافتراضي (${defaultLabel})` };
+
     const item = (option) => (
         <button key={option.value} type="button" role="menuitemradio" aria-checked={option.value === value || (!!extraValue && option.value === extraValue)} tabIndex={-1}
+            className={option.cancels ? 'dy-menu-cancel' : undefined}
             data-letter={firstLetter(option.label)} onClick={(e) => pick(e, option.value)}>
             {option.label}
         </button>
@@ -115,7 +121,7 @@ export const StatusMenu = ({ ctx }) => {
             {open && ReactDOM.createPortal(
                 <div ref={menuRef} role="menu" dir="rtl" aria-label={`الموقف اليومي — ${name}`} className="dy dy-menu no-print"
                     style={style} onKeyDown={onKeyDown}>
-                    {item({ value: 'default', label: `⚙️ الافتراضي (${defaultLabel})` })}
+                    {item(defaultItem)}
                     {unknownValue && item({ value: unknownValue, label: unknownValue })}
                     {groups.map(group => (
                         <div key={group.label} role="group" aria-label={group.label}>
