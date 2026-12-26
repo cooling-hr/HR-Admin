@@ -4,6 +4,7 @@ import { localDateStr, getArabicDayName, ARABIC_MONTH_NAMES } from '../../core/d
 import { findTab, tabHref } from './navSections';
 import { NavBadge } from './NavBadge';
 import { ROLE_ICONS } from './UserMenu';
+import { OccasionIcon } from '../auth/OccasionDecor';
 
 const PHONE_BUTTON = 'md:hidden flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg border border-[color:var(--border)] bg-[var(--surface)] text-base cursor-pointer';
 
@@ -16,7 +17,7 @@ const todayLabel = () => {
 // الشريط العلوي: تبويبات القسم والبحث وشارة الحفظ، وفي الرئيسية لوحة التاريخ.
 // الحالة في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه عبر ctx صريح. يُرسم دائماً فيبقى --nav-h صحيحاً.
 export const TopBar = ({ ctx }) => {
-    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
+    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
     const tabsRef = React.useRef(null);
     const rowRef = React.useRef(null);
     const markerRef = React.useRef(null);
@@ -116,7 +117,8 @@ export const TopBar = ({ ctx }) => {
                     <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
                 </div>
                 {!section && (
-                    <div className="order-1 md:order-3 flex-shrink-0 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]">
+                    <div className="order-1 md:order-3 flex-shrink-0 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>
+                        {occasion && <><OccasionIcon occasion={occasion} /><span className="sr-only">{occasion.title}، </span>{' '}</>}
                         {todayLabel()}
                     </div>
                 )}

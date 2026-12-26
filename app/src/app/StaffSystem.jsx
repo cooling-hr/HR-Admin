@@ -326,6 +326,7 @@ const BUILD_LABEL = (() => {
             const holidayAlertsToday = localDateStr();
             const pendingHijri = useMemo(() => pendingHijriHolidays(officialHolidays, holidayAlertsToday), [officialHolidays, holidayAlertsToday]);
             const upcomingHolidays = useMemo(() => upcomingHolidayRanges(officialHolidays, holidayAlertsToday), [officialHolidays, holidayAlertsToday]);
+            const occasion = useMemo(() => occasionFor(holidayAlertsToday, officialHolidays), [officialHolidays, holidayAlertsToday]);
 
             // حالات نافذة العطل الرسمية والأعياد المتعددة الأيام
             const [showHolidaysModal, setShowHolidaysModal] = useState(false);
@@ -5857,7 +5858,7 @@ return (
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
-                    {(showWelcome || !splashGone) && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, leaving: !showWelcome, occasion: occasionFor(localDateStr(), officialHolidays), org, proceedFromWelcome }} />}
+                    {(showWelcome || !splashGone) && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, leaving: !showWelcome, occasion, org, proceedFromWelcome }} />}
 
                     <AuthViews.PinScreen ctx={{ showPinScreen, getDevicePinLocks, selectedPinUid, setSelectedPinUid, pinInput, setPinInput, pinError, setPinError, setPinAttempts, isCheckingLogin, handlePinLogin, useAnotherAccount, pendingTakeover, confirmSessionTakeover, cancelSessionTakeover }} />
 
@@ -5868,9 +5869,9 @@ return (
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
-                    <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
+                    <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
+                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {tableFilter && <TableFilterChip ctx={{ clearTableFilter, tableFilter }} />}

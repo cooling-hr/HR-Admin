@@ -39,6 +39,10 @@
   /* زخرفة المناسبة على شاشة الترحيب (OccasionDecor): تمايل هادئ، وثلج يتساقط */
   .occasion-sway { animation: occasionSway 4s ease-in-out infinite; transform-origin: top center; }
   @keyframes occasionSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  /* شارة التهنئة: تدخل بعد ما تحتها ثم تتوهج بهدوء */
+  .occasion-banner { animation: splashIn 700ms cubic-bezier(0.22, 1, 0.36, 1) 500ms backwards; }
+  .occasion-glow { animation: splashIn 700ms cubic-bezier(0.22, 1, 0.36, 1) 500ms backwards, occasionGlow 2.6s ease-in-out 1.2s infinite; }
+  @keyframes occasionGlow { 0%, 100% { box-shadow: 0 0 10px rgb(252 211 77 / 0.35); } 50% { box-shadow: 0 0 28px rgb(252 211 77 / 0.85); } }
   .occasion-fall { animation: occasionFall 10s linear infinite; }
   @keyframes occasionFall { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
 }

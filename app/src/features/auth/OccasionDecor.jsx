@@ -72,6 +72,31 @@ const SCENES = {
     labour: [...corners('🛠️', '⚙️', '⚙️', '👷'), ...sides('👷', '🛠️')],
 };
 
+// رمز المناسبة المصغّر: على شارة التهنئة، وبجانب التاريخ، وعلى زاوية شعار الشريط الجانبي
+const ICONS = {
+    winter: '🎄', fitr: '🌙', adha: '🕋', mawlid: '🌙', 'hijri-new-year': '🌙', ghadir: '🌙',
+    ashura: <BlackRibbon />, baath: <BlackRibbon />, army: <IraqFlag />, nowruz: '🌷', labour: '🛠️',
+};
+
+export const OccasionIcon = ({ occasion }) => <span aria-hidden="true" className="inline-block leading-none">{ICONS[occasion.key]}</span>;
+
+const SantaHat = () => (
+    <svg viewBox="0 0 64 52" width="34" height="28" aria-hidden="true">
+        <path d="M10 40C12 18 26 4 40 6C52 8 56 18 56 30C50 22 46 20 42 20C46 26 48 32 49 40Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.5" strokeLinejoin="round" />
+        <rect x="5" y="37" width="50" height="11" rx="5.5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
+        <circle cx="56" cy="32" r="6.5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
+    </svg>
+);
+
+// فوق شعار الشريط الجانبي: قبعة بابا نويل في موسم الميلاد، وشارة صغيرة في غيره
+export const OccasionEmblem = ({ occasion }) => occasion.key === 'winter' ? (
+    <span aria-hidden="true" className="absolute -top-[9px] -right-[9px] rotate-[18deg] pointer-events-none"><SantaHat /></span>
+) : (
+    <span aria-hidden="true" className="absolute -bottom-1 -left-1 w-6 h-6 rounded-full bg-[#fff] text-sm flex items-center justify-center shadow pointer-events-none">
+        <OccasionIcon occasion={occasion} />
+    </span>
+);
+
 const FLAKES = Array.from({ length: 30 }, (_, i) => ({
     left: (i * 37 + 3) % 100,
     top: (i * 53 + 7) % 100,
@@ -88,7 +113,7 @@ export const OccasionDecor = ({ occasion }) => (
             </span>
         ))}
         {(SCENES[occasion.key] || []).map(([art, top, x, scale, wide, fromRight], i) => (
-            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : top > 50 ? 'block max-[359px]:hidden' : 'block'}`}
+            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : 'block max-[359px]:hidden'}`}
                 style={{ top: `${top}%`, [fromRight ? 'right' : 'left']: `${x}%`, fontSize: `calc(clamp(30px, 4.6vw, 68px) * ${scale})` }}>
                 {/* الحداد ساكن */}
                 <span className={`inline-block ${occasion.mourning ? '' : 'occasion-sway'}`} style={{ animationDelay: `${-i * 0.7}s` }}>{art}</span>
