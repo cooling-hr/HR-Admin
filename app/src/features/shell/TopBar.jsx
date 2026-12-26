@@ -4,9 +4,12 @@ import { localDateStr, getArabicDayName, ARABIC_MONTH_NAMES } from '../../core/d
 import { findTab, tabHref } from './navSections';
 import { NavBadge } from './NavBadge';
 import { ROLE_ICONS } from './UserMenu';
-import { OccasionIcon } from '../auth/OccasionDecor';
+import { OccasionIcon, TitleHat } from '../auth/OccasionDecor';
 
 const PHONE_BUTTON = 'md:hidden flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg border border-[color:var(--border)] bg-[var(--surface)] text-base cursor-pointer';
+
+// رمز المناسبة بجانب التاريخ أكبر من ملصقه ويتجاوز حدّيه؛ الشريط والعلم المرسومان أطول من الرمز التعبيري فخطّهما أصغر
+const DAY_ICON_SIZE = { ashura: 'text-[28px]', baath: 'text-[28px]', army: 'text-[26px]' };
 
 const todayLabel = () => {
     const today = localDateStr();
@@ -70,7 +73,10 @@ export const TopBar = ({ ctx }) => {
             <div className="flex flex-wrap md:flex-nowrap items-center gap-x-3 md:gap-x-2 px-3 md:px-5 md:h-[53px]">
                 {!section ? (
                     <>
-                        <h1 className="sr-only md:not-sr-only md:order-1 md:flex-shrink-0 md:whitespace-nowrap text-[15px] font-semibold text-[color:var(--ink)]">نظام إدارة الملاك</h1>
+                        <h1 className="sr-only md:not-sr-only md:order-1 md:flex-shrink-0 md:whitespace-nowrap text-[15px] font-semibold text-[color:var(--ink)]">
+                            {/* ينزل العنوان قليلاً في موسم الميلاد فتتسع القبعة فوقه دون أن تغطي نقاط حروفه */}
+                            <span className={`relative ${occasion?.key === 'winter' ? 'top-[4px]' : ''}`}>نظام إدارة الملاك{occasion?.key === 'winter' && <TitleHat />}</span>
+                        </h1>
                     </>
                 ) : (
                     <>
@@ -118,7 +124,13 @@ export const TopBar = ({ ctx }) => {
                 </div>
                 {!section && (
                     <div className="order-1 md:order-3 flex flex-shrink-0 items-center gap-1.5 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>
-                        {occasion && <><OccasionIcon occasion={occasion} /><span className="sr-only">{occasion.title}، </span></>}
+                        {occasion && (
+                            <>
+                                {/* الهامش السالب يُبقي ارتفاع الملصق كما هو */}
+                                <span aria-hidden="true" className={`flex -my-3 leading-none ${DAY_ICON_SIZE[occasion.key] || 'text-[30px] md:text-[40px]'}`}><OccasionIcon occasion={occasion} /></span>
+                                <span className="sr-only">{occasion.title}، </span>
+                            </>
+                        )}
                         {todayLabel()}
                     </div>
                 )}

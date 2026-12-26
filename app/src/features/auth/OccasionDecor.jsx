@@ -72,7 +72,7 @@ const SCENES = {
     labour: [...corners('🛠️', '⚙️', '⚙️', '👷'), ...sides('👷', '🛠️')],
 };
 
-// رمز المناسبة المصغّر: على شارة التهنئة، وبجانب التاريخ، وعلى زاوية شعار الشريط الجانبي
+// رمز المناسبة: على شارة التهنئة، وبجانب التاريخ، وعلى زاوية شعار الشريط الجانبي
 const ICONS = {
     winter: '🎄', fitr: '🌙', adha: '🕋', mawlid: '🌙', 'hijri-new-year': '🌙', ghadir: '🌙',
     ashura: <BlackRibbon />, baath: <BlackRibbon />, army: <IraqFlag />, nowruz: '🌷', labour: '🛠️',
@@ -81,17 +81,20 @@ const ICONS = {
 export const OccasionIcon = ({ occasion }) => <span aria-hidden="true" className="inline-block leading-none">{ICONS[occasion.key]}</span>;
 
 const SantaHat = () => (
-    <svg viewBox="0 0 64 52" width="34" height="28" aria-hidden="true">
+    <svg viewBox="0 0 64 52" width="30" height="24.4" aria-hidden="true">
         <path d="M10 40C12 18 26 4 40 6C52 8 56 18 56 30C50 22 46 20 42 20C46 26 48 32 49 40Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.5" strokeLinejoin="round" />
         <rect x="5" y="37" width="50" height="11" rx="5.5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
         <circle cx="56" cy="32" r="6.5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
     </svg>
 );
 
-// فوق شعار الشريط الجانبي: قبعة بابا نويل في موسم الميلاد، وشارة صغيرة في غيره
-export const OccasionEmblem = ({ occasion }) => occasion.key === 'winter' ? (
-    <span aria-hidden="true" className="absolute -top-[9px] -right-[9px] rotate-[18deg] pointer-events-none"><SantaHat /></span>
-) : (
+// قبعة بابا نويل على أول العنوان «نظام إدارة الملاك»، لا على شعار الشركة: ألوانه تقارب ألوانها
+export const TitleHat = () => (
+    <span aria-hidden="true" className="absolute -top-[17px] -right-[18px] rotate-[18deg] pointer-events-none"><SantaHat /></span>
+);
+
+// شارة صغيرة على شعار الشريط الجانبي، إلا في موسم الميلاد
+export const OccasionEmblem = ({ occasion }) => occasion.key === 'winter' ? null : (
     <span aria-hidden="true" className="absolute -bottom-1 -left-1 w-6 h-6 rounded-full bg-[#fff] text-xs flex items-center justify-center shadow pointer-events-none">
         <OccasionIcon occasion={occasion} />
     </span>
