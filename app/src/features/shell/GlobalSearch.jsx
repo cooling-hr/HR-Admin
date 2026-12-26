@@ -194,10 +194,12 @@ export const GlobalSearch = ({ ctx }) => {
 
     const renderItem = (item, i) => {
         const on = i === chosen;
+        // اللمس لا تحويم فيه، ونقرة الاسم تفتحه: زر «⋯» يُظهر أزرار أقسام هذا المنتسب
+        const more = item.type === 'person' && !on && !finePointer;
         return (
             <li key={item.key} data-chosen={on ? '' : undefined} {...pointerProps(i)} className={`border-b border-[color:var(--border)] last:border-b-0 ${on ? 'bg-[var(--action-tint)]' : ''}`}>
-                <div className={item.type === 'person' ? 'md:flex md:items-center' : item.type === 'group' ? 'flex items-center' : ''}>
-                    <button type="button" onClick={() => choose(item)} className={`${ROW} text-[color:var(--ink)] ${item.type === 'person' ? 'md:flex-1 md:min-w-0' : item.type === 'group' ? 'flex-1 min-w-0' : ''}`}>
+                <div className={more || item.type === 'group' ? 'flex items-center' : item.type === 'person' ? 'md:flex md:items-center' : ''}>
+                    <button type="button" onClick={() => choose(item)} className={`${ROW} text-[color:var(--ink)] ${more || item.type === 'group' ? 'flex-1 min-w-0' : item.type === 'person' ? 'md:flex-1 md:min-w-0' : ''}`}>
                         {item.type === 'person' && (
                             <>
                                 <span className="block text-sm font-black md:truncate">{item.name}</span>
@@ -227,6 +229,10 @@ export const GlobalSearch = ({ ctx }) => {
                             className="flex-shrink-0 px-3 py-2 text-xs font-bold whitespace-nowrap cursor-pointer text-[color:var(--action-ink)] underline underline-offset-4">
                             <span aria-hidden="true">📋 </span>الأسماء
                         </button>
+                    )}
+                    {more && (
+                        <button type="button" onClick={() => setActive(i)} aria-label={`أقسام ${item.name}`}
+                            className="flex-shrink-0 w-11 self-stretch text-lg font-black cursor-pointer text-[color:var(--action-ink)]">⋯</button>
                     )}
                     {/* على الحاسبة بجانب الاسم بلا أيقونات، فلا يتغير ارتفاع الصف ولا تقفز الصفوف من تحت المؤشر؛ وعلى الهاتف تحته */}
                     {item.type === 'person' && on && (

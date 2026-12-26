@@ -602,7 +602,7 @@ export const editionTexts = {
     credentialColumn: 'معرّف Firebase (UID)',
     editionLabel: 'Enterprise Cloud Edition',
     // يُلحق برسالة حفظ الموظف: الرسالة تظهر قبل وصول الحفظ إلى السحابة، فلا تُفهم أنه وصل
-    saveNote: '\n\nحُفظ على هذا الجهاز، والسحابة تُحدَّث الآن. يظهر وقت وصولها في الشريط العلوي «حُفظ».',
+    saveNote: '\n\nحُفظ على هذا الجهاز، والسحابة تُحدَّث الآن. يظهر وقت وصولها في الشريط العلوي «حُفظ» (على الهاتف: اضغط النقطة في الأعلى).',
 };
 
 // أنواع الصلاحية أربعة هنا: يُضاف دور «إداري» (manager) الذي لا وجود له أوفلاين.
@@ -643,7 +643,7 @@ export const OfflineBanner = ({ ctx }) => {
     if (justReconnected) {
         return (
             <div role="status" aria-live="polite" className="no-print fixed bottom-[var(--tabbar-h)] start-[var(--rail-w)] end-0 z-40 px-4 py-3 bg-emerald-700 text-white shadow-2xl text-sm font-bold text-center leading-relaxed">
-                ✅ عاد الاتصال بالإنترنت. ما لم يُحفظ من تعديلاتك يُرسل إلى السحابة تلقائياً، وتأكد من ظهور «حُفظ» في الشريط العلوي.
+                ✅ عاد الاتصال بالإنترنت. ما لم يُحفظ من تعديلاتك يُرسل إلى السحابة تلقائياً، وتأكد من ظهور «حُفظ» في الشريط العلوي (على الهاتف: اضغط النقطة في الأعلى).
             </div>
         );
     }
