@@ -6,5 +6,6 @@ import '../../styles/bars.css';
 import '../../styles/daily.css';
 import '../../styles/people.css';
 import '../../styles/names.css';
+import '../../styles/help.css';
 import '../../styles/motion.css';
 import './App.jsx';

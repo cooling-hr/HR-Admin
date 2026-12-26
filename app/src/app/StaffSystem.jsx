@@ -58,6 +58,7 @@ import { TopBar } from '../features/shell/TopBar';
 import { TableFilterChip } from '../features/shell/TableFilterChip';
 import { matchesRecordText } from '../domain/staffSearch';
 import { UserMenu } from '../features/shell/UserMenu';
+import { HelpWindow } from '../features/help/HelpWindow';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
 import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
@@ -70,6 +71,7 @@ import { ensureLibs } from '../core/lazyLibs';
 
 // بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
 // المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
+const APP_VERSION = 'v11.0';
 const BUILD_LABEL = (() => {
     const d = new Date(__BUILD_ID__ + 3 * 3600 * 1000);
     const p = (n) => String(n).padStart(2, '0');
@@ -254,6 +256,7 @@ const BUILD_LABEL = (() => {
                 if (target) target.focus({ preventScroll: true });
             }, [navTab]);
             const [showUserMenu, setShowUserMenu] = useState(false);
+            const [showHelp, setShowHelp] = useState(false);
             // ارتفاع الشريط الملتصق الحيّ في متغيّر CSS على <html> (--nav-h). يتغيّر بين سطر وسطرين
             // (صفّ تصفية الملاك، أو تبويبات لا تتسع في سطر) ويلتفّ على الشاشات الضيّقة، فكل ما يلتصق تحته أو
             // يقفز مراعياً له يقرؤه من هنا لا من رقم ثابت. رقمان ثابتان (68px للوحة الوحدات و150px
@@ -5792,6 +5795,7 @@ const BUILD_LABEL = (() => {
             useEscapeClose(!!pendingShiftConfirm, () => setPendingShiftConfirm(null));
             useEscapeClose(!!quickPeriod, () => setQuickPeriod(null));
             useEscapeClose(showUserMenu, () => setShowUserMenu(false));
+            useEscapeClose(showHelp, () => setShowHelp(false));
             // وما دام ملف المنتسب فوق النتائج فـEsc له وحده
             useEscapeClose(showPreview && !showEditModal, () => setShowPreview(false));
             // العنوان خاص بالمعاينة المفتوحة، وخلوّه يعني أعمدة قابلة للتخصيص وتصديراً بها، فيُصفَّر
@@ -5863,8 +5867,8 @@ return (
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
-                    <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
+                    <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowHelp, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
+                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {tableFilter && <TableFilterChip ctx={{ clearTableFilter, tableFilter }} />}
@@ -5932,6 +5936,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
+            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, pendingHourlyLeave, setPendingHourlyLeave }} />}
@@ -5959,7 +5964,7 @@ return (
                     {/* تذييل الرئيسية و«الملاك» سطر واحد (home.css): أعمدتهما بارتفاع الشاشة */}
                     <footer className={navTab === 'home' || navTab === 'staff' ? 'hm-foot' : 'bg-[var(--rail)] text-[color:var(--rail-ink)] mt-12 py-6 text-center'}>
                         {navTab !== 'home' && navTab !== 'staff' && <p>© 2026 {org.company} - {org.section}</p>}
-                        <p className="text-xs mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار v11.0 {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
+                        <p className="text-xs mt-2">👨‍💻 إعداد: المهندس أسامة خليل هاشم | الإصدار {APP_VERSION} {AuthViews.editionTexts.editionLabel} | <span className="whitespace-nowrap">البناء: <span dir="ltr" title={String(__BUILD_ID__)}>{BUILD_LABEL}</span></span></p>
                     </footer>
                 </div>
             );

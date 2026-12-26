@@ -1,0 +1,45 @@
+/* نافذة «دليل النظام»: عمود المواضيع ثم الموضوع، وعلى الهاتف قائمة اختيار فوقه. الألوان من المتغيرات فتنقلب ليلاً وحدها */
+@media screen {
+  .hp-win { display: flex; flex-direction: column; width: min(1000px, 100%); height: min(720px, 100%); overflow: hidden; outline: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 50px rgb(10 42 51 / .35); }
+  .hp-cols { display: flex; flex: 1; min-height: 0; }
+  .hp-nav { flex: 0 0 218px; overflow-y: auto; padding: 8px; background: var(--surface-muted); border-inline-end: 1px solid var(--border); }
+  .hp-g { padding: 9px 10px 3px; font-size: 12px; color: var(--ink-2); }
+  .hp-nav button { display: block; width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 14px; text-align: start; color: var(--ink); cursor: pointer; }
+  .hp-nav button:hover { background: var(--action-tint); }
+  .hp-nav button[aria-current] { background: var(--action); color: var(--on-action); font-weight: 600; }
+  .hp-nav button:focus-visible { outline-offset: -2px; }
+  .hp-body { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 26px 30px; line-height: 1.75; font-size: 15px; }
+  .hp-body:focus-visible { outline-offset: -3px; }
+  .hp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; }
+  .hp-top h3 { font-size: 21px; font-weight: 700; }
+  .hp-body a { color: var(--action-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .hp-lead { max-width: 68ch; margin: 4px 0 10px; color: var(--ink-2); }
+  .hp-body b { font-weight: 600; }
+  .hp-q { max-width: 68ch; padding-block: 11px; border-top: 1px solid var(--border); }
+  .hp-q h4 { font-size: 15.5px; font-weight: 700; }
+  .hp-q ol, .hp-q ul { padding-inline-start: 22px; }
+  .hp-q ol { list-style: decimal; }
+  .hp-q ul { padding-inline-start: 0; }
+  .hp-q ol li::marker { color: var(--action-ink); font-weight: 700; }
+  .hp-moved { width: 100%; border-collapse: collapse; }
+  .hp-moved th { padding: 6px 8px; font-size: 13px; font-weight: 600; text-align: start; color: var(--ink-2); border-bottom: 1px solid var(--border-strong); }
+  .hp-moved td { width: 50%; padding: 8px; vertical-align: top; border-bottom: 1px solid var(--border); line-height: 1.55; }
+  .hp-about div { display: flex; gap: 12px; padding-block: 8px; border-top: 1px solid var(--border); }
+  .hp-about dt { flex: 0 0 74px; color: var(--ink-2); }
+  .hp-about dd { min-width: 0; font-weight: 600; }
+  .hp-pick { display: none; }
+  .hp-open { display: flex; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0; height: 34px; padding-inline: 11px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .hp-mark { font-size: 17px; font-weight: 700; line-height: 1; color: var(--action-ink); }
+  .hp-open:hover { border-color: var(--action); color: var(--action-ink); }
+}
+
+@media screen and (max-width: 767.98px) {
+  .hp-win { height: 100%; }
+  .hp-nav { display: none; }
+  .hp-pick { display: block; margin: 10px 12px 0; height: 44px; padding-inline: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 16px; }
+  .hp-body { padding: 14px 14px 28px; }
+  .hp-open { width: 40px; height: 40px; padding: 0; border-color: var(--border); }
+}
+
+/* حين يضيق السطر بخمسة تبويبات تبقى العلامة وحدها */
+@media screen and (max-width: 1279.98px) { .hp-open span + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

@@ -55,7 +55,7 @@ export const StatusMenu = ({ ctx }) => {
     React.useEffect(() => {
         if (!open) return undefined;
         const menu = menuRef.current;
-        (menu.querySelector('[aria-checked="true"]') || menu.querySelector('[role="menuitemradio"]'))?.focus({ preventScroll: true });
+        (menu.querySelector('[aria-checked="true"]') || menu.querySelector('[role^="menuitem"]'))?.focus({ preventScroll: true });
         const current = document.activeElement;
         if (menu.contains(current)) current.scrollIntoView({ block: 'nearest' });
         const onOutside = (e) => {
@@ -72,7 +72,7 @@ export const StatusMenu = ({ ctx }) => {
     }, [open]);
 
     const onKeyDown = (e) => {
-        const items = [...menuRef.current.querySelectorAll('[role="menuitemradio"]')];
+        const items = [...menuRef.current.querySelectorAll('[role^="menuitem"]')];
         const at = items.indexOf(document.activeElement);
         let next = null;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
@@ -105,7 +105,8 @@ export const StatusMenu = ({ ctx }) => {
         : { value: 'default', label: `⚙️ الافتراضي (${defaultLabel})` };
 
     const item = (option) => (
-        <button key={option.value} type="button" role="menuitemradio" aria-checked={option.value === value || (!!extraValue && option.value === extraValue)} tabIndex={-1}
+        <button key={option.value} type="button" tabIndex={-1}
+            role={option.cancels ? 'menuitem' : 'menuitemradio'} aria-checked={option.cancels ? undefined : option.value === value || (!!extraValue && option.value === extraValue)}
             className={option.cancels ? 'dy-menu-cancel' : undefined}
             data-letter={firstLetter(option.label)} onClick={(e) => pick(e, option.value)}>
             {option.label}

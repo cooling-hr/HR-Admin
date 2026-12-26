@@ -20,7 +20,7 @@ const todayLabel = () => {
 // الشريط العلوي: تبويبات القسم والبحث وشارة الحفظ، وفي الرئيسية لوحة التاريخ.
 // الحالة في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه عبر ctx صريح. يُرسم دائماً فيبقى --nav-h صحيحاً.
 export const TopBar = ({ ctx }) => {
-    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
+    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
     const tabsRef = React.useRef(null);
     const rowRef = React.useRef(null);
     const markerRef = React.useRef(null);
@@ -55,6 +55,10 @@ export const TopBar = ({ ctx }) => {
     const extras = (
         <div className={`order-1 md:order-4 ms-auto ${section ? '' : 'md:ms-0'} flex items-center gap-1.5 flex-shrink-0 py-2 md:py-0 md:[&:not(:has(>:not([data-phone])))]:hidden`}>
             <AuthViews.HeaderExtras ctx={{ cloudSyncStatus, syncStatus, setShowSyncModal, isOffline }} />
+            {/* على الهاتف داخل «حسابي» لضيق السطر، إلا لزائر بلا حساب */}
+            <button type="button" className={`hp-open${currentUserRole ? ' max-md:hidden' : ''}`} onClick={() => setShowHelp(true)} aria-haspopup="dialog" title="دليل النظام: شرح هذه الشاشة وبقية الشاشات">
+                <span aria-hidden="true" className="hp-mark">؟</span><span>مساعدة</span>
+            </button>
             <button type="button" data-phone="" onClick={() => setIsDarkTheme(window.__toggleHrTheme())} className={PHONE_BUTTON}
                 title={isDarkTheme ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي (الطباعة تبقى بيضاء دائماً)'}
                 aria-label={isDarkTheme ? 'نهاري' : 'ليلي'}>

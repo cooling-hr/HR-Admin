@@ -7,7 +7,7 @@ const ROLE_NAMES = { admin: 'مدير النظام', manager: 'إداري', oper
 // قائمة «حسابي»: يفتحها الشريط الجانبي وصف الهاتف. تُرسم خارج الشريطين كي لا يحبسها سياق تراصهما.
 // الأرشيف والحسابات يُستخدمان مرة في الشهر، فمكانهما هنا لا فوق العمل اليومي.
 export const UserMenu = ({ ctx }) => {
-    const { AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowRestoreCenterModal, setShowUserMenu, showUserMenu } = ctx;
+    const { AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowHelp, setShowRestoreCenterModal, setShowUserMenu, showUserMenu } = ctx;
     const open = showUserMenu && !!currentUserRole;
     const panelRef = React.useRef(null);
     // القائمة بعيدة عن زرها في ترتيب الصفحة: التركيز يدخلها عند الفتح، ويعود إلى الزر عند الإغلاق
@@ -50,7 +50,11 @@ export const UserMenu = ({ ctx }) => {
                         </button>
                     </div>
                 )}
-                {/* على الهاتف لا مكان للخروج في الشريط السفلي */}
+                {/* على الهاتف لا مكان لهما في الشريطين */}
+                <button type="button" onClick={() => { setShowUserMenu(false); setShowHelp(true); }}
+                    className="md:hidden mt-1.5 w-full text-right px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-[color:var(--ink)] border-t border-[color:var(--border)] flex items-center gap-2 cursor-pointer">
+                    <span aria-hidden="true">📖</span><span>مساعدة ودليل النظام</span>
+                </button>
                 <button type="button" onClick={() => { setShowUserMenu(false); handleLogout(); }} title="تسجيل الخروج أو تبديل المستخدم"
                     className="md:hidden mt-1.5 w-full text-right px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-[color:var(--ink)] border-t border-[color:var(--border)] flex items-center gap-2 cursor-pointer">
                     <span aria-hidden="true">🚪</span><span>خروج</span>
