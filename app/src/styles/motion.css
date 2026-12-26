@@ -35,6 +35,12 @@
   @keyframes splashIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
   .splash-out { animation: splashOut 380ms ease-in forwards; }
   @keyframes splashOut { to { opacity: 0; transform: translateY(-4%); } }
+
+  /* زخرفة المناسبة على شاشة الترحيب (OccasionDecor): تمايل هادئ، وثلج يتساقط */
+  .occasion-sway { animation: occasionSway 4s ease-in-out infinite; transform-origin: top center; }
+  @keyframes occasionSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .occasion-fall { animation: occasionFall 10s linear infinite; }
+  @keyframes occasionFall { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
 }
 
 /* أثناء الانسحاب لا تعترض الشاشة النقر على الرئيسية، ولمن يقلّل الحركة تختفي فوراً */

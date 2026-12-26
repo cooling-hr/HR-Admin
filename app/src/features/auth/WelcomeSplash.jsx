@@ -1,14 +1,18 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
+import { OccasionDecor } from './OccasionDecor';
 
 // شاشة الترحيب عند فتح النظام: تدخل مرة ثم تسكن، وتنسحب بعد الدخول (styles/motion.css). الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const WelcomeSplash = ({ ctx }) => {
-    const { editionLabel, leaving, org, proceedFromWelcome } = ctx;
+    const { editionLabel, leaving, occasion, org, proceedFromWelcome } = ctx;
+    // مناسبة الحداد بلا ألوان احتفال
+    const background = occasion?.mourning ? 'from-slate-900 via-slate-800 to-slate-900' : 'from-blue-900 via-indigo-900 to-purple-900';
     return (
-        <div className={`fixed inset-0 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex z-50 overflow-auto ${leaving ? 'splash-out' : ''}`}
+        <div className={`fixed inset-0 bg-gradient-to-br ${background} flex z-50 overflow-auto ${leaving ? 'splash-out' : ''}`}
             {...(leaving ? { 'aria-hidden': 'true', inert: '' } : {})}>
-            <div className="text-center text-white px-8 m-auto">
+            {occasion && <OccasionDecor occasion={occasion} />}
+            <div className="relative text-center text-white px-8 m-auto">
                 {/* شعار الشركة */}
                 <div className="splash-in" style={{ '--i': 0 }}>
                     <div className="mb-3 flex justify-center">
@@ -40,22 +44,27 @@ export const WelcomeSplash = ({ ctx }) => {
                             <span className="bg-gradient-to-r from-blue-100 via-indigo-100 to-purple-100 bg-clip-text text-transparent">نظام إدارة الملاك المتكامل</span>
                         </h2>
                     </div>
-                    <div className="flex items-center justify-center gap-3 text-xs text-blue-300 mt-3 font-semibold">
-                        <span className="flex items-center gap-1">
-                            <span className="text-green-400">✓</span>
-                            <span>إدارة ذكية</span>
-                        </span>
-                        <span className="text-blue-400">•</span>
-                        <span className="flex items-center gap-1">
-                            <span className="text-green-400">✓</span>
-                            <span>تنظيم دقيق</span>
-                        </span>
-                        <span className="text-blue-400">•</span>
-                        <span className="flex items-center gap-1">
-                            <span className="text-green-400">✓</span>
-                            <span>كفاءة عالية</span>
-                        </span>
-                    </div>
+                    {/* تهنئة المناسبة تحل محل سطر الشعارات، فلا يزيد ارتفاع الشاشة */}
+                    {occasion ? (
+                        <p className={`text-sm leading-4 font-bold mt-3 ${occasion.mourning ? 'text-slate-200' : 'text-amber-200'}`}>{occasion.title}</p>
+                    ) : (
+                        <div className="flex items-center justify-center gap-3 text-xs text-blue-300 mt-3 font-semibold">
+                            <span className="flex items-center gap-1">
+                                <span className="text-green-400">✓</span>
+                                <span>إدارة ذكية</span>
+                            </span>
+                            <span className="text-blue-400">•</span>
+                            <span className="flex items-center gap-1">
+                                <span className="text-green-400">✓</span>
+                                <span>تنظيم دقيق</span>
+                            </span>
+                            <span className="text-blue-400">•</span>
+                            <span className="flex items-center gap-1">
+                                <span className="text-green-400">✓</span>
+                                <span>كفاءة عالية</span>
+                            </span>
+                        </div>
+                    )}
                 </div>
 
                 {/* معلومات المطور */}

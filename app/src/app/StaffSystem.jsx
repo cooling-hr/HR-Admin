@@ -34,6 +34,7 @@ import { EmployeeCardModal } from '../features/employees/EmployeeCardModal';
 import { NewEmployeeFormPrint } from '../features/employees/NewEmployeeFormPrint';
 import { HolidaysModal } from '../features/holidays/HolidaysModal';
 import { withFixedHolidays, fixedHolidayName, addDays, pendingHijriHolidays, upcomingHolidayRanges } from '../domain/holidays';
+import { occasionFor } from '../domain/occasions';
 import { CodesGuideModal } from '../features/units/CodesGuideModal';
 import { PeriodHistoryModal } from '../features/periods/PeriodHistoryModal';
 import { QuickPeriodModal } from '../features/periods/QuickPeriodModal';
@@ -5856,7 +5857,7 @@ return (
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
                     {/* Splash Screen - نافذة ترحيبية متحركة */}
-                    {(showWelcome || !splashGone) && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, leaving: !showWelcome, org, proceedFromWelcome }} />}
+                    {(showWelcome || !splashGone) && <WelcomeSplash ctx={{ editionLabel: AuthViews.editionTexts.editionLabel, leaving: !showWelcome, occasion: occasionFor(localDateStr(), officialHolidays), org, proceedFromWelcome }} />}
 
                     <AuthViews.PinScreen ctx={{ showPinScreen, getDevicePinLocks, selectedPinUid, setSelectedPinUid, pinInput, setPinInput, pinError, setPinError, setPinAttempts, isCheckingLogin, handlePinLogin, useAnotherAccount, pendingTakeover, confirmSessionTakeover, cancelSessionTakeover }} />
 
