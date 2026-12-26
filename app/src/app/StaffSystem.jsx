@@ -1811,7 +1811,7 @@ const BUILD_LABEL = (() => {
                     const oldHours = recorded && records[dateStr] && records[dateStr][empId];
                     setPendingHourlyLeave({ empId, dateStr, empName: emp ? emp.name : 'المنتسب', status, timing: (mine && mine.timing) || '',
                         hours: oldHours >= 1 && oldHours <= maxHours ? Number(oldHours) : (isOt ? maxHours : 2),
-                        maxHours, others, keep: others.length ? others[0].kind : '' });
+                        maxHours, others, keep: others.length ? others[0].kind : '', recorded: !!recorded });
                     return;
                 }
 
@@ -1863,6 +1863,30 @@ const BUILD_LABEL = (() => {
                 if (isOvertimeStatus(p.status)) write('overtimeHoursRecords', overtimeHoursRecords, setOvertimeHoursRecords, p.hours);
                 commitDailyStatusOverride(p.empId, p.dateStr, status, fresh);
                 setPendingHourlyLeave(null);
+            };
+
+            // زر الإلغاء في النافذة: يُحذف موقفها وحده. إن كان معه ثانٍ بقي الثاني (كاختيار «وحده» من نافذته)، وإلا فهو
+            // «إلغاء الموقف» نفسه. يُقرأ من أحدث حالة: موقف غيّره زميل والنافذة مفتوحة لا يُمحى
+            const removePendingStatus = () => {
+                const p = pendingHourlyLeave;
+                setPendingHourlyLeave(null);
+                if (!p || !p.recorded || !canRecordDaily()) return;
+                const raw = dailyStatusOverrides[p.dateStr] && dailyStatusOverrides[p.dateStr][p.empId];
+                const parts = dayPartsOf(p.empId, p.dateStr);
+                if (raw !== p.status && !parts.some(x => x.kind === p.status)) return;
+                const left = parts.filter(x => x.kind !== p.status);
+                if (!left.length) {
+                    setEmployeeDailyStatusOverride(p.empId, p.dateStr, 'default');
+                    return;
+                }
+                const { status, slot } = writeDayParts(left);
+                const fresh = {};
+                const hadSlot = !!hourlyLeaveTimings[p.dateStr] && hourlyLeaveTimings[p.dateStr][p.empId] !== undefined;
+                if (slot || hadSlot) {
+                    setHourlyLeaveTimings(prev => withDayValue(prev, p.dateStr, p.empId, slot));
+                    fresh.hourlyLeaveTimings = withDayValue(hourlyLeaveTimings, p.dateStr, p.empId, slot);
+                }
+                commitDailyStatusOverride(p.empId, p.dateStr, status, fresh);
             };
 
             // نسخة من سجل يومي (تاريخ ← موظف ← قيمة) بقيمة موظف واحد في يوم واحد، دون مسّ الأصل
@@ -5944,7 +5968,7 @@ return (
             {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
-            {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, pendingHourlyLeave, setPendingHourlyLeave }} />}
+            {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave }} />}
             {pendingShiftConfirm && <ShiftConfirmModal ctx={{ anchorDate, timeFormCodeEdits, dailyReportDate, dailyStatusOverrides, dataEntryOperator, hourlyLeaveRecords, hourlyLeaveTimings, mealAuthorizations, officialHolidays, overtimeHoursRecords, overtimeIds, pendingDeletionRequest, pendingShiftConfirm, pushDataToCloud, safeStorage, setAnchorDate, setPendingShiftConfirm, setThreeShiftAnchorSquad, setTwoShiftAnchorSquad, showCustomAlert, staff, systemUsers, threeShiftAnchorSquad, twoShiftAnchorSquad }} />}
 
             {pendingReturnPrompt && <ReturnPromptModal ctx={{ confirmReturn, pendingReturnPrompt }} />}

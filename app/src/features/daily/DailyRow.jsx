@@ -67,12 +67,12 @@ export const DailyRow = ({ ctx }) => {
                     // يفتح نافذتها للتعديل. والحالة الآتية من فترة مؤرَّخة لا تُكرَّر تعديلاً لليوم
                     const reopens = isOverride && COMBINABLE_STATUSES.includes(q.value);
                     const inert = active && !reopens;
-                    const editLabel = `تعديل ${q.value === 'دوام إضافي' ? 'ساعات' : q.value === 'إجازة زمنية' ? 'ساعات وتوقيت' : 'توقيت'} ${q.value}`;
+                    const editLabel = `تعديل ${q.value === 'دوام إضافي' ? 'ساعات' : q.value === 'إجازة زمنية' ? 'ساعات وتوقيت' : 'توقيت'} ${q.value}، أو ${q.value === 'دوام إضافي' ? 'إلغاؤه' : 'إلغاؤها'}`;
                     return (
                         <button key={q.value} type="button" aria-pressed={active} aria-disabled={inert}
                             className={active ? `dy-t-${statusChip(q.value).tone}` : undefined}
                             aria-label={`${active && reopens ? editLabel : q.value} — ${name}`}
-                            title={active ? (reopens ? editLabel : `الموقف الحالي: ${q.value}`) : `تسجيل ${q.value} لهذا اليوم`}
+                            title={active ? (reopens ? editLabel : `الموقف الحالي: ${q.value}${isOverride ? '. لإلغائه: «موقف آخر»' : ''}`) : `تسجيل ${q.value} لهذا اليوم`}
                             onClick={(e) => {
                                 if (inert) return;
                                 record(q.value);

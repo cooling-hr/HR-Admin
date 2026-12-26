@@ -12,8 +12,8 @@ const aloneLabel = (kind) => `${kind} ${kind === 'دوام إضافي' || kind =
 // الحالة (pendingHourlyLeave) والحفظ في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه عبر ctx صريح.
 // شرط الظهور يبقى عند موضع الاستدعاء. والقيم السابقة تصل من الطرف المطابق في موقف اليوم.
 export const HourlyLeaveModal = ({ ctx }) => {
-    const { confirmHourlyLeave, pendingHourlyLeave, setPendingHourlyLeave } = ctx;
-    const { empName, hours, timing, status, maxHours, others = [], keep } = pendingHourlyLeave;
+    const { confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave } = ctx;
+    const { empName, hours, timing, status, maxHours, others = [], keep, recorded } = pendingHourlyLeave;
     const isDuty = status === DUTY_STATUS;
     const isWorkPaper = status === 'ورقة عمل';
     const isOvertime = isOvertimeStatus(status);
@@ -31,6 +31,24 @@ export const HourlyLeaveModal = ({ ctx }) => {
                     </button>
                 ))}
             </div>
+        </div>
+    );
+
+    // موقف مسجَّل: يُلغى من هنا (سأل أسامة عن مكانه مرتين في 2026-12-26). وزر الخروج اسمه «إغلاق» عندها، لأن
+    // «إلغاء» كان يُقرأ إلغاءً للموقف وهو لا يغيّر شيئاً
+    const footer = (confirmProps) => (
+        <div className="p-4 bg-[var(--surface-muted)] border-t border-[color:var(--border)] flex flex-wrap gap-2 justify-end flex-shrink-0">
+            {recorded && (
+                <Button variant="danger" className="me-auto" onClick={removePendingStatus}>
+                    ↩️ إلغاء {isWorkPaper ? 'ورقة العمل' : isDuty ? 'الواجب' : isOvertime ? 'الإضافي' : 'الزمنية'}
+                </Button>
+            )}
+            <Button variant="primary" onClick={confirmHourlyLeave} {...confirmProps}>
+                ✅ تثبيت
+            </Button>
+            <Button variant="secondary" onClick={() => setPendingHourlyLeave(null)}>
+                {recorded ? 'إغلاق' : 'إلغاء'}
+            </Button>
         </div>
     );
 
@@ -55,14 +73,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                         </div>
                     </div>
 
-                    <div className="p-4 bg-[var(--surface-muted)] border-t border-[color:var(--border)] flex gap-2 justify-end flex-shrink-0">
-                        <Button variant="primary" onClick={confirmHourlyLeave} autoFocus>
-                            ✅ تثبيت
-                        </Button>
-                        <Button variant="secondary" onClick={() => setPendingHourlyLeave(null)}>
-                            إلغاء
-                        </Button>
-                    </div>
+                    {footer({ autoFocus: true })}
                 </div>
             </div>
         );
@@ -95,14 +106,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                         <p className="text-[11px] font-bold text-[color:var(--ink-2)]">يظهر نوع الواجب في عمود الملاحظات بكشف الموقف اليومي.</p>
                     </div>
 
-                    <div className="p-4 bg-[var(--surface-muted)] border-t border-[color:var(--border)] flex gap-2 justify-end flex-shrink-0">
-                        <Button variant="primary" onClick={confirmHourlyLeave}>
-                            ✅ تثبيت
-                        </Button>
-                        <Button variant="secondary" onClick={() => setPendingHourlyLeave(null)}>
-                            إلغاء
-                        </Button>
-                    </div>
+                    {footer()}
                 </div>
             </div>
         );
@@ -143,14 +147,7 @@ export const HourlyLeaveModal = ({ ctx }) => {
                     </div>
                 </div>
 
-                <div className="p-4 bg-[var(--surface-muted)] border-t border-[color:var(--border)] flex gap-2 justify-end flex-shrink-0">
-                    <Button variant="primary" onClick={confirmHourlyLeave} disabled={!isTimingValue}>
-                        ✅ تثبيت
-                    </Button>
-                    <Button variant="secondary" onClick={() => setPendingHourlyLeave(null)}>
-                        إلغاء
-                    </Button>
-                </div>
+                {footer({ disabled: !isTimingValue })}
             </div>
         </div>
     );
