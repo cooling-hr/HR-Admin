@@ -10,7 +10,7 @@ const firstLetter = (label) => label.replace(/^[^\u0621-\u064A]+/, '')[0];
 // «موقف آخر ▾»: كل المواقف بمجموعاتها. القائمة في بوابة على body بموضع ثابت من الزر، فلا يقصّها إطار ولا تنكسر
 // بحركة الصف؛ وعلى الهاتف من أسفل الشاشة. الأسهم تنقل التركيز وحده، والتسجيل بالنقر أو Enter.
 export const StatusMenu = ({ ctx }) => {
-    const { name, value, defaultLabel, unknownValue, groups, onPick } = ctx;
+    const { name, value, defaultLabel, unknownValue, groups, onPick, reopenSame } = ctx;
     const [open, setOpen] = React.useState(false);
     const [style, setStyle] = React.useState(undefined);
     const buttonRef = React.useRef(null);
@@ -89,11 +89,12 @@ export const StatusMenu = ({ ctx }) => {
         next?.focus();
     };
 
-    // اختيار المعلَّم أصلاً لا يكتب شيئاً، كقائمة الاختيار
+    // اختيار المعلَّم أصلاً لا يكتب شيئاً، كقائمة الاختيار. إلا reopenSame (من الأربعة وتعديل لليوم): يفتح نافذته
+    // ليُعدَّل أو يُجعل وحده
     const pick = (e, picked) => {
         const byPointer = e.detail > 0;
         close(true);
-        if (picked === value) return;
+        if (picked === value && !reopenSame) return;
         onPick(picked, !byPointer);
         if (byPointer) refocusMainSearch();
     };

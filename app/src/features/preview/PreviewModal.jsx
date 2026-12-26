@@ -150,12 +150,20 @@ export const PreviewModal = ({ ctx }) => {
                                                                 className="editable-cell">{value || ''}</div>
                                                         ) : key === 'ت' ? (
                                                             <span className="font-bold text-gray-700">{value}</span>
+                                                        ) : key === 'الملاحظات' && !names ? (
+                                                            // ملاحظات الأوراق تلتف (موقفان في اليوم يطيلانها): حقل input بسطر واحد كان يزاحم الأعمدة أو يُقصّ
+                                                            <div contentEditable suppressContentEditableWarning role="textbox" aria-label={key}
+                                                                onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                                                                onBlur={(e) => { const t = e.currentTarget.textContent || ''; if (t !== String(value || '')) updateCell(idx, key, t); }}
+                                                                onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/^\s*[\r\n]+|[\r\n]+\s*$/g, '').replace(/\s*[\r\n]+\s*/g, ' ')); }}
+                                                                className={`editable-cell min-h-[1.6em] break-words ${value ? 'min-w-[11rem]' : 'min-w-[6rem]'}`}>{value || ''}</div>
                                                         ) : (
                                                             // الملاحظات: الحقل يتسع لنصه (العرض الافتراضي ~20 حرفاً كان يقصّ «إجازة ذوي الاحتياجات الخاصة»)
                                                             <input type="text" value={value || ''} aria-label={key}
                                                                 size={key === 'الملاحظات' ? Math.max(20, String(value || '').length + 2) : undefined}
                                                                 onChange={(e) => updateCell(idx, key, e.target.value)}
-                                                                className="editable-cell" />
+                                                                // كشف الموقف اليومي: كل حقل بعرض نصه، فالعرض المتساوي كان يقصّ الاسم والموقف
+                                                                className={`editable-cell${!names && 'الموقف اليومي' in row ? ' w-auto min-w-full [field-sizing:content]' : ''}`} />
                                                         )}
                                                     </td>
                                                 );

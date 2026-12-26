@@ -22,7 +22,7 @@ const TABLE_ONLY = ['onDuty', 'morning', 'day12', 'night12', 'shift24', 'off'];
 
 // الموقف اليومي: جدول «كل الوحدات»، أو صفوف وحدة أو عدد. يرسم فقط؛ الحالة في StaffSystem (useDailyView).
 export const DailyScreen = ({ ctx }) => {
-    const { endLegacyStatus, org, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId } = ctx;
+    const { endLegacyStatus, org, staff, selectedUnit, setSelectedUnit, dailyView, dailyBoard, dailyReportDate, setDailyReportDate, lockedSections, periodAlerts, periodSearchQuery, setPeriodSearchQuery, timeFormCodeEdits, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, setUnitBulkStatus, openMultiDayPeriod, canEdit, anchorDate, threeShiftAnchorSquad, twoShiftAnchorSquad, officialHolidays, setShowHolidaysModal, setPendingShiftConfirm, downloadDailyReport, openDailyReport, staffRaw, setManyDailyStatus, timeCellOf, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, setPeriodHistoryEmpId, setAskReturnId, getEmployeeDayExtra } = ctx;
     const dateStr = dailyReportDate;
     const units = unitNames(org);
     const searching = !!periodSearchQuery.trim();
@@ -48,7 +48,7 @@ export const DailyScreen = ({ ctx }) => {
         if (filter === 'ret') return retIds.has(s.id);
         if (filter === 'long') return isLongOrMaternityLeave(status);
         if (filter === 'off') return !isOnDuty(status);
-        if (filter && filter !== 'names') return boardKeysOf(status).includes(filter);
+        if (filter && filter !== 'names') return boardKeysOf(status, getEmployeeDayExtra(s, dateStr)?.kind).includes(filter);
         // «الجميع»: من في إجازة طويلة أو أمومة لا يظهر إلا إن فُتح صفه بقفزة أو بحث
         return !isLongOrMaternityLeave(status);
     };
@@ -134,7 +134,7 @@ export const DailyScreen = ({ ctx }) => {
         <React.Fragment key={g.unit}>
             {headings && <h2 className="dy-gh">{g.unit ? <><span aria-hidden="true">{unitIcon(org.units.find(u => u.name === g.unit))}</span> {org.units.find(u => u.name === g.unit).shortName}</> : NO_UNIT_ROW}</h2>}
             {g.people.map(emp => (
-                <DailyRow key={emp.id} ctx={{ emp, shownIds, dateStr, groups, knownValues, notReturned: retIds.has(emp.id), searchHit: searching, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId,
+                <DailyRow key={emp.id} ctx={{ emp, shownIds, dateStr, groups, knownValues, notReturned: retIds.has(emp.id), searchHit: searching, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDayExtra, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId,
                     record: { endLegacyStatus, emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, dateStr, setDailyReportDate, timeCellOf, timeFormCodeEdits, openEmployeeIn, openPeriodEdit, deletePeriodFromHistory, openMultiDayPeriod, setPeriodHistoryEmpId, canEdit } }} />
             ))}
         </React.Fragment>

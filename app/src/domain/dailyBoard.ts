@@ -33,8 +33,9 @@ export const boardColumns = (org: Org): BoardColumn[] => [
   { key: 'other', label: 'غير مصنّف', icon: '❔', tone: 'slate', always: false },
 ];
 
-// كل الأعمدة التي يدخلها موقف واحد. الحاضر في عمود تفصيل واحد، فمجموع الخمسة يساوي الدوام الفعلي
-export const boardKeysOf = (status?: string | null): BoardKey[] => {
+// كل الأعمدة التي يدخلها موقف اليوم. الحاضر في عمود تفصيل واحد (من الرئيسي)، فمجموع الخمسة يساوي الدوام الفعلي،
+// والموقف الثاني (extra) يزيد «منهم زمنية» أو «منهم ورقة عمل» وحدهما
+export const boardKeysOf = (status?: string | null, extra?: string | null): BoardKey[] => {
   const category = dailyStatusCategory(status);
   if (category === 'present') {
     const keys: BoardKey[] = ['onDuty',
@@ -42,8 +43,8 @@ export const boardKeysOf = (status?: string | null): BoardKey[] => {
         : status === 'دوام صباحي (12 ساعة)' ? 'day12'
           : status === 'دوام مسائي (12 ساعة)' ? 'night12'
             : status === 'دوام 24 ساعة' ? 'shift24' : 'morning'];
-    if (isHourlyLeaveStatus(status)) keys.push('hourly');
-    else if (isWorkSheetStatus(status)) keys.push('worksheet');
+    if (isHourlyLeaveStatus(status) || isHourlyLeaveStatus(extra)) keys.push('hourly');
+    if (isWorkSheetStatus(status) || isWorkSheetStatus(extra)) keys.push('worksheet');
     return keys;
   }
   if (category === 'rest') return ['off'];
@@ -67,13 +68,13 @@ const emptyRow = (unit: string): BoardRow => ({
 });
 
 // صف لكل وحدة بترتيب org.units، و«بلا وحدة» آخراً إن وُجد فيه أحد، فمجموع الصفوف يساوي العدد الكلي
-export const buildBoard = (people: { unit: string; status: string }[], org: Org): { rows: BoardRow[]; total: BoardRow } => {
+export const buildBoard = (people: { unit: string; status: string; extra?: string | null }[], org: Org): { rows: BoardRow[]; total: BoardRow } => {
   const rows = org.units.map(u => emptyRow(u.name));
   const byUnit = new Map(rows.map(r => [r.unit, r]));
   const noUnit = emptyRow(NO_UNIT_ROW);
   const total = emptyRow('المجموع');
   people.forEach(p => {
-    const keys = boardKeysOf(p.status);
+    const keys = boardKeysOf(p.status, p.extra);
     [byUnit.get(p.unit) || noUnit, total].forEach(row => {
       row.total++;
       keys.forEach(k => { row.counts[k]++; });

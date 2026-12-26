@@ -1,5 +1,6 @@
 import React from 'react';
 import { getTripleName } from '../../core/arabic';
+import { COMBINABLE_STATUSES } from '../../domain/dayParts';
 import { EARLY_LEAVE_KINDS } from '../../domain/hourlyLeave';
 import { SPECIAL_NEEDS_REST, isFixedRestDay } from '../../domain/specialNeedsRest';
 import { workOn } from '../../domain/workHistory';
@@ -11,9 +12,12 @@ import { QUICK_DAILY_STATUSES, isPlainDuty, statusChip } from './statuses';
 
 // صف المنتسب في الموقف اليومي: مربع التحديد، والاسم، والموقف، وأزرار التسجيل. يرسم فقط.
 export const DailyRow = ({ ctx }) => {
-    const { emp, shownIds, dateStr, groups, knownValues, notReturned, searchHit, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId, record: recordCtx } = ctx;
+    const { emp, shownIds, dateStr, groups, knownValues, notReturned, searchHit, dailyView, dailyStatusOverrides, getEmployeeDailyStatus, getEmployeeDefaultNaturalStatus, setEmployeeDailyStatusOverride, openMultiDayPeriod, canEdit, setAskReturnId, record: recordCtx, getEmployeeDayExtra } = ctx;
     const name = getTripleName(emp.name);
     const status = getEmployeeDailyStatus(emp, dateStr);
+    // الموقف الثاني لليوم إن اجتمع موقفان
+    const extra = getEmployeeDayExtra(emp, dateStr);
+    const extraChip = extra ? statusChip(extra.kind) : null;
     const isOverride = !!(dailyStatusOverrides[dateStr] && dailyStatusOverrides[dateStr][emp.id]);
     // طبيعة العمل والوجبة بتاريخ الموقف لا بتاريخ اليوم
     const work = workOn(emp, dateStr);
@@ -49,19 +53,25 @@ export const DailyRow = ({ ctx }) => {
                 {chip
                     ? <span className={`dy-chip dy-t-${chip.tone}`} title={status}><span aria-hidden="true">{chip.icon}</span> {chip.text}</span>
                     : <span className="dy-on">في الدوام</span>}
+                {extra && (
+                    <span className={`dy-chip dy-t-${extraChip.tone}`} title={[extra.kind, extra.timing].filter(Boolean).join(' — ')}>
+                        <span aria-hidden="true">{extraChip.icon}</span> {extraChip.text}
+                    </span>
+                )}
             </div>
             <div className="dy-acts" role="group" aria-label={`تسجيل الموقف — ${name}`}>
                 {QUICK_DAILY_STATUSES.map(q => {
-                    const active = status === q.value;
-                    // الضغط على الزر المفعَّل لا يعيد الافتراضي (القائمة لذلك)، والزمنية وورقة العمل
-                    // يفتح نافذة توقيتها للتعديل. والحالة الآتية من فترة مؤرَّخة لا تُكرَّر تعديلاً لليوم
-                    const reopensTiming = q.value === 'إجازة زمنية' || q.value === 'ورقة عمل';
-                    const inert = active && !(isOverride && reopensTiming);
+                    const active = status === q.value || extra?.kind === q.value;
+                    // الضغط على الزر المفعَّل لا يعيد الافتراضي (القائمة لذلك)، والزمنية وورقة العمل والإضافي
+                    // يفتح نافذتها للتعديل. والحالة الآتية من فترة مؤرَّخة لا تُكرَّر تعديلاً لليوم
+                    const reopens = isOverride && COMBINABLE_STATUSES.includes(q.value);
+                    const inert = active && !reopens;
+                    const editLabel = `تعديل ${q.value === 'دوام إضافي' ? 'ساعات' : 'توقيت'} ${q.value}`;
                     return (
                         <button key={q.value} type="button" aria-pressed={active} aria-disabled={inert}
                             className={active ? `dy-t-${statusChip(q.value).tone}` : undefined}
-                            aria-label={`${active && reopensTiming && isOverride ? `تعديل توقيت ${q.value}` : q.value} — ${name}`}
-                            title={active ? (reopensTiming && isOverride ? `تعديل توقيت ${q.value}` : `الموقف الحالي: ${q.value}`) : `تسجيل ${q.value} لهذا اليوم`}
+                            aria-label={`${active && reopens ? editLabel : q.value} — ${name}`}
+                            title={active ? (reopens ? editLabel : `الموقف الحالي: ${q.value}`) : `تسجيل ${q.value} لهذا اليوم`}
                             onClick={(e) => {
                                 if (inert) return;
                                 record(q.value);
@@ -79,6 +89,7 @@ export const DailyRow = ({ ctx }) => {
                     </button>
                 )}
                 <StatusMenu ctx={{ name, value: menuValue, groups, onPick: record,
+                    reopenSame: isOverride && COMBINABLE_STATUSES.includes(menuValue),
                     defaultLabel: getEmployeeDefaultNaturalStatus(emp, dateStr),
                     unknownValue: isOverride && !knownValues.has(menuValue) ? menuValue : null }} />
             </div>
