@@ -92,7 +92,7 @@ const SantaHat = () => (
 export const OccasionEmblem = ({ occasion }) => occasion.key === 'winter' ? (
     <span aria-hidden="true" className="absolute -top-[9px] -right-[9px] rotate-[18deg] pointer-events-none"><SantaHat /></span>
 ) : (
-    <span aria-hidden="true" className="absolute -bottom-1 -left-1 w-6 h-6 rounded-full bg-[#fff] text-sm flex items-center justify-center shadow pointer-events-none">
+    <span aria-hidden="true" className="absolute -bottom-1 -left-1 w-6 h-6 rounded-full bg-[#fff] text-xs flex items-center justify-center shadow pointer-events-none">
         <OccasionIcon occasion={occasion} />
     </span>
 );
@@ -113,7 +113,7 @@ export const OccasionDecor = ({ occasion }) => (
             </span>
         ))}
         {(SCENES[occasion.key] || []).map(([art, top, x, scale, wide, fromRight], i) => (
-            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : 'block max-[359px]:hidden'}`}
+            <span key={i} className={`absolute leading-none ${wide ? 'hidden md:block' : 'occasion-corner'}`}
                 style={{ top: `${top}%`, [fromRight ? 'right' : 'left']: `${x}%`, fontSize: `calc(clamp(30px, 4.6vw, 68px) * ${scale})` }}>
                 {/* الحداد ساكن */}
                 <span className={`inline-block ${occasion.mourning ? '' : 'occasion-sway'}`} style={{ animationDelay: `${-i * 0.7}s` }}>{art}</span>

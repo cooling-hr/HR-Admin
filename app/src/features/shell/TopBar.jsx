@@ -117,8 +117,8 @@ export const TopBar = ({ ctx }) => {
                     <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
                 </div>
                 {!section && (
-                    <div className="order-1 md:order-3 flex-shrink-0 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>
-                        {occasion && <><OccasionIcon occasion={occasion} /><span className="sr-only">{occasion.title}، </span>{' '}</>}
+                    <div className="order-1 md:order-3 flex flex-shrink-0 items-center gap-1.5 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>
+                        {occasion && <><OccasionIcon occasion={occasion} /><span className="sr-only">{occasion.title}، </span></>}
                         {todayLabel()}
                     </div>
                 )}
