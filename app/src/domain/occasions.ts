@@ -37,6 +37,11 @@ function confirmedStart(listed: Set<string>, estimate: string, h: HijriHoliday):
         while (listed.has(addDays(start, -1)) && !isFixedDay(addDays(start, -1)) && diffDays(addDays(start, -1), estimate) <= 3) {
             start = addDays(start, -1);
         }
+        // عيد يبدأ في عطلة ثابتة (الفطر يوم نوروز): ما بعدها أقصر من أيام العيد، فهي يومه الأول
+        let run = 0;
+        while (listed.has(addDays(start, run))) run++;
+        const before = addDays(start, -1);
+        if (run < h.days && listed.has(before) && Math.abs(diffDays(estimate, before)) <= 3) start = before;
     }
     return start;
 }
