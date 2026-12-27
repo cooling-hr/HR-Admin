@@ -15,10 +15,12 @@ export const HeaderExtras = ({ ctx }) => {
     const cloud = cloudSyncStatus && cloudSyncStatus.connected;
     const connected = cloud || syncStatus.connected;
     // توقف الحفظ والانقطاع أحمر ممتلئ ونصه ظاهر حتى على الهاتف، كشريط الأسفل
-    const red = !!error || isOffline;
-    const label = error ? '⚠️ الحفظ متوقف' : isOffline ? 'لا اتصال' : !connected ? 'غير متصل' : lastSaved ? `حُفظ ${lastSaved}` : 'متصل';
+    const slow = !error && !isOffline && !!(cloudSyncStatus && cloudSyncStatus.slowSave);
+    const red = !!error || isOffline || slow;
+    const label = error ? '⚠️ الحفظ متوقف' : isOffline ? 'لا اتصال' : slow ? '⏳ الحفظ يتأخر' : !connected ? 'غير متصل' : lastSaved ? `حُفظ ${lastSaved}` : 'متصل';
     const detail = error ? error
         : isOffline ? 'لا يوجد اتصال بالإنترنت'
+        : slow ? 'الشبكة بطيئة ولم يكتمل حفظ آخر تعديل بعد. لا تغلق الصفحة حتى يظهر «حُفظ»'
         : cloud ? '☁️ متصل بالسحابة الحية (أونلاين 24/7)'
         : syncStatus.connected ? `🟢 السيرفر المحلي نشط (${syncStatus.ip || 'Local'})` : '🟡 أوفلاين محلي';
     // آخر حفظ نجح فعلاً يبقى معروفاً في التلميح حين يغطي النصَّ خطأ أو انقطاع أو سحابة غير متصلة
@@ -74,8 +76,13 @@ export const SyncModal = ({ ctx }) => {
                             <div className="text-xs text-red-800 leading-relaxed">تعديلاتك الآن على هذا الجهاز فقط ولا تصل السحابة. لا تغلق الصفحة ولا تحدّثها، وصدّر نسخة احتياطية (JSON) ثم استوردها بعد عودة الاتصال.</div>
                         </div>
                     )}
-                    {/* بطاقة حالة الاتصال */}
-                    {!isOffline && cloudSyncStatus && cloudSyncStatus.connected ? (
+                    {/* حفظ لم يكتمل: يحل محل بطاقة «متصلة وشغالة بنجاح»، والتلميح لا يظهر على الهاتف (Antigravity) */}
+                    {!isOffline && cloudSyncStatus && !cloudSyncStatus.error && cloudSyncStatus.slowSave ? (
+                        <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-right space-y-1" role="alert">
+                            <div className="font-bold text-red-800 text-sm">⏳ الحفظ يتأخر</div>
+                            <div className="text-xs text-red-800 leading-relaxed">الشبكة بطيئة ولم يكتمل حفظ آخر تعديل بعد. لا تغلق الصفحة حتى يظهر «حُفظ» في الشريط العلوي. إن تعذّر الحفظ يُعاد تلقائياً.</div>
+                        </div>
+                    ) : !isOffline && cloudSyncStatus && cloudSyncStatus.connected ? (
                         <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-200 text-right space-y-2">
                             <div className="flex items-center gap-2 font-bold text-indigo-900 text-sm">
                                 <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
@@ -614,8 +621,9 @@ export const editionTexts = {
             tasks: [
                 { q: 'كيف أعرف أن تسجيلي وصل؟', a: 'من الشارة في الشريط العلوي: «حُفظ» ومعها الوقت. وعلى الهاتف نقطة خضراء، واضغطها لترى الوقت.' },
                 { q: 'ظهر شريط أحمر: انقطع الإنترنت', steps: ['لا تغلق الصفحة ولا تحدّثها.', 'اضغط «تصدير نسخة احتياطية الآن» في الشريط نفسه.', 'حين يعود الاتصال يُعاد الحفظ وحده. إن بقي شيء ناقصاً فاستورد الملف من «استيراد وتصدير».'] },
+                { q: 'ظهر «⏳ الحفظ يتأخر»', a: 'الشبكة بطيئة وآخر تعديل في طريقه إلى السحابة. انتظر حتى يظهر «حُفظ»، ولا تغلق الصفحة. إن تعذّر يُعاد الحفظ وحده.' },
                 { q: 'زميل يعمل على القسم نفسه', a: 'يعدّل واحد، ويبقى الآخر على العرض والطباعة. تعود صلاحيتك خلال 15 ثانية من خروجه.' },
-                { q: 'ظهر «يتوفر تحديث جديد للنظام»', a: 'اضغط «تحديث الآن» بعد أن ترى «حُفظ».' },
+                { q: 'ظهر «يتوفر تحديث جديد للنظام»', a: 'اضغط «تحديث الآن» وادخل بحسابك. بعد نشر التحديث لا تحفظ الصفحة القديمة، فإن ظهر «الحفظ متوقف» فتعديلك باقٍ ويُحفظ تلقائياً بعد التحديث والدخول، ما لم تغلق الصفحة.' },
                 { q: 'الدخول والخروج', a: 'بالبريد وكلمة المرور، ثم يمكنك تفعيل رمز من 4 أرقام لهذا الجهاز. الحساب الواحد لا يعمل على جهازين معاً. اخرج عند ترك جهاز مشترك: «خروج» أسفل الشريط الجانبي، وعلى الهاتف داخل «حسابي».' }
             ]
         },
