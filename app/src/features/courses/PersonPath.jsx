@@ -15,7 +15,7 @@ const dateText = e => [...new Set([e.from, e.to].filter(Boolean))].join(' – ')
 
 // تفاصيل المنتسب في صفه المفتوح. كل كتابة عبر courses.update، ولا شيء على الملاك
 export const PersonPath = ({ ctx }) => {
-    const { p, courses, view, openEmployeeIn, today } = ctx;
+    const { p, courses, view, openEmployeeIn, openNext, today } = ctx;
     const { emp, record } = p;
     const [form, setForm] = React.useState(EMPTY_FORM);
     const set = (patch) => setForm(f => ({ ...f, ...patch }));
@@ -31,6 +31,8 @@ export const PersonPath = ({ ctx }) => {
         return courses.update(fn);
     };
     const setDate = (date) => write(d => updatePerson(d, emp, r => ({ ...r, gradeDate: date, gradeOfDate: date ? p.grade : 0 })));
+    // زر مستقل: تفريغ الحقل للكتابة لا يمسح التاريخ المحفوظ
+    const clearDate = () => { if (confirm(`مسح تاريخ آخر تغيير (${record.gradeDate})؟`)) setDate(''); };
     const setGrade = (grade) => {
         const target = grade || byTitle;
         // التصحيح ينقل دورات الدرجة الحالية، فتختلط بما سُجّل للمختارة ولا يفصلهما الرجوع
@@ -68,14 +70,17 @@ export const PersonPath = ({ ctx }) => {
     );
 
     return (
-        <div className="cr-rec">
+        <div className="cr-rec" data-keep-focus="">
             <div className="cr-fields">
                 <label>
                     <span>تاريخ آخر تغيير</span>
-                    <DateField value={p.gradeDate} min={hire || undefined} max={today} clearable clearLabel="مسح التاريخ"
+                    <DateField value={p.gradeDate} min={hire || undefined} max={today}
                         ariaLabel="تاريخ آخر تغيير" className="cr-in cr-date" onChange={setDate} />
                 </label>
+                {/* يلي الحقل مباشرة: تاريخ ثم Tab ثم Enter يفتح تاريخ من يليه */}
+                {openNext && <button type="button" className="tb-btn" onClick={openNext} title="فتح المنتسب التالي على تاريخه">التالي</button>}
                 {!record?.gradeDate && p.gradeDate && <span className="cr-note">من تاريخ التعيين</span>}
+                {record?.gradeDate && <button type="button" className="cr-del" onClick={clearDate}>مسح التاريخ</button>}
                 <label>
                     <span>الدرجة</span>
                     <select className="cr-in" value={p.grade === byTitle ? 0 : p.grade}

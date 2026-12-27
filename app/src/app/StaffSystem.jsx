@@ -894,7 +894,8 @@ const BUILD_LABEL = (() => {
             const courses = useCourses({ coursesIO, enabled: currentUserRole === 'admin', staff });
             // رابط مباشر إلى تبويب المدير (#/courses) لغيره يعود به إلى الرئيسية
             const blockedTab = !!activeNav?.section.adminOnly && currentUserRole !== 'admin';
-            React.useEffect(() => { if (blockedTab) goHome(); }, [blockedTab]);
+            // قبل الرسم، فلا تومض تبويبات القسم لغير المدير
+            React.useLayoutEffect(() => { if (blockedTab) goHome(); }, [blockedTab]);
 
 
             // شاشة الترحيب (الشعار واسم الشعبة) تبقى الأولى دائماً كالمعتاد، وبعدها فقط تُقرَّر
@@ -4241,7 +4242,7 @@ const BUILD_LABEL = (() => {
             const openCoursesPath = (emp) => {
                 const entry = staffToday.find(s => s.id === emp.id) || emp;
                 coursesView.setFilter('');
-                if (!coursePeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
+                if (courses.status === 'ready' && !coursePeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
                 coursesView.jumpTo(emp.id, null);
                 openListFor('courses-path', '');
                 setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
@@ -4322,8 +4323,9 @@ const BUILD_LABEL = (() => {
             // عدد الصفوف التي ستظهر لو صُفّي الجدول بالنص. شاشات الوحدات لا تعرض كل مطابق: كل شاشة بشرطها
             const countInTable = (text) => {
                 if (navTab === 'courses-path') {
+                    if (courses.status !== 'ready') return 0;
                     const shown = PATH_FILTERS.find(f => f.key === coursesView.filter) || PATH_FILTERS[0];
-                    return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(shown.test).length;
+                    return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
                 }
                 if (searchKind === 'table') return rowsFor(text).length;
                 if (navTab === 'time') {

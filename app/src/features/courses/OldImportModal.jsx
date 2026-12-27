@@ -5,7 +5,7 @@ import { ModalHeader } from '../../ui/ModalHeader';
 
 // ما سيُنقل قبل حفظه. على body كي لا تحبسها حركة التبويب
 export const OldImportModal = ({ ctx }) => {
-    const { result, confirmImport, close } = ctx;
+    const { result, done, confirmImport, close } = ctx;
     const { matched, unmatched, skippedDates, review } = result;
     const closeRef = React.useRef(close);
     closeRef.current = close;
@@ -25,14 +25,15 @@ export const OldImportModal = ({ ctx }) => {
             <div role="dialog" aria-modal="true" aria-label="نقل من النظام القديم" className="bg-[var(--surface)] rounded-xl max-w-lg w-full shadow-xl border border-[color:var(--border)] max-h-[92vh] flex flex-col overflow-hidden">
                 <ModalHeader icon="📦" title="نقل من النظام القديم" onClose={close} />
                 <div className="cr-import p-5 overflow-y-auto flex-1 min-h-0">
+                    {done && <p role="status"><b><span aria-hidden="true">✔ </span>تم النقل.</b> القوائم أدناه للمراجعة، ولا تظهر ثانية بعد الإغلاق.</p>}
                     <p>طوبق <b>{matched}</b>، ولم يُطابَق <b>{unmatched.length}</b></p>
-                    {section('لم يُنقل تاريخهم (يساوي تاريخ التعيين)', skippedDates)}
+                    {section('لم يُنقل تاريخهم: الدرجة الخامسة، وتاريخه يساوي تاريخ التعيين، وخدمته 4 سنوات فأكثر', skippedDates)}
                     {section('راجع تاريخه بعد النقل: بلغ 100% بلا دورات فقد يكون ترقّى، أو درجته غير مسجَّلة، أو تاريخه يسبق تعيينه فلم يُنقل', review)}
                     {section('غير المطابَقين', unmatched.map(u => [u.name || 'بلا اسم', u.jobNumber].filter(Boolean).join('، ')))}
                 </div>
                 <div className="flex justify-end gap-2 px-5 py-3 border-t border-[color:var(--border)] flex-shrink-0">
-                    <Button variant="secondary" autoFocus onClick={close}>إلغاء</Button>
-                    <Button variant="primary" onClick={confirmImport} disabled={!matched}>انقل</Button>
+                    <Button variant="secondary" autoFocus onClick={close}>{done ? 'إغلاق' : 'إلغاء'}</Button>
+                    {!done && <Button variant="primary" onClick={confirmImport} disabled={!matched}>انقل</Button>}
                 </div>
             </div>
         </div>,

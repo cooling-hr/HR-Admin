@@ -58,7 +58,7 @@ export const PathScreen = ({ ctx }) => {
     const shownIds = listed.map(p => p.emp.id);
 
     useEscapeSteps(() => {
-        if (view.openId != null) view.setOpenId(null);
+        if (view.openId != null) { view.setOpenId(null); focusRowAfter(view.openId, shownIds); }
         else if (!searching && filter.key) view.setFilter('');
         else return false;
         return true;
@@ -77,16 +77,26 @@ export const PathScreen = ({ ctx }) => {
                 alert('❌ تعذّر قراءة الملف: ليس نسخة احتياطية من نظام الترشيح القديم.\nلم يتغير شيء.');
             }
         };
+        reader.onerror = () => alert('❌ تعذّرت قراءة الملف.\nلم يتغير شيء.');
         reader.readAsText(file);
     };
     const confirmImport = () => {
         // يُبنى على أحدث البيانات لا على ما عُرض في النافذة
-        if (!courses.update(d => readOldBackup(importing.json, staffToday, d, today).data)) alert('لم يُنقل شيء: بيانات الدورات لم تكتمل قراءتها بعد.');
-        setImporting(null);
+        if (!courses.update(d => readOldBackup(importing.json, staffToday, d, today).data)) { alert('لم يُنقل شيء: بيانات الدورات لم تكتمل قراءتها بعد.'); setImporting(null); return; }
+        // تبقى النافذة بقوائمها: «راجع تاريخه» يُعمل عليها بعد النقل
+        setImporting(i => ({ ...i, done: true }));
+    };
+    const openAt = (id) => {
+        view.setOpenId(id);
+        setTimeout(() => {
+            document.getElementById('listRow-' + id)?.scrollIntoView({ block: 'center' });
+            document.querySelector('.cr-rec [data-picker-input]')?.focus({ preventScroll: true });
+        }, 60);
     };
 
     const renderRow = (p) => {
         const id = p.emp.id;
+        const nextId = shownIds[shownIds.indexOf(id) + 1];
         const name = getThreeName(p.emp.name);
         const state = p.grade === 1
             ? <span className="cr-note">الدرجة الأولى، لا ترقية بعدها</span>
@@ -114,7 +124,7 @@ export const PathScreen = ({ ctx }) => {
         ));
         return <ListRow key={id} id={id} name={name} sub={p.emp.jobTitle} shownIds={shownIds} view={view} selectable={false} searchHit={searching}
             state={state} actions={slots} actionsLabel="خانات الدورات"
-            record={<PersonPath ctx={{ p, courses, view, openEmployeeIn, today }} />} />;
+            record={<PersonPath ctx={{ p, courses, view, openEmployeeIn, openNext: nextId == null ? null : () => openAt(nextId), today }} />} />;
     };
 
     const hidden = searching && !listed.length ? matched : [];
@@ -169,7 +179,7 @@ export const PathScreen = ({ ctx }) => {
                     )}
                 </section>
             </CoursesGate>
-            {importing && <OldImportModal ctx={{ result: importing.result, confirmImport, close: () => setImporting(null) }} />}
+            {importing && <OldImportModal ctx={{ result: importing.result, done: importing.done, confirmImport, close: () => setImporting(null) }} />}
         </div>
     );
 };
