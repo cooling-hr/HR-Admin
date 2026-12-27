@@ -64,6 +64,7 @@ import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
 import { safeStorage } from '../core/safeStorage';
+import { useCourses } from '../features/courses/useCourses';
 
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
 const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة دراسية', 'إجازة ولادة', 'إجازة أربع أو خمس سنوات', 'أيام العدة', 'إصابة عمل'];
@@ -754,6 +755,7 @@ const BUILD_LABEL = (() => {
                 cloudFetch,
                 cloudSyncStatus,
                 confirmSessionTakeover,
+                coursesIO,
                 currentUserIdRef,
                 currentUserName,
                 currentUserPermissions,
@@ -884,6 +886,8 @@ const BUILD_LABEL = (() => {
                 twoShiftAnchorSquad,
                 useState,
             });
+            // قسم الدورات لمدير النظام وحده، بحالة وحفظ مستقلين عن حزمة الملاك. بعد useDataLayer: الدور يأتي منه
+            const courses = useCourses({ coursesIO, enabled: currentUserRole === 'admin', staff });
 
 
             // شاشة الترحيب (الشعار واسم الشعبة) تبقى الأولى دائماً كالمعتاد، وبعدها فقط تُقرَّر
@@ -3685,6 +3689,15 @@ const BUILD_LABEL = (() => {
                             // كان هذا الفرع يستبدل هنا — قبل أي نقرة — المواقفَ اليومية والإجازات الزمنية والإضافي
                             // والعطل ومرجع المناوبات ومُدخل البيانات، والإلغاء لا يُرجع منها شيئاً.
                             // الحزمة لا يطبّقها كاملةً إلا «الاستبدال الكامل»؛ وكل إغلاق للنافذة يُسقطها.
+                            // قسم الدورات سؤال مستقل عن المزامنة. ملف بلا المفتاح لا يمسّه
+                            if (!Array.isArray(data) && data.coursesData && currentUserRole === 'admin') {
+                                const count = Object.keys(data.coursesData.people || {}).length;
+                                if (courses.status !== 'ready') {
+                                    alert('⚠️ لم تُستبدل بيانات الدورات: البيانات الحالية لم تُحمَّل على هذا الجهاز.');
+                                } else if (window.confirm(`في الملف بيانات دورات لـ${count} منتسب. هل تستبدل الحالية؟`)) {
+                                    courses.replaceAll(data.coursesData);
+                                }
+                            }
                             setIncomingBundle(Array.isArray(data) ? null : data);
                             setIncomingStaff(incomingList);
                             setShowMergeModal(true);
@@ -4089,6 +4102,8 @@ const BUILD_LABEL = (() => {
                         overtimeSelectedIds: overtimeIds,
                         overtimeByMonth: overtimeByMonth,
                         mergeTombstones: mergeTombstones,
+                        // قسم الدورات يُضمّ إن كان محمَّلاً فقط (للمدير)، وإلا ظهر في الملف فارغاً
+                        ...(courses.status === 'ready' ? { coursesData: courses.data } : {}),
                         // مرجع النسخة السحابية التي بُني عليها هذا الملف: يُقارَن قبل أي استبدال كامل
                         baseCloudUpdate: (typeof knownServerUpdateRef !== 'undefined' && knownServerUpdateRef && knownServerUpdateRef.current) ? knownServerUpdateRef.current : ''
                     };
