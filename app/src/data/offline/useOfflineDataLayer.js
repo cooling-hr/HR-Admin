@@ -6,6 +6,7 @@
 // حسّاس أثبتته التجربة الفعلية لا الأنواع — تقويته بأنواع حقيقية عمل منفصل لاحق مقصود.
 import React from 'react';
 import { localDateStr } from '../../core/dates';
+import { saveDailySnapshot } from '../../core/safeStorage';
 import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
 
@@ -739,15 +740,7 @@ const pushDataToCloud = async (bundle = null) => {
             }).catch(() => {});
 
             // حفظ لقطة دورية في المتصفح المحلي
-            try {
-                const localSnapshots = JSON.parse(safeStorage.getItem('localDailySnapshots') || '{}');
-                localSnapshots[todayKey] = snapshotPayload;
-                const keys = Object.keys(localSnapshots).sort();
-                if (keys.length > 20) {
-                    keys.slice(0, keys.length - 20).forEach(k => delete localSnapshots[k]);
-                }
-                safeStorage.setItem('localDailySnapshots', JSON.stringify(localSnapshots));
-            } catch(e) {}
+            saveDailySnapshot(todayKey, snapshotPayload);
         } catch(snapErr) {}
     } catch (err) {
         console.warn("Could not push to Firebase Cloud:", err);

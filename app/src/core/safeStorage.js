@@ -1,7 +1,50 @@
 // آمن لبيئة أندرويد و content:// URI لمنع الشاشة البيضاء عند حظر localStorage
 const memoryStorage = {};
+const hasMemory = (key) => Object.prototype.hasOwnProperty.call(memoryStorage, key);
+
+// النسخ اليومية المحلية قابلة للاستغناء: كل نسخة تحمل الملاك كاملاً (نحو 300 ألف حرف)، وعشرون منها
+// ملأت حد المتصفح (نحو 5 ملايين حرف) على حواسيب المنظمين، فلم تُحفظ جلسة الدخول وفشل كل دخول (2026-12-27)
+const SNAPSHOTS_KEY = 'localDailySnapshots';
+const SNAPSHOTS_MAX_CHARS = 1500000;
+
+const readSnapshots = () => {
+    try {
+        const parsed = JSON.parse(window.localStorage.getItem(SNAPSHOTS_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) { return {}; }
+};
+
+// أحدث النسخ التي يسعها الحد، والأحدث تبقى ولو تجاوزته وحدها
+const newestWithin = (snapshots, maxChars) => {
+    const kept = {};
+    let total = 0;
+    for (const day of Object.keys(snapshots).sort().reverse()) {
+        total += JSON.stringify(snapshots[day]).length;
+        if (total > maxChars && Object.keys(kept).length > 0) break;
+        kept[day] = snapshots[day];
+    }
+    return kept;
+};
+
+// يحذف أقدم النسخ اليومية لتتسع الكتابة: إلى الحد أولاً، ثم إلى الأحدث وحدها
+const writeAfterFreeing = (key, val) => {
+    for (const maxChars of [SNAPSHOTS_MAX_CHARS, 0]) {
+        try {
+            const before = window.localStorage.getItem(SNAPSHOTS_KEY);
+            if (!before) return false;
+            const after = JSON.stringify(newestWithin(readSnapshots(), maxChars));
+            if (after.length < before.length) window.localStorage.setItem(SNAPSHOTS_KEY, after);
+            window.localStorage.setItem(key, val);
+            return true;
+        } catch (e) { /* لم تتسع بعد: المرحلة التالية */ }
+    }
+    return false;
+};
+
 export const safeStorage = {
     getItem: (key) => {
+        // ما تعذّرت كتابته أحدث مما في المتصفح، فيُقرأ هو ما دامت الصفحة مفتوحة
+        if (hasMemory(key)) return memoryStorage[key];
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 return window.localStorage.getItem(key);
@@ -9,39 +52,52 @@ export const safeStorage = {
         } catch (e) {
             console.warn('localStorage getItem fallback:', e);
         }
-        return memoryStorage[key] || null;
+        return null;
     },
     setItem: (key, val) => {
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.setItem(key, val);
+                delete memoryStorage[key];
                 return;
             }
         } catch (e) {
+            if (key !== SNAPSHOTS_KEY && writeAfterFreeing(key, val)) {
+                delete memoryStorage[key];
+                return;
+            }
             console.warn('localStorage setItem fallback:', e);
         }
-        memoryStorage[key] = val;
+        memoryStorage[key] = String(val);
     },
     removeItem: (key) => {
+        delete memoryStorage[key];
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.removeItem(key);
-                return;
             }
         } catch (e) {
             console.warn('localStorage removeItem fallback:', e);
         }
-        delete memoryStorage[key];
     },
     clear: () => {
+        for (const k in memoryStorage) delete memoryStorage[k];
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.clear();
-                return;
             }
         } catch (e) {
             console.warn('localStorage clear fallback:', e);
         }
-        for (const k in memoryStorage) delete memoryStorage[k];
+    }
+};
+
+// نسخة اليوم المحلية ضمن الحد. إن لم تتسع تُترك النسخ السابقة كما هي: لا تستحق مكان البيانات والجلسة
+export const saveDailySnapshot = (day, snapshot) => {
+    try {
+        const kept = newestWithin({ ...readSnapshots(), [day]: snapshot }, SNAPSHOTS_MAX_CHARS);
+        window.localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(kept));
+    } catch (e) {
+        console.warn('daily snapshot skipped:', e);
     }
 };

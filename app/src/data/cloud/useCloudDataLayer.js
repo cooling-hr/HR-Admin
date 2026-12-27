@@ -6,6 +6,7 @@
 import React from 'react';
 import { mergeBundles } from '../../domain/threeWayMerge';
 import { localDateStr } from '../../core/dates';
+import { saveDailySnapshot } from '../../core/safeStorage';
 import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
 
@@ -1804,15 +1805,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                 }).catch(() => {});
 
                 // حفظ لقطة دورية في المتصفح المحلي
-                try {
-                    const localSnapshots = JSON.parse(safeStorage.getItem('localDailySnapshots') || '{}');
-                    localSnapshots[todayKey] = snapshotPayload;
-                    const keys = Object.keys(localSnapshots).sort();
-                    if (keys.length > 20) {
-                        keys.slice(0, keys.length - 20).forEach(k => delete localSnapshots[k]);
-                    }
-                    safeStorage.setItem('localDailySnapshots', JSON.stringify(localSnapshots));
-                } catch(e) {}
+                saveDailySnapshot(todayKey, snapshotPayload);
             } catch(snapErr) {}
         } else if (res.status === 401 && await isRulesRejection(res)) {
             // رفض قواعد لا انتهاء جلسة: الخروج لا يصلحه، وكان يعيد المستخدم إلى الرفض نفسه بعد كل دخول
