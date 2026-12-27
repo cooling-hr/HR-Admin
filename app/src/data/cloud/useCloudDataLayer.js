@@ -220,6 +220,7 @@ React.useEffect(() => {
 }, [pendingDeletionRequest]);
 
 const FIREBASE_DB_URL = "https://hr-cooling-default-rtdb.firebaseio.com/system_bundle.json";
+const FIREBASE_STAMP_URL = "https://hr-cooling-default-rtdb.firebaseio.com/system_bundle/lastCloudUpdate.json";
 const FIREBASE_BACKUPS_URL = "https://hr-cooling-default-rtdb.firebaseio.com/backups_history";
 const FIREBASE_SESSIONS_URL = "https://hr-cooling-default-rtdb.firebaseio.com/active_sessions";
 
@@ -1553,12 +1554,23 @@ const fetchCloudData = async () => {
     try {
         // موثَّق عمداً: بيانات الملاك (أسماء وهواتف وعناوين) لم تعد مقروءة للعموم،
         // فقراءتها تحتاج توكن حساب له دور مسند — لذا cloudFetch لا fetch عارياً
+        const read = (url) => cloudFetch(url + '?t=' + Date.now(), {
+            method: 'GET',
+            headers: { 'Cache-Control': 'no-cache' }
+        });
         let res;
+        // الختم وحده أولاً (سطر)، والحزمة كاملة حين يحمل ختماً جديداً سيُطبَّق. كانت كل صفحة مفتوحة تنزّل الملاك كاملاً
+        // كل 5 ثوانٍ ولو لم يتغير شيء، فتجاوزت القاعدة حد التنزيل الشهري وهددت Firebase بتعطيلها (2026-12-27)
+        let light = null;
         try {
-            res = await cloudFetch(FIREBASE_DB_URL + '?t=' + Date.now(), {
-                method: 'GET',
-                headers: { 'Cache-Control': 'no-cache' }
-            });
+            if (lastCloudTimeRef.current) {
+                res = await read(FIREBASE_STAMP_URL);
+                const stamp = res.ok ? await res.json() : null;
+                const willApply = stamp !== lastCloudTimeRef.current && !isPushingRef.current && writeCountRef.current === writesAtStart
+                    && !unsavedPushRef.current && !supersededStampsRef.current.has(stamp);
+                if (stamp && !willApply) light = { lastCloudUpdate: stamp };
+            }
+            if (!light && (!res || res.ok)) res = await read(FIREBASE_DB_URL);
         } catch (netErr) {
             // الطلب نفسه لم يصل الخادم (لا رد من أي نوع): انقطاع، لا خطأ في المعالجة
             markNetworkDown(false);
@@ -1568,7 +1580,7 @@ const fetchCloudData = async () => {
         // (بوابة الرمز المغلقة ترجع ردّاً مصطنعاً بلا شبكة: لا يُحسب اتصالاً)
         if (pinGateOpenRef.current) markNetworkUp();
         if (res.ok) {
-            const cloudData = await res.json();
+            const cloudData = light || await res.json();
             if (cloudData && typeof cloudData === 'object') {
                 // لقطة الخادم الأحدث حُجبت لأن عندنا تعديلاً محلياً لم يُحفظ
                 let heldBack = false;
@@ -1885,7 +1897,8 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                     overridesCount: Object.keys(dataPayload.dailyStatusOverrides || {}).length,
                     bundle: dataPayload
                 };
-                cloudFetch(`${FIREBASE_BACKUPS_URL}/${todayKey}.json`, {
+                // print=silent: بلا رد. الخادم يعيد ما كُتب كاملاً، ويُحسب من حد التنزيل
+                cloudFetch(`${FIREBASE_BACKUPS_URL}/${todayKey}.json?print=silent`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(snapshotPayload)
