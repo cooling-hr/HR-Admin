@@ -1300,6 +1300,8 @@ const pushDataToCloudRef = React.useRef(null);
 // فلا تُعدّ «محفوظة» خطأً إن اختلفت الحالة عنها أو طابقت بصمتها آخر ما على الخادم
 const attemptBundleRef = React.useRef(null);
 const lastFailedBundleRef = React.useRef(null);
+// حمولة هذا الجهاز التي خرجت إلى الخادم ولم يُعرف مصيرها (حفظ جارٍ، أو انقطع قبل الرد)؛ null إن لم يُرسل شيء
+const sentPayloadRef = React.useRef(null);
 // تأخيرات إعادة المحاولة بالملّي ثانية؛ بعد الثالثة يبقى التأخير 60 ثانية
 const PUSH_RETRY_DELAYS_MS = [10000, 30000, 60000];
 const SLOW_SAVE_MS = 10000;
@@ -1353,6 +1355,7 @@ const markPushSaved = () => {
         stashedHereRef.current = null;
     }
     unsavedPushRef.current = false;
+    sentPayloadRef.current = null;
     netPushFailRef.current = false;
     quickRetryUsedRef.current = false;
     lastFailedBundleRef.current = null;
@@ -1377,10 +1380,8 @@ const stashUnsaved = () => {
     const session = getStoredAuth();
     if (!session || !stateBaseRef.current || !buildCloudBundleRef.current) return false;
     try {
-        // حفظ جارٍ أو انقطع قبل رد الخادم: ربما وصل، ولا سبيل إلى الجزم
-        const maybeSaved = isPushingRef.current || netPushFailRef.current;
         const key = CARRY_PREFIX + session.uid;
-        sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), maybeSaved, base: stateBaseRef.current, local: buildCloudBundleRef.current() }));
+        sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), sent: sentPayloadRef.current, base: stateBaseRef.current, local: buildCloudBundleRef.current() }));
         stashedHereRef.current = key;
         return true;
     } catch (e) { return false; }
@@ -1402,10 +1403,10 @@ React.useLayoutEffect(() => {
         } catch (e) { return; }
         if (!carried || !carried.base || !carried.local || Date.now() - carried.at > CARRY_MAX_AGE_MS) return;
         const server = serverBundleRef.current;
-        // تعارض القيمة الواحدة: تعديل لم يُرسل قط يفوز كما في كل دمج؛ وما قد يكون وصل يفوز عليه الخادم، لأن اختلاف
-        // القيمة هناك يعني أن زميلاً غيّرها بعده (Codex 2026-12-27)
-        const merged = carried.maybeSaved
-            ? mergeBundles(carried.base, server, carried.local)
+        // تعارض القيمة الواحدة: تعديل لم يُرسل قط يفوز كما في كل دمج؛ وما أُرسل ولم يُعرف مصيره يفوز عليه الخادم، لأن
+        // اختلاف القيمة هناك يعني أن زميلاً غيّرها بعده. فيُدمج المرسَل أولاً، ثم ما عُدّل بعد إرساله (Codex 2026-12-27)
+        const merged = carried.sent
+            ? mergeBundles(carried.sent, carried.local, mergeBundles(carried.base, server, carried.sent))
             : mergeBundles(carried.base, carried.local, server);
         // وصل السحابة قبل التحديث (كان الحفظ جارياً): لا شيء يُعاد
         if (cloudPayloadSignature(merged) === cloudPayloadSignature(server)) return;
@@ -1831,11 +1832,15 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
                     : '[حارس الحفظ] لا إيتاغ من الخادم — يُكتفى بفحص الختم بلا حماية ذرّية.');
             }
             // بث سريع مباشر عبر fetch بدون keepalive (لتفادي حظر المتصفح للحزم الأكبر من 64KB)
+            // قبل دمجها: المدموجة تحمل تعديل زميل ليس على الشاشة، فيُقرأ غيابه عنها حذفاً
+            sentPayloadRef.current = localPayload;
             res = await cloudFetch(FIREBASE_DB_URL, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', ...(server.etag ? { 'if-match': server.etag } : {}) },
                 body: JSON.stringify(dataPayload)
             });
+            // رفض صريح: لم يُكتب شيء
+            if (res.status === 412 || res.status === 401) sentPayloadRef.current = null;
             if (res.status !== 412) break;
         }
         if (res.status === 412) {
