@@ -123,7 +123,7 @@ export const TopBar = ({ ctx }) => {
                 <div className={section
                     ? 'order-1 md:order-3 flex flex-1 min-w-[6rem] md:flex-[0_999_310px] md:min-w-[170px] md:ms-auto py-2 md:py-0'
                     : 'order-2 flex w-full pb-2 md:pb-0 md:flex-1 md:min-w-0 md:max-w-[560px] md:mx-auto'}>
-                    <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
+                    <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
                 </div>
                 {!section && (
                     <div className="order-1 md:order-3 flex flex-shrink-0 items-center gap-1.5 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>

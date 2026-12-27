@@ -290,6 +290,31 @@ export const relinkPeople = (data: CoursesData, staff: Employee[]): CoursesData 
     };
 };
 
+// ===== الكتابة على السجل =====
+
+// سجل المنتسب أو سجل جديد برقمه واسمه، ثم تغييره. يُعاد كائن البيانات كله لأن update تأخذه
+export const updatePerson = (data: CoursesData, emp: Employee, change: (record: PersonRecord) => PersonRecord): CoursesData => {
+    const id = String(emp.id);
+    const record = data.people[id] || { jobNumber: String(emp.jobNumber || ''), name: String(emp.name || ''), gradeDate: '', gradeOfDate: 0, courses: [] };
+    return { ...data, people: { ...data.people, [id]: change(record) } };
+};
+
+// grade = 0 يعني «حسب العنوان». التصحيح ليس ترقية: تاريخ الدرجة ودوراتها تنتقل معه، إلا لمترقٍّ لم يُدخل تاريخه
+export const correctGrade = (data: CoursesData, emp: Employee, grade: number): CoursesData =>
+    updatePerson(data, emp, record => {
+        const before = gradeOfPerson(emp, record);
+        const byTitle = gradeOfTitle(emp.jobTitle);
+        const after = grade || byTitle;
+        const { gradeOverride, ...next }: PersonRecord = record;
+        const out: PersonRecord = after === byTitle ? next : { ...next, gradeOverride: { title: String(emp.jobTitle || ''), grade: after } };
+        if ((record.gradeDate && record.gradeOfDate !== before) || !before || !after) return out;
+        return {
+            ...out,
+            gradeOfDate: record.gradeDate ? after : record.gradeOfDate,
+            courses: record.courses.map(e => e.grade === before ? { ...e, grade: after } : e),
+        };
+    });
+
 // ===== تنقية ما يُقرأ من التخزين =====
 // Firebase تحذف الكائنات والمصفوفات الفارغة، وقد تعيد المفاتيح الرقمية مصفوفة فيها فراغات
 

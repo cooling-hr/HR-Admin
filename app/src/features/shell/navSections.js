@@ -6,7 +6,7 @@
 // مسؤولية لا حدّ نشاط — الماء من اختصاص الكادر الإداري، والسلامة من اختصاص الكادر الفني، ومن يدخل
 // أحدهما ليس بالضرورة صاحب صلاحية في الآخر (safety مفتاح صلاحية مستقل في canEdit، والاستبعاد من الماء
 // بصلاحية staffMaster). جمعُهما مرة واحدة وضع منطقة محكومة بصلاحية بجانب منطقة ليست كذلك — لا تُعِده.
-// والدورات، حين تُضاف، قسم فنّي ثالث لا تبويب تحت أيٍّ منهما.
+// والدورات قسم فنّي ثالث لا تبويب تحت أيٍّ منهما، وهو لمدير النظام وحده (adminOnly): يقرؤه غيره من sectionsFor فلا يراه.
 // والتقييم تبويب مستقل لا تصفية داخل «الملاك»: evaluation مفتاح صلاحية قائم بذاته في canEdit.
 // الرئيسية في الشريط الجانبي وحده: بلا تبويبات فليست من NAV_SECTIONS
 // keys: ليجدها من يكتب اسم التبويب المحذوف «الاستعلام والإحصاءات»
@@ -38,10 +38,16 @@ export const NAV_SECTIONS = [
         { id: 'safety', icon: '📃', label: 'قائمة التجهيز', view: 'safety', search: 'table', keys: 'تجهيزات السلامة بدلة حذاء' },
         { id: 'safety-sizes', icon: '📏', label: 'إحصاء المقاسات', view: 'safety', sub: 'sizes', keys: 'سلامة مقاسات' }
     ] },
+    { id: 'courses', icon: '🎓', label: 'الدورات', adminOnly: true, tabs: [
+        { id: 'courses', icon: '🗓️', label: 'ترشيح الشهر', view: 'courses', keys: 'دورات دورة ترشيح تدريب' },
+        { id: 'courses-path', icon: '📈', label: 'مسار الترقية', view: 'courses', sub: 'path', search: 'table', keys: 'دورات دورة ترقية درجة' }
+    ] },
     { id: 'data', icon: '💾', label: 'البيانات', tabs: [
         { id: 'files', icon: '📁', label: 'استيراد وتصدير', view: 'files', keys: 'نسخة احتياطية استيراد تصدير' }
     ] }
 ];
+
+export const sectionsFor = (role) => NAV_SECTIONS.filter(s => !s.adminOnly || role === 'admin');
 
 export const findTab = (id) => {
     for (const section of NAV_SECTIONS) {

@@ -1,0 +1,55 @@
+/* قسم الدورات: صفوف مسار الترقية وتفاصيلها فوق صف الموقف اليومي (daily.css). للشاشة وحدها، وألوانه من متغيرات التصميم */
+@media screen {
+  .dy-courses .dy-row { grid-template-columns: minmax(150px, 1fr) 250px minmax(0, 1.7fr); padding-block: 4px; }
+  /* لا تحديد هنا، فخانة مربعه تُطوى */
+  .dy-courses .dy-row > span:first-child { display: none; }
+  .dy-courses .dy-acts { grid-column: auto; flex-wrap: wrap; justify-content: flex-start; gap: 3px 6px; overflow: visible; }
+
+  .cr-path { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+  .cr-path > .dy-chip { align-self: flex-start; }
+  .cr-due { margin-inline-start: 10px; color: var(--ink-2); white-space: nowrap; }
+  .cr-bar { display: flex; align-items: center; gap: 7px; }
+  .cr-bar > [role="progressbar"] { flex: 1; max-width: 170px; height: 8px; border-radius: 4px; background: var(--surface-muted); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }
+  .cr-bar i { display: block; height: 100%; background: var(--action); }
+  .cr-slot { padding: 1px 9px; border-radius: 7px; border: 1px solid var(--border-strong); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .cr-slot.done { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+  .cr-slot.nominated { border-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
+
+  .cr-note { color: var(--ink-2); font-size: 12.5px; }
+  .cr-link { color: var(--action-ink); text-decoration: underline; text-underline-offset: 4px; }
+
+  .cr-rec { display: flex; flex-direction: column; gap: 8px; }
+  .cr-rec h3 { font-size: 13.5px; font-weight: 600; }
+  .cr-fields { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin: 0; }
+  .cr-fields label { display: inline-flex; gap: 6px; align-items: center; }
+  .cr-in { height: 34px; min-width: 0; padding-inline: 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+  .cr-date { width: 130px; }
+  .cr-name { width: 230px; }
+  .cr-remind { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--warn); background: var(--warn-tint); }
+  .cr-list { margin: 0; padding: 0; list-style: none; }
+  .cr-list li { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .cr-list li > span { color: var(--ink-2); }
+  .dy .cr-del { margin-inline-start: auto; padding: 2px 9px; color: var(--danger); }
+  .cr-rec summary { cursor: pointer; color: var(--action-ink); }
+
+  .cr-save { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ok); }
+  .cr-save.wait { color: var(--warn); font-weight: 600; }
+  .cr-conflict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 8px; padding: 9px 14px; border: 2px solid var(--warn); border-radius: 10px; background: var(--warn-tint); }
+  .cr-fail { display: flex; flex-direction: column; gap: 9px; align-items: center; padding: 36px 20px; margin-inline: 4px; text-align: center; }
+  .dy-courses > :is(.dy-card) { margin-inline: 4px; }
+
+  .cr-import { color: var(--ink); font-size: 13.5px; }
+  .cr-import h4 { margin: 12px 0 4px; font-weight: 600; }
+  .cr-import ul { margin: 0; padding-inline-start: 18px; list-style: disc; color: var(--ink-2); }
+}
+
+@media screen and (max-width: 940px) {
+  .dy-courses .dy-row { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding-block: 8px; }
+  .dy-courses .dy-state { max-width: none; }
+  .dy-courses .dy-acts { grid-column: auto; }
+}
+
+@media screen and (max-width: 767px) {
+  .cr-in { height: 40px; }
+  .cr-name { width: 100%; }
+}

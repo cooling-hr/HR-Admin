@@ -1,0 +1,104 @@
+import React from 'react';
+import { ISO_DAY } from '../../core/dates';
+import { correctGrade, courseCategory, gradeOfTitle, updatePerson } from '../../domain/courses';
+import { DateField } from '../../ui/DatePicker';
+import { PlaceLinks } from '../../ui/PlaceLinks';
+
+export const GRADE_NAMES = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة'];
+const CATS = ['تخصصية', 'إدارية', 'إدارية متقدمة', 'حاسبة', 'لغة', 'HSE'];
+const STATUS = { attended: 'منجزة', nominated: 'مرشح', absent: 'لم يشارك' };
+// تذكير بما يطلبه الجدول غير الدورات، بلا أثر في النسبة
+const REMINDERS = { 3: ['تقرير فني'], 2: ['بحث', 'اجتماع أو لجان مع شركات أجنبية'] };
+const EMPTY_FORM = { name: '', cat: '', from: '', to: '' };
+
+const dateText = e => [...new Set([e.from, e.to].filter(Boolean))].join(' – ') || 'بلا تاريخ';
+
+// تفاصيل المنتسب في صفه المفتوح. كل كتابة عبر courses.update، ولا شيء على الملاك
+export const PersonPath = ({ ctx }) => {
+    const { p, courses, view, openEmployeeIn, today } = ctx;
+    const { emp, record } = p;
+    const [form, setForm] = React.useState(EMPTY_FORM);
+    const set = (patch) => setForm(f => ({ ...f, ...patch }));
+    const hire = ISO_DAY.test(emp.hireDate || '') ? emp.hireDate : '';
+    const byTitle = gradeOfTitle(emp.jobTitle);
+    const cat = form.cat || courseCategory(form.name);
+    const entries = record?.courses || [];
+    const current = entries.filter(e => e.grade === p.grade);
+    const earlier = entries.filter(e => e.grade !== p.grade).sort((a, b) => a.grade - b.grade);
+
+    const write = (fn) => {
+        view.markTouched(emp.id);
+        return courses.update(fn);
+    };
+    const setDate = (date) => write(d => updatePerson(d, emp, r => ({ ...r, gradeDate: date, gradeOfDate: date ? p.grade : 0 })));
+    const add = (e) => {
+        e.preventDefault();
+        const name = form.name.trim();
+        if (!name) { alert('اكتب اسم الدورة.'); return; }
+        if (form.from && form.to && form.to < form.from) { alert('تاريخ النهاية يسبق البداية.'); return; }
+        if (form.from > today || form.to > today) { alert('الدورة السابقة لا يكون تاريخها بعد اليوم.'); return; }
+        const entry = { id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, name, cat, from: form.from, to: form.to, grade: p.grade, status: 'attended' };
+        if (write(d => updatePerson(d, emp, r => ({ ...r, courses: [...r.courses, entry] })))) setForm(EMPTY_FORM);
+    };
+    const remove = (entry) => {
+        if (!confirm(`حذف دورة «${entry.name}» من سجله؟`)) return;
+        write(d => updatePerson(d, emp, r => ({ ...r, courses: r.courses.filter(x => x.id !== entry.id) })));
+    };
+
+    const list = (items, withGrade) => (
+        <ul className="cr-list">
+            {items.map(e => (
+                <li key={e.id}>
+                    <b>{e.name}</b>
+                    <span>{e.cat}</span>
+                    <span><bdi>{dateText(e)}</bdi></span>
+                    <span>{STATUS[e.status]}{withGrade && GRADE_NAMES[e.grade] ? `، الدرجة ${GRADE_NAMES[e.grade]}` : ''}</span>
+                    {/* ما جاء من ترشيح شهر يُدار من شاشته */}
+                    {!e.courseId && <button type="button" className="cr-del" onClick={() => remove(e)} aria-label={`حذف دورة ${e.name}`}>حذف</button>}
+                </li>
+            ))}
+        </ul>
+    );
+
+    return (
+        <div className="cr-rec">
+            <div className="cr-fields">
+                <label>
+                    <span>تاريخ آخر تغيير</span>
+                    <DateField value={p.gradeDate} min={hire || undefined} max={today} clearable clearLabel="مسح التاريخ"
+                        ariaLabel="تاريخ آخر تغيير" className="cr-in cr-date" onChange={setDate} />
+                </label>
+                {!record?.gradeDate && p.gradeDate && <span className="cr-note">من تاريخ التعيين</span>}
+                <label>
+                    <span>الدرجة</span>
+                    <select className="cr-in" value={p.grade === byTitle ? 0 : p.grade}
+                        onChange={(e) => { const grade = Number(e.target.value); write(d => correctGrade(d, emp, grade)); }}>
+                        <option value={0}>حسب العنوان ({GRADE_NAMES[byTitle] || 'بلا درجة'})</option>
+                        {[7, 6, 5, 4, 3, 2, 1].filter(g => g !== byTitle).map(g => <option key={g} value={g}>{GRADE_NAMES[g]}</option>)}
+                    </select>
+                </label>
+                <span className="dy-sp" />
+                <PlaceLinks places={['file']} emp={emp} openEmployeeIn={openEmployeeIn} />
+            </div>
+            {REMINDERS[p.grade] && <p className="cr-remind">تذكير: تتطلب ترقيته أيضاً {REMINDERS[p.grade].join('، و')}.</p>}
+            <h3>دورات الدرجة {GRADE_NAMES[p.grade]}</h3>
+            {current.length ? list(current) : <p className="cr-note">لا دورات مسجَّلة لهذه الدرجة.</p>}
+            <form className="cr-fields" onSubmit={add} aria-label="إضافة دورة سابقة">
+                <input type="text" className="cr-in cr-name" placeholder="اسم دورة سابقة" aria-label="اسم الدورة" value={form.name}
+                    onChange={(e) => set({ name: e.target.value })} />
+                <select className="cr-in" aria-label="فئة الدورة" value={cat} onChange={(e) => set({ cat: e.target.value })}>
+                    {CATS.map(c => <option key={c}>{c}</option>)}
+                </select>
+                <label><span>من</span><DateField value={form.from} max={today} clearable ariaLabel="من تاريخ" className="cr-in cr-date" onChange={(from) => set({ from })} /></label>
+                <label><span>إلى</span><DateField value={form.to} min={form.from || undefined} max={today} clearable ariaLabel="إلى تاريخ" className="cr-in cr-date" onChange={(to) => set({ to })} /></label>
+                <button type="submit" className="tb-btn">أضف دورة</button>
+            </form>
+            {earlier.length > 0 && (
+                <details>
+                    <summary>دورات الدرجات السابقة (<bdi>{earlier.length}</bdi>)</summary>
+                    {list(earlier, true)}
+                </details>
+            )}
+        </div>
+    );
+};

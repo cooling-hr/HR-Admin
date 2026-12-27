@@ -21,6 +21,11 @@
   .rail-icon { font-size: 20px; }
 }
 
+/* سبعة أقسام (المدير) على أضيق الهواتف: «المنتسبون» أعرض من خانته */
+@media screen and (max-width: 374px) {
+  [data-rail] ul:has(> li:nth-child(7)) .rail-item { font-size: 10px; }
+}
+
 /* خط الشاشات أخف من Black كما في الرسم. الورقة والطباعة خارجها */
 @media screen {
   :is(main, header) :is(.font-bold, .font-extrabold, .font-black):not(.paper-sheet, .paper-sheet *) { font-weight: 600; }

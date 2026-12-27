@@ -65,6 +65,9 @@ import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
 import { safeStorage } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
+import { CoursesMonthPlaceholder } from '../features/courses/CoursesGate';
+import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
+import { coursePeople } from '../domain/courses';
 
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
 const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة دراسية', 'إجازة ولادة', 'إجازة أربع أو خمس سنوات', 'أيام العدة', 'إصابة عمل'];
@@ -889,6 +892,9 @@ const BUILD_LABEL = (() => {
             });
             // قسم الدورات لمدير النظام وحده، بحالة وحفظ مستقلين عن حزمة الملاك. بعد useDataLayer: الدور يأتي منه
             const courses = useCourses({ coursesIO, enabled: currentUserRole === 'admin', staff });
+            // رابط مباشر إلى تبويب المدير (#/courses) لغيره يعود به إلى الرئيسية
+            const blockedTab = !!activeNav?.section.adminOnly && currentUserRole !== 'admin';
+            React.useEffect(() => { if (blockedTab) goHome(); }, [blockedTab]);
 
 
             // شاشة الترحيب (الشعار واسم الشعبة) تبقى الأولى دائماً كالمعتاد، وبعدها فقط تُقرَّر
@@ -2610,6 +2616,7 @@ const BUILD_LABEL = (() => {
             const listUnitName = selectedUnit ? selectedUnit.name : null;
             const waterView = useDailyView({ dateStr: navTab === 'water' ? `${waterMonth}|${search}` : '', unitName: listUnitName });
             const excludedView = useDailyView({ dateStr: navTab === 'water-excluded' ? waterMonth : '', unitName: listUnitName });
+            const coursesView = useDailyView({ dateStr: navTab === 'courses-path' ? `path|${search}` : '', unitName: null });
             const safetyView = useDailyView({ dateStr: navTab === 'safety' ? `${safetyFilter}|${search}` : '', unitName: listUnitName });
             const rosterView = useDailyView({ dateStr: 'roster', unitName: selectedUnit ? selectedUnit.name : null });
 
@@ -4230,8 +4237,18 @@ const BUILD_LABEL = (() => {
                 openListFor('staff', '');
                 setTimeout(() => document.querySelector('.pf-list [aria-current]')?.scrollIntoView({ block: 'nearest' }), 80);
             };
+            // مسار الترقية قائمة واحدة بلا وحدات: صفّه المفتوح بلا فلتر يخفيه، ومن ليس فيها يُكتب رقمه فتقول الشاشة سببه
+            const openCoursesPath = (emp) => {
+                const entry = staffToday.find(s => s.id === emp.id) || emp;
+                coursesView.setFilter('');
+                if (!coursePeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
+                coursesView.jumpTo(emp.id, null);
+                openListFor('courses-path', '');
+                setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
+            };
             const openEmployeeIn = (place, emp) => {
                 if (place === 'file') openStaffFile(emp);
+                else if (place === 'courses') openCoursesPath(emp);
                 else if (place === 'card') openPersonCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
@@ -4304,6 +4321,10 @@ const BUILD_LABEL = (() => {
             const clearTableFilter = () => setTableText('');
             // عدد الصفوف التي ستظهر لو صُفّي الجدول بالنص. شاشات الوحدات لا تعرض كل مطابق: كل شاشة بشرطها
             const countInTable = (text) => {
+                if (navTab === 'courses-path') {
+                    const shown = PATH_FILTERS.find(f => f.key === coursesView.filter) || PATH_FILTERS[0];
+                    return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(shown.test).length;
+                }
                 if (searchKind === 'table') return rowsFor(text).length;
                 if (navTab === 'time') {
                     return staff.filter(s => matchesStaffSearch(s, text)
@@ -5950,6 +5971,10 @@ return (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : view === 'safety' ? (
                             <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
+                        ) : view === 'courses' ? (
+                            currentUserRole !== 'admin' ? null : activeNav.tab.sub === 'path'
+                                ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
+                                : <CoursesMonthPlaceholder ctx={{ courses, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
                         ) : navTab === 'staff' ? (
                             <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (

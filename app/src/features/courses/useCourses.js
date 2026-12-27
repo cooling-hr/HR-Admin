@@ -7,7 +7,8 @@ const PENDING_KEY = 'coursesPending';
 const SAVE_DELAY = 800;
 // المفتاح مشترك بين تبويبات المتصفح: كل نسخة تحمل معرّف كاتبها، فلا يمسّ حفظ تبويب نسخة غيره
 const WRITER = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const IDLE = { data: EMPTY_COURSES, status: 'off', saveState: 'saved', savedAt: null };
+// stalled: محاولة حفظ فشلت. pending وحدها تعني أن الحفظ لم يحن بعد
+const IDLE = { data: EMPTY_COURSES, status: 'off', saveState: 'saved', savedAt: null, stalled: false };
 
 // ما لم يصل بعد: نسخة على الجهاز ومعها rev الذي بُنيت عليه، تبقى بعد تحديث الصفحة والخروج
 const readPending = () => {
@@ -71,7 +72,7 @@ export function useCourses({ coursesIO, enabled, staff }) {
         const current = stamp();
         const { version, data: sent, base } = s;
         writePending(sent, base);
-        publish({ saveState: 'saving' });
+        publish({ saveState: 'saving', stalled: false });
         s.inflight = send(sent, base);
         const res = await s.inflight;
         s.inflight = null;
@@ -86,7 +87,7 @@ export function useCourses({ coursesIO, enabled, staff }) {
             if (more && !s.timer) flush();
         } else {
             s.conflict = res.reason === 'conflict';
-            publish({ saveState: s.conflict ? 'conflict' : 'pending' });
+            publish({ saveState: s.conflict ? 'conflict' : 'pending', stalled: !s.conflict });
         }
     };
 
@@ -110,6 +111,9 @@ export function useCourses({ coursesIO, enabled, staff }) {
         publish({ data: s.data, status: 'ready', saveState: s.conflict ? 'conflict' : s.version ? 'pending' : 'saved' });
         flush();
     };
+
+    // «أعد المحاولة» بعد حفظ فشل: إرسال المعلّق وحده، فلا تختفي القائمة إن بقيت الشبكة مقطوعة
+    const retry = () => { if (s.loaded) flush(); else load(); };
 
     // لا يُعدَّل شيء قبل نجاح التحميل: كتابة بيانات فارغة فوق المخزن أسوأ عطل هنا
     const update = (fn) => {
@@ -160,7 +164,7 @@ export function useCourses({ coursesIO, enabled, staff }) {
     React.useEffect(() => {
         if (!enabled) return undefined;
         load();
-        const onOnline = () => { if (s.loaded) flush(); else load(); };
+        const onOnline = retry;
         window.addEventListener('online', onOnline);
         // الخروج يمحو الحالة من الذاكرة؛ ما لم يُحفظ يبقى في coursesPending وحده
         return () => {
@@ -174,5 +178,5 @@ export function useCourses({ coursesIO, enabled, staff }) {
     const shown = enabled ? view : IDLE;
     const data = React.useMemo(() => relinkPeople(shown.data, staff), [shown.data, staff]);
 
-    return { ...shown, data, update, replaceAll, reload: load, acceptLatest, keepMine };
+    return { ...shown, data, update, replaceAll, reload: load, retry, acceptLatest, keepMine };
 }
