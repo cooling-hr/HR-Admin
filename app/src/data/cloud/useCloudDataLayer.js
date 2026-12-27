@@ -483,6 +483,18 @@ const [loginPassword, setLoginPassword] = useState('');
 const [showLoginPassword, setShowLoginPassword] = useState(false);
 const [loginError, setLoginError] = useState('');
 
+// كل فشل كان يظهر «كلمة المرور غير صحيحة»، حتى انقطاع الإنترنت وإيقاف المحاولات مؤقتاً،
+// فيعيد المستخدم كتابة كلمة صحيحة مراراً ويطول الإيقاف
+const loginFailureMessage = (err) => {
+    // TypeError: الطلب لم يصل. SyntaxError: رد ليس من الخادم (صفحة دخول شبكة عامة)
+    if (err instanceof TypeError || err instanceof SyntaxError) return '⚠️ تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.';
+    const code = String((err && err.message) || '');
+    if (code.startsWith('TOO_MANY_ATTEMPTS')) return '⏳ أوقف الخادم الدخول مؤقتاً لكثرة المحاولات. انتظر ربع ساعة ثم أعد المحاولة.';
+    if (code.startsWith('USER_DISABLED')) return '⛔ هذا الحساب معطَّل. راجع مدير النظام.';
+    if (/INVALID|EMAIL_NOT_FOUND|MISSING/.test(code)) return '❌ البريد الإلكتروني أو كلمة المرور غير صحيحة!';
+    return `❌ تعذّر الدخول. أبلغ مدير النظام بهذا الرمز: ${code}`;
+};
+
 const handleLogin = async (e) => {
     if (e) e.preventDefault();
     setLoginError('');
@@ -503,18 +515,30 @@ const handleLogin = async (e) => {
         session = await signInWithEmail(email, password);
     } catch (err) {
         setIsCheckingLogin(false);
-        setLoginError('❌ البريد الإلكتروني أو كلمة المرور غير صحيحة!');
+        setLoginError(loginFailureMessage(err));
         return;
     }
 
     let roleData = null;
+    let roleFetchFailed = false;
     try {
         const roleRes = await cloudFetch(`${FIREBASE_ROLES_URL}/${session.uid}.json`);
         if (roleRes.ok) {
             roleData = await roleRes.json();
+        } else {
+            roleFetchFailed = true;
         }
     } catch (err) {
         console.warn("Role fetch error during login:", err);
+        roleFetchFailed = true;
+    }
+
+    // تعذّر القراءة غير غياب الدور: كانا يظهران معاً «غير مخوّل» والسبب انقطاع عابر
+    if (roleFetchFailed) {
+        setIsCheckingLogin(false);
+        signOutFirebase();
+        setLoginError('⚠️ كلمة المرور صحيحة، لكن تعذّرت قراءة صلاحية حسابك. تحقق من الإنترنت ثم أعد المحاولة.');
+        return;
     }
 
     if (!roleData || !roleData.role) {
@@ -578,6 +602,13 @@ const completeLogin = async (targetUser, roleData) => {
     currentSessionIdRef.current = newSessionId;
     currentUserIdRef.current = targetUser.id;
     currentUserPriorityRef.current = roleData.editPriority || 99;
+
+    // تسجيل الرمز يحمل نسخة من الجلسة لحظة ضبطه: تُحدَّث بعد كل دخول. بدونه تبقى جلسة منتهية
+    // (تغيير كلمة المرور مثلاً) في التسجيل، فيفشل الرمز كل مرة ولا يُعرض ضبطه من جديد لأنه موجود
+    const liveSession = getStoredAuth();
+    if (liveSession && liveSession.uid === targetUser.id && getDevicePinLockFor(targetUser.id)) {
+        updateDevicePinLock(targetUser.id, { session: liveSession, lockedUntil: 0 });
+    }
 
     if (enforcesSessionLock) try {
         await cloudFetch(`${FIREBASE_SESSIONS_URL}/${targetUser.id}.json`, {
