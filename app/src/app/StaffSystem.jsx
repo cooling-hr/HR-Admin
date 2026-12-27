@@ -77,7 +77,7 @@ import { shareText } from '../core/shareText';
 
 // بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
 // المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
-const APP_VERSION = 'v11.0';
+const APP_VERSION = 'v11.1';
 const BUILD_LABEL = (() => {
     const d = new Date(__BUILD_ID__ + 3 * 3600 * 1000);
     const p = (n) => String(n).padStart(2, '0');
@@ -4102,7 +4102,7 @@ const BUILD_LABEL = (() => {
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v11.0 Enterprise Cloud Edition',
+                        version: 'v11.1 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -6032,7 +6032,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, navTab, onClose: () => setShowHelp(false), org }} />}
+            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, currentUserRole, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave }} />}

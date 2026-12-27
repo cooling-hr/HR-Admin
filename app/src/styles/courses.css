@@ -149,8 +149,6 @@
 @media print {
   /* ما سوى الكتاب يُخفى كله، وإلا ترك غلاف التطبيق صفحة بيضاء قبله */
   body.printing-courses > *:not(.cr-letter) { display: none !important; }
-  /* قاعدة .preview-header في القالب تعيد إظهار رأس النافذة رغم no-print */
-  .cr-letter .cr-letter-head { display: none !important; }
   .cr-letter.preview-overlay .preview-body { padding: 4mm 6mm !important; }
   .cr-doc { min-width: 0; }
   .cr-doc-table thead { display: table-header-group; }

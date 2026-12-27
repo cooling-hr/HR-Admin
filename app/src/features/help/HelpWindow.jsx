@@ -18,9 +18,9 @@ const Answer = ({ task }) => (
 // دليل النظام و«حول النظام». تفتحه «مساعدة» في الشريط العلوي على موضوع الشاشة المفتوحة. نصوصه في helpTopics.js.
 // الموضوع المعروض حالة محلية: لا يحتاجه غير هذه النافذة.
 export const HelpWindow = ({ ctx }) => {
-    const { AuthViews, appVersion, buildLabel, navTab, onClose, org } = ctx;
+    const { AuthViews, appVersion, buildLabel, currentUserRole, navTab, onClose, org } = ctx;
     const { help, editionLabel } = AuthViews.editionTexts;
-    const groups = React.useMemo(() => helpGroups(org, help), [org, help]);
+    const groups = React.useMemo(() => helpGroups(org, help, currentUserRole), [org, help, currentUserRole]);
     const [topicId, setTopicId] = React.useState(() => helpTopicOf(groups, navTab));
     const topic = groups.flatMap(g => g.topics).find(t => t.id === topicId);
     const openId = topic.open || topic.tabs?.[0];
