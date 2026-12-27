@@ -1349,8 +1349,8 @@ const failPush = (error, { retry = false, connected = false, network = false, co
 const markPushSaved = () => {
     // غادر الصفحة ثم عاد إليها كما هي (زر الرجوع) فحُفظ التعديل: نسخته المحمولة لا تُطبَّق لاحقاً فوق ما بعدها
     if (stashedHereRef.current) {
-        stashedHereRef.current = false;
-        try { sessionStorage.removeItem(CARRY_KEY); } catch (e) { /* لا شيء */ }
+        try { sessionStorage.removeItem(stashedHereRef.current); } catch (e) { /* لا شيء */ }
+        stashedHereRef.current = null;
     }
     unsavedPushRef.current = false;
     netPushFailRef.current = false;
@@ -1366,40 +1366,47 @@ const markPushSaved = () => {
 // بعد كل نشر ترفض الصفحة المفتوحة الحفظ حتى تُحدَّث، وكان آخر تعديل يسقط مع التحديث فيُعاد إدخاله (بلاغ 2026-12-27).
 // يُحفظ التعديل وأساسه في ذاكرة التبويب وحدها (sessionStorage: تبقى مع التحديث وتزول بإغلاق التبويب)، ويُدمج مع
 // حزمة السحابة بعد دخول صاحبه نفسه، بمسار الدمج نفسه الذي يجمع تعديلات زميلين
-const CARRY_KEY = 'hrUnsavedCarry';
+// مفتاح لكل حساب: حسابان على تبويب واحد لا يمحو أحدهما تعديل الآخر
+const CARRY_PREFIX = 'hrUnsavedCarry:';
 const CARRY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
-const stashedHereRef = React.useRef(false);
-const hasCarryRef = React.useRef(null);
-if (hasCarryRef.current === null) {
-    try { hasCarryRef.current = !!sessionStorage.getItem(CARRY_KEY); } catch (e) { hasCarryRef.current = false; }
-}
+// مفتاح ما حملته هذه الصفحة نفسها، ليُحذف إن حُفظ التعديل منها بعدُ
+const stashedHereRef = React.useRef(null);
 // يرجع true إن صار التعديل محفوظاً في ذاكرة التبويب، أو لم يكن هناك ما يُحمل
 const stashUnsaved = () => {
     if (!unsavedPushRef.current && !isPushingRef.current) return true;
     const session = getStoredAuth();
     if (!session || !stateBaseRef.current || !buildCloudBundleRef.current) return false;
     try {
-        sessionStorage.setItem(CARRY_KEY, JSON.stringify({ uid: session.uid, at: Date.now(), base: stateBaseRef.current, local: buildCloudBundleRef.current() }));
-        stashedHereRef.current = true;
+        // حفظ جارٍ أو انقطع قبل رد الخادم: ربما وصل، ولا سبيل إلى الجزم
+        const maybeSaved = isPushingRef.current || netPushFailRef.current;
+        const key = CARRY_PREFIX + session.uid;
+        sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), maybeSaved, base: stateBaseRef.current, local: buildCloudBundleRef.current() }));
+        stashedHereRef.current = key;
         return true;
     } catch (e) { return false; }
 };
 const restoreCarriedRef = React.useRef(null);
 React.useLayoutEffect(() => {
     restoreCarriedRef.current = () => {
-        if (!hasCarryRef.current || !stateBaseRef.current || unsavedPushRef.current || isPushingRef.current) return;
+        if (!stateBaseRef.current || unsavedPushRef.current || isPushingRef.current) return;
         const session = getStoredAuth();
         if (!session || !currentUserRole || currentUserRole === 'viewer') return;
+        // تعديل الداخل الآن وحده: تعديل غيره على التبويب نفسه يبقى بمفتاحه لصاحبه ولا يُحفظ باسم سواه
+        const key = CARRY_PREFIX + session.uid;
         let carried = null;
-        try { carried = JSON.parse(sessionStorage.getItem(CARRY_KEY)); } catch (e) { /* تالف: يُحذف أدناه */ }
-        // تعديل مستخدم آخر على التبويب نفسه لا يُحفظ باسم الداخل الآن؛ يبقى لصاحبه حتى تنتهي مدته
-        const fresh = carried && carried.base && carried.local && Date.now() - carried.at < CARRY_MAX_AGE_MS;
-        if (fresh && carried.uid !== session.uid) return;
-        hasCarryRef.current = false;
-        try { sessionStorage.removeItem(CARRY_KEY); } catch (e) { /* لا شيء */ }
-        if (!fresh) return;
+        try {
+            const raw = sessionStorage.getItem(key);
+            if (!raw) return;
+            sessionStorage.removeItem(key);
+            carried = JSON.parse(raw);
+        } catch (e) { return; }
+        if (!carried || !carried.base || !carried.local || Date.now() - carried.at > CARRY_MAX_AGE_MS) return;
         const server = serverBundleRef.current;
-        const merged = mergeBundles(carried.base, carried.local, server);
+        // تعارض القيمة الواحدة: تعديل لم يُرسل قط يفوز كما في كل دمج؛ وما قد يكون وصل يفوز عليه الخادم، لأن اختلاف
+        // القيمة هناك يعني أن زميلاً غيّرها بعده (Codex 2026-12-27)
+        const merged = carried.maybeSaved
+            ? mergeBundles(carried.base, server, carried.local)
+            : mergeBundles(carried.base, carried.local, server);
         // وصل السحابة قبل التحديث (كان الحفظ جارياً): لا شيء يُعاد
         if (cloudPayloadSignature(merged) === cloudPayloadSignature(server)) return;
         // بلا ختم: يبقى أساس الدمج وآخر ما نعرفه حزمة الخادم، فيُحفظ هذا تعديلاً عليها
