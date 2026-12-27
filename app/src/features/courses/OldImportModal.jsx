@@ -27,7 +27,7 @@ export const OldImportModal = ({ ctx }) => {
                 <div className="cr-import p-5 overflow-y-auto flex-1 min-h-0">
                     <p>طوبق <b>{matched}</b>، ولم يُطابَق <b>{unmatched.length}</b></p>
                     {section('لم يُنقل تاريخهم (يساوي تاريخ التعيين)', skippedDates)}
-                    {section('راجع تاريخه بعد النقل: بلغ 100% بلا دورات فقد يكون ترقّى، أو درجته غير مسجَّلة', review)}
+                    {section('راجع تاريخه بعد النقل: بلغ 100% بلا دورات فقد يكون ترقّى، أو درجته غير مسجَّلة، أو تاريخه يسبق تعيينه فلم يُنقل', review)}
                     {section('غير المطابَقين', unmatched.map(u => [u.name || 'بلا اسم', u.jobNumber].filter(Boolean).join('، ')))}
                 </div>
                 <div className="flex justify-end gap-2 px-5 py-3 border-t border-[color:var(--border)] flex-shrink-0">

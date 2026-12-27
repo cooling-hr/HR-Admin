@@ -31,6 +31,13 @@ export const PersonPath = ({ ctx }) => {
         return courses.update(fn);
     };
     const setDate = (date) => write(d => updatePerson(d, emp, r => ({ ...r, gradeDate: date, gradeOfDate: date ? p.grade : 0 })));
+    const setGrade = (grade) => {
+        const target = grade || byTitle;
+        // التصحيح ينقل دورات الدرجة الحالية، فتختلط بما سُجّل للمختارة ولا يفصلهما الرجوع
+        if (!p.promoted && target !== p.grade && entries.some(e => e.grade === target)
+            && !confirm(`له دورات مسجَّلة بالدرجة ${GRADE_NAMES[target]}، وستُجمع مع دورات الدرجة ${GRADE_NAMES[p.grade]} ولا يفصلهما الرجوع.\nهل تتابع؟`)) return;
+        write(d => correctGrade(d, emp, grade));
+    };
     const add = (e) => {
         e.preventDefault();
         const name = form.name.trim();
@@ -72,7 +79,7 @@ export const PersonPath = ({ ctx }) => {
                 <label>
                     <span>الدرجة</span>
                     <select className="cr-in" value={p.grade === byTitle ? 0 : p.grade}
-                        onChange={(e) => { const grade = Number(e.target.value); write(d => correctGrade(d, emp, grade)); }}>
+                        onChange={(e) => setGrade(Number(e.target.value))}>
                         <option value={0}>حسب العنوان ({GRADE_NAMES[byTitle] || 'بلا درجة'})</option>
                         {[7, 6, 5, 4, 3, 2, 1].filter(g => g !== byTitle).map(g => <option key={g} value={g}>{GRADE_NAMES[g]}</option>)}
                     </select>

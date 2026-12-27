@@ -14,6 +14,9 @@ export const readOldBackup = (json, staff, data, today) => {
         const job = jobOf(e.jobNumber);
         if (job) byJob.set(job, [...(byJob.get(job) || []), e]);
     }
+    // رقم مكرر داخل الملف: لا يُعرف أي السجلين لصاحبه
+    const inFile = new Map();
+    for (const e of json.emps) { const job = jobOf(e?.empNo); inFile.set(job, (inFile.get(job) || 0) + 1); }
     const people = { ...data.people };
     const unmatched = [];
     const skipped = new Map();
@@ -23,8 +26,9 @@ export const readOldBackup = (json, staff, data, today) => {
 
     for (const old of json.emps) {
         if (!old || typeof old !== 'object') continue;
-        const found = byJob.get(jobOf(old.empNo));
-        if (found?.length !== 1) { unmatched.push({ name: text(old.name), jobNumber: text(old.empNo) }); continue; }
+        const job = jobOf(old.empNo);
+        const found = byJob.get(job);
+        if (found?.length !== 1 || inFile.get(job) !== 1) { unmatched.push({ name: text(old.name), jobNumber: text(old.empNo) }); continue; }
         matched++;
         const emp = found[0];
         const id = String(emp.id);
@@ -37,14 +41,20 @@ export const readOldBackup = (json, staff, data, today) => {
         // عنوانه لم يتغير ودرجته القديمة تخالفه: تصحيح يدوي، إلا «رئيس» و«معاون» فخطأ القاعدة القديمة
         if (grade && byTitle && grade !== byTitle && normalizeArabicText(old.title) === normalizeArabicText(emp.jobTitle)) {
             if (/^(رئيس|معاون) /.test(text(emp.jobTitle))) grade = byTitle;
-            else if (normalizeArabicText(record.gradeOverride?.title) !== normalizeArabicText(emp.jobTitle)) record.gradeOverride = { title: text(emp.jobTitle), grade };
+            else if (normalizeArabicText(record.gradeOverride?.title) !== normalizeArabicText(emp.jobTitle)) {
+                // ما أُدخل في القسم على درجة العنوان يغلب تصحيح القديم، وإلا بدا صاحبه مترقّياً
+                const settled = (record.gradeDate && record.gradeOfDate !== grade) || record.courses.some(e => e.grade === byTitle);
+                if (settled) grade = byTitle;
+                else record.gradeOverride = { title: text(emp.jobTitle), grade };
+            }
         }
 
         const date = text(old.date);
         if (grade && !record.gradeDate && realDay(date) && date <= today) {
             // القديم يملأ التاريخ بتاريخ التعيين آلياً، وصاحب الخامسة قد يكون ترقّى بعده
             const hire = [text(old.hire), text(emp.hireDate)].find(h => h === date);
-            if (grade === 5 && hire && addMonthsClamped(hire, 48) <= today) skipped.set(id, emp.name);
+            if (realDay(emp.hireDate || '') && date < emp.hireDate) unclear.set(id, emp.name);
+            else if (grade === 5 && hire && addMonthsClamped(hire, 48) <= today) skipped.set(id, emp.name);
             else { record.gradeDate = date; record.gradeOfDate = grade; }
         }
 
@@ -57,10 +67,11 @@ export const readOldBackup = (json, staff, data, today) => {
             const entryId = `old_${grade}_${key}`;
             const at = record.courses.findIndex(e => e.id === entryId || (e.grade === grade && normalizeArabicText(e.name) === key));
             if (at < 0) record.courses.push({ id: entryId, name, cat: courseCategory(name), from: '', to: '', grade, status });
-            else if (status === 'attended' && record.courses[at].status === 'nominated') record.courses[at] = { ...record.courses[at], status };
+            // ترشيح من شهر معتمد (courseId) لا تؤكده إلا شاشته
+            else if (status === 'attended' && record.courses[at].status === 'nominated' && !record.courses[at].courseId) record.courses[at] = { ...record.courses[at], status };
         }
 
-        if (!people[id] && !record.gradeDate && !record.courses.length) continue;
+        if (!people[id] && !record.gradeDate && !record.courses.length && !record.gradeOverride) continue;
         people[id] = record;
         touched.set(id, emp);
     }
