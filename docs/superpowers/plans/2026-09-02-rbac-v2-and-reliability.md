@@ -1129,7 +1129,7 @@ Expected: at least `7`.
 
 - [ ] **Step 12: Manual check**
 
-Log in as the admin and set قاسم to أولوية التحرير `1` and حيدر to `2`, both with الموقف اليومي enabled. Then log in as قاسم in one browser profile and حيدر in another. Within about 5 seconds حيدر must show the 🔒 banner naming قاسم, and the daily report's edit controls must be disabled while print and export still work. Close قاسم's tab; within 15 seconds حيدر's banner disappears and editing returns. Finally log in as the admin alongside حيدر and confirm neither is demoted.
+Log in as the admin and set the first organizer to أولوية التحرير `1` and the second to `2`, both with الموقف اليومي enabled. Then log in as المنظم الأول in one browser profile and المنظم الثاني in another. Within about 5 seconds المنظم الثاني must show the 🔒 banner naming المنظم الأول, and the daily report's edit controls must be disabled while print and export still work. Close المنظم الأول's tab; within 15 seconds المنظم الثاني's banner disappears and editing returns. Finally log in as the admin alongside المنظم الثاني and confirm neither is demoted.
 
 - [ ] **Step 13: Commit**
 
