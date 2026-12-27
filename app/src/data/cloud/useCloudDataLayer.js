@@ -379,6 +379,17 @@ const authEpochRef = React.useRef(0);
 // تمرّ خلالها طلبات موثَّقة قبل التحقق من الرمز.
 const pinGateOpenRef = React.useRef(!isPinEligibleNow());
 
+// مهلة لكل طلب سحابي: على شبكة ضعيفة قد لا يرد الطلب ولا يفشل، فكان حفظٌ معلّق واحد يوقف كل حفظ بعده، وجلبٌ معلّق
+// يوقف وصول تعديلات الزملاء، والشارة «متصل» (2026-12-27). تشمل المهلة قراءة الرد، والكتابة أطول لأن الرفع أبطأ
+const READ_TIMEOUT_MS = 45000;
+const WRITE_TIMEOUT_MS = 90000;
+const fetchWithTimeout = (url, options = {}) => {
+    const controller = new AbortController();
+    const isRead = !options.method || options.method === 'GET';
+    setTimeout(() => controller.abort(), isRead ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+    return fetch(url, { ...options, signal: controller.signal });
+};
+
 const refreshIdTokenIfNeeded = async () => {
     const session = getStoredAuth();
     if (!session) return null;
@@ -387,7 +398,7 @@ const refreshIdTokenIfNeeded = async () => {
     }
     const epoch = authEpochRef.current;
     try {
-        const res = await fetch(`${FIREBASE_TOKEN_URL}?key=${FIREBASE_WEB_API_KEY}`, {
+        const res = await fetchWithTimeout(`${FIREBASE_TOKEN_URL}?key=${FIREBASE_WEB_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: `grant_type=refresh_token&refresh_token=${session.refreshToken}`
@@ -424,7 +435,7 @@ const cloudFetch = async (url, options = {}) => {
     const session = await refreshIdTokenIfNeeded();
     const separator = url.includes('?') ? '&' : '?';
     const authedUrl = session ? `${url}${separator}auth=${session.idToken}` : url;
-    return fetch(authedUrl, options);
+    return fetchWithTimeout(authedUrl, options);
 };
 
 const logAuditEvent = async (action, displayName) => {
@@ -1291,6 +1302,7 @@ const attemptBundleRef = React.useRef(null);
 const lastFailedBundleRef = React.useRef(null);
 // تأخيرات إعادة المحاولة بالملّي ثانية؛ بعد الثالثة يبقى التأخير 60 ثانية
 const PUSH_RETRY_DELAYS_MS = [10000, 30000, 60000];
+const SLOW_SAVE_MS = 10000;
 // سبقنا الزملاء ثلاث مرات متتالية (412): الخادم سليم ولا انقطاع، فتُعاد بعد 1–3 ثوانٍ عشوائية كي لا يلتقي جهازان ثانية.
 // كان يُعامل كانقطاع فيبقى التسجيل على الجهاز حتى 60 ثانية، ويسقط إن حُدّثت الصفحة قبلها (2026-12-27)
 const conflictRetryDelay = () => 1000 + Math.random() * 2000;
@@ -1335,6 +1347,11 @@ const failPush = (error, { retry = false, connected = false, network = false, co
 };
 // نجح الحفظ (أو لا شيء يُحفظ): تُمسح العلامة والعدّاد والمؤقت
 const markPushSaved = () => {
+    // غادر الصفحة ثم عاد إليها كما هي (زر الرجوع) فحُفظ التعديل: نسخته المحمولة لا تُطبَّق لاحقاً فوق ما بعدها
+    if (stashedHereRef.current) {
+        stashedHereRef.current = false;
+        try { sessionStorage.removeItem(CARRY_KEY); } catch (e) { /* لا شيء */ }
+    }
     unsavedPushRef.current = false;
     netPushFailRef.current = false;
     quickRetryUsedRef.current = false;
@@ -1345,16 +1362,67 @@ const markPushSaved = () => {
         pushRetryTimerRef.current = null;
     }
 };
-// تحذير المتصفح قبل إغلاق الصفحة أو إعادة تحميلها وفيها تعديل لم يُحفظ في السحابة
+// ===== تعديل لم يُحفظ يُحمل عبر تحديث الصفحة =====
+// بعد كل نشر ترفض الصفحة المفتوحة الحفظ حتى تُحدَّث، وكان آخر تعديل يسقط مع التحديث فيُعاد إدخاله (بلاغ 2026-12-27).
+// يُحفظ التعديل وأساسه في ذاكرة التبويب وحدها (sessionStorage: تبقى مع التحديث وتزول بإغلاق التبويب)، ويُدمج مع
+// حزمة السحابة بعد دخول صاحبه نفسه، بمسار الدمج نفسه الذي يجمع تعديلات زميلين
+const CARRY_KEY = 'hrUnsavedCarry';
+const CARRY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const stashedHereRef = React.useRef(false);
+const hasCarryRef = React.useRef(null);
+if (hasCarryRef.current === null) {
+    try { hasCarryRef.current = !!sessionStorage.getItem(CARRY_KEY); } catch (e) { hasCarryRef.current = false; }
+}
+// يرجع true إن صار التعديل محفوظاً في ذاكرة التبويب، أو لم يكن هناك ما يُحمل
+const stashUnsaved = () => {
+    if (!unsavedPushRef.current && !isPushingRef.current) return true;
+    const session = getStoredAuth();
+    if (!session || !stateBaseRef.current || !buildCloudBundleRef.current) return false;
+    try {
+        sessionStorage.setItem(CARRY_KEY, JSON.stringify({ uid: session.uid, at: Date.now(), base: stateBaseRef.current, local: buildCloudBundleRef.current() }));
+        stashedHereRef.current = true;
+        return true;
+    } catch (e) { return false; }
+};
+const restoreCarriedRef = React.useRef(null);
+React.useLayoutEffect(() => {
+    restoreCarriedRef.current = () => {
+        if (!hasCarryRef.current || !stateBaseRef.current || unsavedPushRef.current || isPushingRef.current) return;
+        const session = getStoredAuth();
+        if (!session || !currentUserRole || currentUserRole === 'viewer') return;
+        let carried = null;
+        try { carried = JSON.parse(sessionStorage.getItem(CARRY_KEY)); } catch (e) { /* تالف: يُحذف أدناه */ }
+        // تعديل مستخدم آخر على التبويب نفسه لا يُحفظ باسم الداخل الآن؛ يبقى لصاحبه حتى تنتهي مدته
+        const fresh = carried && carried.base && carried.local && Date.now() - carried.at < CARRY_MAX_AGE_MS;
+        if (fresh && carried.uid !== session.uid) return;
+        hasCarryRef.current = false;
+        try { sessionStorage.removeItem(CARRY_KEY); } catch (e) { /* لا شيء */ }
+        if (!fresh) return;
+        const server = serverBundleRef.current;
+        const merged = mergeBundles(carried.base, carried.local, server);
+        // وصل السحابة قبل التحديث (كان الحفظ جارياً): لا شيء يُعاد
+        if (cloudPayloadSignature(merged) === cloudPayloadSignature(server)) return;
+        // بلا ختم: يبقى أساس الدمج وآخر ما نعرفه حزمة الخادم، فيُحفظ هذا تعديلاً عليها
+        delete merged.lastCloudUpdate;
+        applyDataBundleToState(withEmptiedRecords({ ...merged, clientBuild: __BUILD_ID__ }));
+        pushDataToCloud(merged, { auto: true });
+    };
+});
+// تحذير المتصفح قبل إغلاق الصفحة أو إعادة تحميلها وفيها تعديل لم يُحفظ في السحابة، أو حفظ لم يكتمل
 React.useEffect(() => {
     const onBeforeUnload = (e) => {
-        if (unsavedPushRef.current) {
+        if (unsavedPushRef.current || isPushingRef.current) {
             e.preventDefault();
             e.returnValue = '';
         }
     };
+    const onPageHide = () => { stashUnsaved(); };
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+        window.removeEventListener('beforeunload', onBeforeUnload);
+        window.removeEventListener('pagehide', onPageHide);
+    };
 }, []);
 // ===== اكتشاف نسخة أحدث منشورة =====
 // build.json يُنشر بجانب الصفحة برقم بناء أكبر عند كل نشر؛ إن زاد على رقم هذه الصفحة فهي قديمة
@@ -1442,12 +1510,13 @@ React.useEffect(() => {
         if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
     };
 }, []);
-// زر «تحديث الآن»: لا يُعلَق بتحذير المتصفح؛ يسأل صراحةً إن كان هناك تعديل لم يُحفظ
+// زر «تحديث الآن»: لا يُعلَق بتحذير المتصفح؛ التعديل غير المحفوظ يُحمل عبر التحديث، ويسأل صراحةً إن تعذّر حمله
 const reloadForUpdate = () => {
-    if (unsavedPushRef.current && !window.confirm('آخر تعديل لديك لم يُحفظ في السحابة وسيضيع عند التحديث. هل تريد التحديث الآن؟')) {
+    if (!stashUnsaved() && !window.confirm('آخر تعديل لديك لم يُحفظ في السحابة وسيضيع عند التحديث. هل تريد التحديث الآن؟')) {
         return;
     }
     unsavedPushRef.current = false;
+    isPushingRef.current = false;
     window.location.reload();
 };
 // بصمة آخر حمولة نعلم أنها على الخادم — تمنع إعادة بثّ ما استقبلناه للتو
@@ -1541,6 +1610,7 @@ const fetchCloudData = async () => {
                 } else {
                     // ...prev يُبقي lastSaved: الجلب الناجح ليس حفظاً، ووقت آخر حفظ يبقى ظاهراً في الشريط
                     setCloudSyncStatus(prev => ({ ...prev, connected: true, syncing: false, lastSync: syncClockLabel(), error: null }));
+                    if (restoreCarriedRef.current) restoreCarriedRef.current();
                 }
             }
         } else {
@@ -1602,7 +1672,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
     }
     // الصفحة قديمة (نُشرت نسخة أحدث): لا تُحفظ فوق السحابة. الشريط العلوي يكفي، فلا alert في كل دفعة
     if (updateAvailableRef.current) {
-        failPush('يتوفر تحديث للنظام وهذه الصفحة قديمة فلا تحفظ في السحابة. تعديلك الأخير لم يُحفظ؛ اضغط «تحديث الآن» أعلى الشاشة ثم أعد إدخاله بعد التحديث.', { retry: false, connected: true });
+        failPush('يتوفر تحديث للنظام وهذه الصفحة قديمة فلا تحفظ في السحابة. تعديلك باقٍ على هذه الصفحة: اضغط «تحديث الآن» أسفل الشاشة وادخل بحسابك، فيُحفظ تلقائياً. لا تغلق الصفحة قبل ذلك.', { retry: false, connected: true });
         return;
     }
     // 2. منع رفع الكاش المحلي القديم إلى السحابة قبل إتمام الجلب الأولي للبيانات السحابية
@@ -1626,6 +1696,8 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         pushRetryTimerRef.current = null;
     }
     isPushingRef.current = true;
+    // حفظ لم يكتمل خلال 10 ثوانٍ: يظهر ذلك في الشارة بدل «متصل»، كي لا تُغلق الصفحة قبله
+    const slowTimer = setTimeout(() => setCloudSyncStatus(prev => ({ ...prev, slowSave: true })), SLOW_SAVE_MS);
     // الختم الذي بُنيت عليه هذه الحزمة يُلتقط الآن لا بعد قراءة ختم الخادم: جلبٌ يُطبَّق في أثناء
     // الحفظ لا يجعل حزمة بُنيت قبله تبدو مبنية على أحدث ما على الخادم
     const knownAtStart = knownServerUpdateRef.current;
@@ -1829,6 +1901,8 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
         failPush('تعذّر الوصول إلى السحابة. تعديلاتك محفوظة على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true, network: true });
     } finally {
         isPushingRef.current = false;
+        clearTimeout(slowTimer);
+        setCloudSyncStatus(prev => (prev && prev.slowSave ? { ...prev, slowSave: false } : prev));
         if (pendingPushRef.current) {
             pendingPushRef.current = false;
             const queuedBundle = pendingBundleRef.current;
