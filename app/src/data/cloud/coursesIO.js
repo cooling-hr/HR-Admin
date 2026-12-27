@@ -14,12 +14,13 @@ const isFileCopy = () => window.location.protocol === 'file:';
 export function createCoursesIO(cloudFetch) {
     const readCurrent = (headers = {}) => cloudFetch(`${ROOT}/current.json?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache', ...headers } });
 
-    // نسخة يومية بعد أول حفظ ناجح في اليوم، يبقى منها آخر 30. فشلها لا يمس الحفظ
+    // نسخة يومية بعد أول حفظ ناجح في اليوم، يبقى منها آخر 30. فشلها لا يمس الحفظ.
+    // تُنشأ إن لم توجد فقط (null_etag إيتاغ العقدة الفارغة في Firebase): جهاز ثانٍ في اليوم نفسه لا يستبدل نسخة الأول
     const keepHistory = async (data) => {
         const day = localDateStr();
         if (safeStorage.getItem(HISTORY_MARK) === day) return;
-        const put = await cloudFetch(`${ROOT}/history/${day}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        if (!put.ok) return;
+        const put = await cloudFetch(`${ROOT}/history/${day}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'if-match': 'null_etag' }, body: JSON.stringify(data) });
+        if (!put.ok && put.status !== 412) return;
         safeStorage.setItem(HISTORY_MARK, day);
         const list = await cloudFetch(`${ROOT}/history.json?shallow=true`);
         if (!list.ok) return;

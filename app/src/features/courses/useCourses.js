@@ -5,16 +5,18 @@ import { safeStorage } from '../../core/safeStorage';
 
 const PENDING_KEY = 'coursesPending';
 const SAVE_DELAY = 800;
+// المفتاح مشترك بين تبويبات المتصفح: كل نسخة تحمل معرّف كاتبها، فلا يمسّ حفظ تبويب نسخة غيره
+const WRITER = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const IDLE = { data: EMPTY_COURSES, status: 'off', saveState: 'saved', savedAt: null };
 
 // ما لم يصل بعد: نسخة على الجهاز ومعها rev الذي بُنيت عليه، تبقى بعد تحديث الصفحة والخروج
 const readPending = () => {
     try {
         const p = JSON.parse(safeStorage.getItem(PENDING_KEY));
-        return p && p.data ? { data: sanitizeCoursesData(p.data), base: Number(p.base) || 0 } : null;
+        return p && p.data ? { data: sanitizeCoursesData(p.data), base: Number(p.base) || 0, by: p.by } : null;
     } catch (e) { return null; }
 };
-const writePending = (data, base) => safeStorage.setItem(PENDING_KEY, JSON.stringify({ data, base }));
+const writePending = (data, base) => safeStorage.setItem(PENDING_KEY, JSON.stringify({ data, base, by: WRITER }));
 const clearPending = () => safeStorage.removeItem(PENDING_KEY);
 
 // المقارنة تتجاهل rev وترتيب المفاتيح والفارغ: السحابة ترتّب المفاتيح وتحذف الكائنات والمصفوفات الفارغة
@@ -54,7 +56,7 @@ export function useCourses({ coursesIO, enabled, staff }) {
         if (res.ok) {
             // لا تُمسح النسخة إن تغيّرت بعد الإرسال: يُنقل أساسها وحده إلى rev الجديد
             const pending = readPending();
-            if (pending && pending.base === base) {
+            if (pending && pending.by === WRITER && pending.base === base) {
                 if (sameContent(pending.data, sent)) clearPending();
                 else writePending({ ...pending.data, rev: res.data.rev }, res.data.rev);
             }
