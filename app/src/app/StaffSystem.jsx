@@ -60,10 +60,11 @@ import { matchesRecordText } from '../domain/staffSearch';
 import { UserMenu } from '../features/shell/UserMenu';
 import { HelpWindow } from '../features/help/HelpWindow';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
+import { UnsavedBanner } from '../features/shell/UnsavedBanner';
 import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
-import { safeStorage } from '../core/safeStorage';
+import { safeStorage, hasUnsaved, onUnsavedChange } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
 import { askedPeople, MonthScreen } from '../features/courses/MonthScreen';
 import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
@@ -4098,6 +4099,10 @@ const BUILD_LABEL = (() => {
                 }
             };
 
+            // النص في الأوفلاين وحدها: السحابية ترسل التعديل إلى الخادم ولا يضيع إن تعذّر حفظه على الجهاز
+            const unsaved = React.useSyncExternalStore(onUnsavedChange, hasUnsaved);
+            const unsavedNote = unsaved ? AuthViews.editionTexts.unsavedNote : '';
+
             // دالة تصدير نسخة احتياطية بصيغة JSON للأمان والخصوصية
             const exportBackupJSON = () => {
                 try {
@@ -5942,7 +5947,7 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected) ? 'net-bar-on pb-[calc(11rem+var(--tabbar-h))] sm:pb-[calc(8rem+var(--tabbar-h))]' : 'pb-[var(--tabbar-h)]'}`}
+                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected || unsavedNote) ? 'net-bar-on pb-[calc(11rem+var(--tabbar-h))] sm:pb-[calc(8rem+var(--tabbar-h))]' : 'pb-[var(--tabbar-h)]'}`}
                     style={{ marginInlineStart: 'var(--rail-w)' }}>
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
@@ -5956,6 +5961,7 @@ return (
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
+                    {unsavedNote && <UnsavedBanner ctx={{ exportBackupJSON, note: unsavedNote }} />}
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />

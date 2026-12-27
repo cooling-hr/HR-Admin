@@ -610,6 +610,7 @@ export const editionTexts = {
     userManagementSubtitle: 'ربط المستخدمين بحسابات Firebase وتعيين أدوارهم وصلاحياتهم مع المزامنة السحابية الحية',
     credentialColumn: 'معرّف Firebase (UID)',
     editionLabel: 'Enterprise Cloud Edition',
+    unsavedNote: '',   // التعديل يصل إلى السحابة ولو تعذّر حفظه على الجهاز
     // رفض قراءة قسم الدورات: القاعدة لم تُلصق بعد، فلا تُعرض قائمة فارغة
     coursesDeniedNote: 'قاعدة الدورات لم تُضف إلى السحابة بعد',
     // يُلحق برسالة حفظ الموظف: الرسالة تظهر قبل وصول الحفظ إلى السحابة، فلا تُفهم أنه وصل
