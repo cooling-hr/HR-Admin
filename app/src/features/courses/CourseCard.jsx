@@ -1,6 +1,6 @@
 import React from 'react';
 import { getThreeName, matchesStaffSearch } from '../../core/arabic';
-import { coursesOverlap, nominationReason, seatsOf, seatStatus } from '../../domain/courses';
+import { clashText, coursesOverlap, nominationReason, seatsOf, seatStatus } from '../../domain/courses';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { placeLabel } from './pasteCourses';
 import { outsideReason } from './PathScreen';
@@ -23,6 +23,8 @@ const dayText = (from, to, month) => {
 // بطاقة دورة: الجالسون، ثم الانتظار، ثم المستبعدون للتعارض، ثم من رُفع، ثم الإضافة بالبحث. ترسم فقط
 export const CourseCard = ({ ctx }) => {
     const { course, month, record, proposal, byId, staffToday, adding, setAdding, onAdd, onRemove, onRestore, onEdit, onDelete } = ctx;
+    // rows قيود الشهر المعتمد، وبلا اعتماد غير معرَّفة
+    const { rows, today, onRemoveRow, onFill, onAttend } = ctx;
     const [query, setQuery] = React.useState('');
     const [allWaiting, setAllWaiting] = React.useState(false);
     const [allConflicts, setAllConflicts] = React.useState(false);
@@ -37,7 +39,7 @@ export const CourseCard = ({ ctx }) => {
 
     const clashNote = (id) => {
         const others = seatsOf(record, proposal, id).filter(o => o.id !== course.id && coursesOverlap(o, course));
-        return others.length > 0 && <span className="cr-warn">⚠ تتقاطع أيامها مع دورة «{others.map(o => o.name).join('»، «')}»</span>;
+        return others.length > 0 && <span className="cr-warn"><span aria-hidden="true">⚠ </span>تتقاطع أيامها مع دورة «{others.map(o => o.name).join('»، «')}»</span>;
     };
 
     const seatRow = (n, i) => {
@@ -52,6 +54,50 @@ export const CourseCard = ({ ctx }) => {
                 <span className="cr-pct">{n.manual ? 'يدوي' : <bdi>{p.pct}%</bdi>}</span>
                 <span className="cr-why">{status}{clashNote(id)}</span>
                 <button type="button" className="tb-btn" data-up={id} aria-label={`رفع ${name}`} onClick={() => onRemove(course, p)}>رفع</button>
+            </li>
+        );
+    };
+
+    // المنقول قبل البدء مقعده محفوظ له حتى يحل غيره محله أو يُزال، فلا يُعدّ شاغراً مرتين
+    const taken = rows ? rows.filter(r => !r.vacated).length : seated.length;
+    const free = rows && course.from >= today ? Math.min(course.seats - rows.length, waiting.length) : 0;
+    const vacancies = free > 0 ? waiting.slice(0, free) : [];
+
+    // صف معتمد: من القيد لا من الاقتراح، وقد يكون صاحبه نُقل أو صار بلا مسار ترقية
+    const approvedRow = (row, i) => {
+        const id = row.empId;
+        const name = getThreeName(row.name);
+        const person = byId.get(id);
+        const { entry, emp } = row;
+        const warnings = [];
+        if (emp && entry.status === 'nominated') {
+            const clash = clashText(emp, course);
+            if (clash) warnings.push(`تتعارض الدورة مع ${clash}`);
+            if (!person) warnings.push('صار عنوانه بلا مسار ترقية');
+            else if (person.grade !== entry.grade) warnings.push('تغيّرت درجته بعد الاعتماد');
+        }
+        return (
+            <li key={id} className="cr-seat">
+                <span className="cr-n">{i + 1}</span>
+                <span className="cr-who"><b>{name}</b><span>{entry.title}</span></span>
+                <span className="cr-pct">{person && person.pct != null ? <bdi>{person.pct}%</bdi> : '—'}</span>
+                <span className="cr-why">
+                    {entry.status === 'attended' ? <span className="cr-slot done"><span aria-hidden="true">✔ </span>شارك</span>
+                        : entry.status === 'absent' ? <span className="cr-slot nominated">لم يشارك</span> : emp ? 'مرشح معتمد' : null}
+                    {!emp && <span>{row.vacated ? 'نُقل، مقعده شاغر' : 'نُقل'}</span>}
+                    {warnings.map(w => <span key={w} className="cr-warn"><span aria-hidden="true">⚠ </span>{w}</span>)}
+                    {emp && clashNote(id)}
+                </span>
+                {row.vacated ? (
+                    <span className="cr-acts">
+                        {waiting[0] && <button type="button" className="tb-btn" aria-label={`أحلّ ${getThreeName(waiting[0].person.emp.name)} محله (${name})`} onClick={() => onFill(course, [waiting[0].person], id)}>أحلّ {getThreeName(waiting[0].person.emp.name)} محله</button>}
+                        <button type="button" className="tb-btn" data-up={id} aria-label={`أزل ${name}`} onClick={() => onRemoveRow(course, id)}>أزله</button>
+                    </span>
+                ) : entry.status === 'nominated' ? (
+                    <button type="button" className="tb-btn" data-up={id} aria-label={`رفع ${name}`} onClick={() => onRemoveRow(course, id)}>رفع</button>
+                ) : (
+                    <button type="button" className="tb-btn" data-up={id} aria-label={`تراجع عن تسجيل ${name}`} onClick={() => onAttend(course, row, 'nominated')}>تراجع</button>
+                )}
             </li>
         );
     };
@@ -99,8 +145,8 @@ export const CourseCard = ({ ctx }) => {
                 <span className="cr-note">{course.cat}</span>
                 <span className="dy-sp" />
                 <span className="cr-seats">
-                    {course.seats <= 10 && <span aria-hidden="true" className="cr-dots">{'●'.repeat(Math.min(seated.length, course.seats)) + '○'.repeat(Math.max(0, course.seats - seated.length))}</span>}
-                    المقاعد <bdi>{seated.length}</bdi> من <bdi>{course.seats}</bdi>
+                    {course.seats <= 10 && <span aria-hidden="true" className="cr-dots">{'●'.repeat(Math.min(taken, course.seats)) + '○'.repeat(Math.max(0, course.seats - taken))}</span>}
+                    المقاعد <bdi>{taken}</bdi> من <bdi>{course.seats}</bdi>
                 </span>
                 <span className="tb-more">
                     <MoreMenu ariaLabel={`إجراءات دورة ${course.name}`} items={[
@@ -109,7 +155,14 @@ export const CourseCard = ({ ctx }) => {
                     ]} />
                 </span>
             </header>
-            {seated.length ? <ol className="cr-seated">{seated.map(seatRow)}</ol> : <p className="cr-line cr-note">لا مرشح لهذه الدورة.</p>}
+            {(rows || seated).length ? <ol className="cr-seated">{rows ? rows.map(approvedRow) : seated.map(seatRow)}</ol> : <p className="cr-line cr-note">لا مرشح لهذه الدورة.</p>}
+            {vacancies.length > 0 && (
+                <div className="cr-line cr-vacant">
+                    <b>{vacancies.length === 1 ? 'مقعد شاغر:' : <>مقاعد شاغرة (<bdi>{vacancies.length}</bdi>):</>}</b>
+                    {vacancies.map(n => <span key={n.person.emp.id} className="cr-wait">{getThreeName(n.person.emp.name)} <bdi>{n.person.pct}%</bdi></span>)}
+                    <button type="button" className="tb-btn" onClick={() => onFill(course, vacancies.map(n => n.person))}>{vacancies.length === 1 ? 'أضفه من الانتظار' : 'أضفهم من الانتظار'}</button>
+                </div>
+            )}
             {waiting.length > 0 && (
                 <div className="cr-line">
                     <b>الانتظار (<bdi>{waiting.length}</bdi>)</b>

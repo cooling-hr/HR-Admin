@@ -12,7 +12,7 @@ import type { Employee, StatusPeriod } from './types.js';
 
 export type CourseCat = 'تخصصية' | 'إدارية' | 'إدارية متقدمة' | 'حاسبة' | 'لغة' | 'HSE';
 export type EntryStatus = 'nominated' | 'attended' | 'absent';
-export interface CourseEntry { id: string; courseId?: string; month?: string; name: string; cat: CourseCat; from: string; to: string; grade: number; status: EntryStatus }
+export interface CourseEntry { id: string; courseId?: string; month?: string; name: string; cat: CourseCat; from: string; to: string; grade: number; status: EntryStatus; title?: string; gradeDate?: string; seat?: number }
 export interface PersonRecord { jobNumber: string; name: string; gradeDate: string; gradeOfDate: number; gradeOverride?: { title: string; grade: number }; courses: CourseEntry[] }
 export interface MonthCourse { id: string; name: string; cat: CourseCat; from: string; to: string; place: string; online: boolean; seats: number }
 export interface MonthRecord { courses: MonthCourse[]; picks: Record<string, { added: string[]; removed: string[] }>; minPct: number; approvedAt: string }
@@ -167,6 +167,12 @@ const conflictOf = (emp: Employee, c: MonthCourse): StatusPeriod | null => {
         .filter(p => p && p.from && p.from <= to && periodEndOf(p) >= from)
         .sort((a, b) => a.from.localeCompare(b.from))[0];
     return hit || getActivePeriod(emp, from);
+};
+
+// تعارض المعتمد مع فترة سُجّلت بعد الاعتماد: يُنبَّه عليه ولا يخرج
+export const clashText = (emp: Employee, c: MonthCourse): string => {
+    const p = conflictOf(emp, c);
+    return p ? conflictText(p) : '';
 };
 
 const conflictText = (p: StatusPeriod): string => {
@@ -335,6 +341,10 @@ const entryOf = (e: Raw, fallbackId: string): CourseEntry => ({
     ...(e.courseId ? { courseId: str(e.courseId) } : {}),
     ...(e.month ? { month: str(e.month) } : {}),
     name: str(e.name), cat: catOf(e.cat, str(e.name)), from: str(e.from), to: str(e.to), grade: num(e.grade),
+    // لقطة الاعتماد: بإسقاطها تضيع بعد إعادة التحميل ويتبدل الكتاب
+    ...(e.title !== undefined ? { title: str(e.title) } : {}),
+    ...(e.gradeDate !== undefined ? { gradeDate: str(e.gradeDate) } : {}),
+    ...(e.seat !== undefined ? { seat: num(e.seat) } : {}),
     status: e.status === 'attended' || e.status === 'absent' ? e.status : 'nominated',
 });
 
@@ -377,18 +387,33 @@ export const monthRecord = (data: CoursesData, key: string): MonthRecord => data
 export const updateMonth = (data: CoursesData, key: string, change: (month: MonthRecord) => MonthRecord): CoursesData =>
     ({ ...data, months: { ...data.months, [key]: change(monthRecord(data, key)) } });
 
-// الدورة ذات المعرّف القائم تُستبدل في موضعها، وغيرها يُلحق بالآخر
-export const saveCourses = (data: CoursesData, key: string, courses: MonthCourse[]): CoursesData =>
-    updateMonth(data, key, month => ({
+// تغيير قيود المنتسبين كلهم، والكائن نفسه لمن لم تتغير قيوده
+const mapEntries = (data: CoursesData, change: (entries: CourseEntry[], empId: string) => CourseEntry[]): CoursesData => ({
+    ...data,
+    people: Object.fromEntries(Object.entries(data.people).map(([id, r]) => [id, { ...r, courses: change(r.courses, id) }])),
+});
+
+export const hasEntries = (data: CoursesData, key: string, courseId: string): boolean =>
+    Object.values(data.people).some(r => r.courses.some(e => e.month === key && e.courseId === courseId));
+
+// الدورة ذات المعرّف القائم تُستبدل في موضعها، وغيرها يُلحق بالآخر. وقيودها المعتمدة تتبع اسمها وتاريخيها
+export const saveCourses = (data: CoursesData, key: string, courses: MonthCourse[]): CoursesData => {
+    const next = updateMonth(data, key, month => ({
         ...month,
         courses: [
             ...month.courses.map(c => courses.find(x => x.id === c.id) || c),
             ...courses.filter(x => !month.courses.some(c => c.id === x.id)),
         ],
     }));
+    return mapEntries(next, entries => entries.map(e => {
+        const c = e.month === key ? courses.find(x => x.id === e.courseId) : undefined;
+        return c ? { ...e, name: c.name, cat: c.cat, from: c.from, to: c.to } : e;
+    }));
+};
 
+// دورة فيها قيد معتمد لا تُحذف، وإلا بقي قيد بلا دورة
 export const removeCourse = (data: CoursesData, key: string, courseId: string): CoursesData =>
-    updateMonth(data, key, month => {
+    hasEntries(data, key, courseId) ? data : updateMonth(data, key, month => {
         const { [courseId]: _dropped, ...picks } = month.picks;
         return { ...month, courses: month.courses.filter(c => c.id !== courseId), picks };
     });
@@ -436,7 +461,8 @@ export const seatStatus = (month: MonthRecord, proposal: Proposal, person: Cours
     const mine = (n: Nominee) => String(n.person.emp.id) === id;
     const seat = proposal[c.id]?.seated.find(mine);
     if (seat) {
-        if (!seat.manual) return { state: 'seated', ok: true, text: `له مقعد: ${seat.reason}` };
+        // المعتمد مقعده ثابت كاليدوي، وسببه «مرشح معتمد»
+        if (!seat.manual || month.approvedAt) return { state: 'seated', ok: true, text: `له مقعد: ${seat.reason}` };
         const r = nominationReason(person, c, false);
         return { state: 'seated', ok: true, text: r.ok ? 'أضفته أنت' : `أضفته أنت، مع أنه: ${r.text}` };
     }
@@ -446,4 +472,130 @@ export const seatStatus = (month: MonthRecord, proposal: Proposal, person: Cours
     const r = nominationReason(person, c, seatsOf(month, proposal, id).length > 0);
     if (r.ok && month.minPct > 0 && person.pct != null && person.pct < month.minPct) return { state: 'low', ok: false, text: `نسبته ${person.pct}% دون الحد الأدنى ${month.minPct}%` };
     return { state: 'other', ...r };
+};
+
+// ===== الاعتماد وما بعده =====
+// القائمة المعتمدة هي قيود المنتسبين لا الاقتراح، فلا يبدّلها تغيّر لاحق في الملاك
+
+export interface ApprovedRow { empId: string; name: string; jobNumber: string; emp: Employee | null; entry: CourseEntry; vacated: boolean }
+
+const nextSeat = (data: CoursesData, key: string, courseId: string): number =>
+    Object.values(data.people).reduce((max, r) => r.courses.reduce((m, e) => e.month === key && e.courseId === courseId ? Math.max(m, (e.seat ?? 0) + 1) : m, max), 0);
+
+// لقطة المنتسب في قيده، واسمه ورقمه من الملاك يوم الاعتماد
+const writeEntry = (data: CoursesData, key: string, c: MonthCourse, p: CoursePerson, seat: number): CoursesData =>
+    updatePerson(data, p.emp, record => ({
+        ...record,
+        jobNumber: String(p.emp.jobNumber || ''),
+        name: String(p.emp.name || ''),
+        courses: [
+            ...record.courses.filter(e => !(e.month === key && e.courseId === c.id)),
+            {
+                id: `e_${c.id}`, courseId: c.id, month: key, name: c.name, cat: c.cat, from: c.from, to: c.to, grade: p.grade,
+                status: 'nominated', title: String(p.emp.jobTitle || ''), gradeDate: p.gradeDate, seat,
+            },
+        ],
+    }));
+
+export const approveMonth = (data: CoursesData, monthKey: string, people: CoursePerson[], now: string): CoursesData => {
+    const month = monthRecord(data, monthKey);
+    if (month.approvedAt) return data;
+    const proposal = proposeMonth(month, people);
+    let next = data;
+    for (const c of month.courses) proposal[c.id].seated.forEach((n, seat) => { next = writeEntry(next, monthKey, c, n.person, seat); });
+    return updateMonth(next, monthKey, m => ({ ...m, approvedAt: now }));
+};
+
+export const unapproveMonth = (data: CoursesData, monthKey: string): CoursesData | null => {
+    if (Object.values(data.people).some(r => r.courses.some(e => e.month === monthKey && e.status !== 'nominated'))) return null;
+    const next = mapEntries(data, entries => entries.filter(e => e.month !== monthKey));
+    return updateMonth(next, monthKey, m => ({ ...m, approvedAt: '' }));
+};
+
+export const approvedNominees = (data: CoursesData, monthKey: string, staff: Employee[], today: string): Record<string, ApprovedRow[]> => {
+    const byId = new Map(staff.map(e => [String(e.id), e]));
+    return Object.fromEntries(monthRecord(data, monthKey).courses.map(c => {
+        const rows: ApprovedRow[] = [];
+        for (const [empId, record] of Object.entries(data.people)) {
+            const entry = record.courses.find(e => e.month === monthKey && e.courseId === c.id);
+            if (!entry) continue;
+            const emp = byId.get(empId) || null;
+            // المنقول قبل بدء الدورة مقعده شاغر؛ وبعد بدئها يبقى في القائمة
+            rows.push({ empId, name: record.name, jobNumber: record.jobNumber, emp, entry, vacated: !emp && entry.from >= today });
+        }
+        return [c.id, rows.sort((a, b) => (a.entry.seat ?? 0) - (b.entry.seat ?? 0))];
+    }));
+};
+
+// بشكل proposeMonth: الجالسون من القيود، والانتظار والتعارض ممن لا قيد لهم في الشهر
+export const approvedProposal = (data: CoursesData, monthKey: string, people: CoursePerson[], staff: Employee[], today: string): Proposal => {
+    const month = monthRecord(data, monthKey);
+    const booked = new Set(Object.entries(data.people).filter(([, r]) => r.courses.some(e => e.month === monthKey)).map(([id]) => id));
+    const empty: MonthRecord = {
+        ...month,
+        courses: month.courses.map(c => ({ ...c, seats: 0 })),
+        picks: Object.fromEntries(Object.entries(month.picks).map(([id, p]) => [id, { added: [], removed: p.removed }])),
+    };
+    const result = proposeMonth(empty, people.filter(p => !booked.has(String(p.emp.id))));
+    const byId = new Map(people.map(p => [String(p.emp.id), p]));
+    const rows = approvedNominees(data, monthKey, staff, today);
+    for (const c of month.courses) {
+        result[c.id].seated = rows[c.id].flatMap(r => {
+            const person = byId.get(r.empId);
+            return person ? [{ person, manual: true, reason: 'مرشح معتمد' }] : [];
+        });
+    }
+    return result;
+};
+
+// replaceId: المنقول الذي يحل أول الأسماء محله ويأخذ ترتيبه
+export const addApproved = (data: CoursesData, monthKey: string, courseId: string, persons: CoursePerson[], replaceId?: string): CoursesData => {
+    const c = monthRecord(data, monthKey).courses.find(x => x.id === courseId);
+    if (!c) return data;
+    const replaced = replaceId ? data.people[replaceId]?.courses.find(e => e.month === monthKey && e.courseId === courseId) : undefined;
+    let next = replaced ? removeApproved(data, monthKey, courseId, replaceId!) : data;
+    persons.forEach((p, i) => {
+        const seat = i === 0 && replaced?.seat !== undefined ? replaced.seat : nextSeat(next, monthKey, courseId);
+        next = addPick(writeEntry(next, monthKey, c, p, seat), monthKey, [courseId], p.emp);
+    });
+    return next;
+};
+
+// المؤكَّدة مشاركته أو غيابه لا يُرفع. والرفع يُسجَّل في removed فلا يعود بعد إلغاء الاعتماد
+export const removeApproved = (data: CoursesData, monthKey: string, courseId: string, empId: string): CoursesData => {
+    const mine = (e: CourseEntry) => e.month === monthKey && e.courseId === courseId && e.status === 'nominated';
+    if (!data.people[empId]?.courses.some(mine)) return data;
+    const next = mapEntries(data, (entries, id) => id === empId ? entries.filter(e => !mine(e)) : entries);
+    return updateMonth(next, monthKey, month => changePick(month, courseId, p => ({
+        added: p.added, removed: p.removed.includes(empId) ? p.removed : [...p.removed, empId],
+    })));
+};
+
+// ===== تأكيد المشاركة =====
+
+// ما انتهت أيامه، وما بلا تاريخ (المنقول من النظام القديم)، لمن هو في الملاك وحده
+export const pendingAttendance = (data: CoursesData, today: string, staff: Employee[]): Array<{ empId: string; name: string; entry: CourseEntry }> => {
+    const byId = new Map(staff.map(e => [String(e.id), e]));
+    return Object.entries(data.people).flatMap(([empId, record]) => {
+        const emp = byId.get(empId);
+        if (!emp) return [];
+        return record.courses.filter(e => e.status === 'nominated' && (!e.to || e.to < today))
+            .map(entry => ({ empId, name: String(emp.name || record.name), entry }));
+    });
+};
+
+// status = nominated يعني التراجع
+export const setAttendance = (data: CoursesData, items: Array<{ empId: string; entryId: string }>, status: EntryStatus): CoursesData =>
+    mapEntries(data, (entries, id) => entries.map(e => items.some(x => x.empId === id && x.entryId === e.id) ? { ...e, status } : e));
+
+// '10 - 21 / 1 / 2027' كما في الكتاب القديم، وبين شهرين أو سنتين يُكتب ما اختلف
+export const courseDateLabel = (from: string, to: string): string => {
+    const a = from || to, b = to || from;
+    if (!a) return '';
+    const [y1, m1, d1] = a.split('-').map(Number);
+    const [y2, m2, d2] = b.split('-').map(Number);
+    if (a === b) return `${d1} / ${m1} / ${y1}`;
+    if (y1 !== y2) return `${d1} / ${m1} / ${y1} - ${d2} / ${m2} / ${y2}`;
+    if (m1 !== m2) return `${d1} / ${m1} - ${d2} / ${m2} / ${y1}`;
+    return `${d1} - ${d2} / ${m1} / ${y1}`;
 };

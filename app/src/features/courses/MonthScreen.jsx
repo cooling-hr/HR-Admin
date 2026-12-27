@@ -2,15 +2,19 @@ import React from 'react';
 import { getThreeName, matchesStaffSearch, normalizeJobNumber } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import {
-    addPick, coursePeople, coursesOverlap, monthRecord, nominationReason, proposeMonth, removeCourse, removePick, restorePick,
-    saveCourses, seatsOf, seatStatus, updateMonth,
+    addApproved, addPick, approvedNominees, approvedProposal, coursePeople, coursesOverlap, hasEntries, monthRecord, nominationReason,
+    proposeMonth, removeApproved, removeCourse, removePick, restorePick, saveCourses, seatsOf, seatStatus, setAttendance,
+    unapproveMonth, updateMonth,
 } from '../../domain/courses';
 import { monthLabelAr } from '../../ui/MonthPicker';
+import { MoreMenu } from '../../ui/MoreMenu';
 import { MonthStepper } from '../../ui/MonthStepper';
 import { StickyBar } from '../../ui/StickyBar';
 import { useEscapeSteps } from '../../ui/useEscapeSteps';
 import { CourseCard } from './CourseCard';
 import { CourseForm } from './CourseForm';
+import { ConfirmAttendance } from './ConfirmAttendance';
+import { CourseLetterModal } from './CourseLetterModal';
 import { CoursesGate, SaveState } from './CoursesGate';
 import { outsideReason } from './PathScreen';
 
@@ -35,14 +39,21 @@ const focusLater = (...selectors) => setTimeout(() => {
 
 // «ترشيح الشهر»: الاقتراح يُحسب من الملاك الحي، وما يغيّره المستخدم وحده يُحفظ مع الشهر
 export const MonthScreen = ({ ctx }) => {
-    const { courses, staffToday, month, setMonth, search, openEmployeeIn, deniedNote } = ctx;
+    const { courses, staffToday, month, setMonth, search, openEmployeeIn, deniedNote, org, BOC_LOGO_DATA_URI, currentUserName } = ctx;
     const [form, setForm] = React.useState(null);
     const [adding, setAdding] = React.useState(null);
     const openerRef = React.useRef(null);
+    // لقطة المنتسبين لحظة فتح الكتاب، وnull والنافذة مغلقة
+    const [letter, setLetter] = React.useState(null);
     const today = localDateStr();
     const record = monthRecord(courses.data, month);
     const people = React.useMemo(() => coursePeople(staffToday, courses.data, today), [staffToday, courses.data, today]);
-    const proposal = React.useMemo(() => proposeMonth(record, people), [record, people]);
+    const approved = !!record.approvedAt;
+    const proposal = React.useMemo(() => approved ? approvedProposal(courses.data, month, people, staffToday, today) : proposeMonth(record, people),
+        [approved, courses.data, month, record, people, staffToday, today]);
+    const rows = React.useMemo(() => approved ? approvedNominees(courses.data, month, staffToday, today) : null,
+        [approved, courses.data, month, staffToday, today]);
+    const listed = record.courses.some(c => approved ? rows[c.id].some(r => !r.vacated) : proposal[c.id].seated.length > 0);
     const byId = React.useMemo(() => new Map(people.map(p => [String(p.emp.id), p])), [people]);
     const ready = courses.status === 'ready';
 
@@ -78,6 +89,10 @@ export const MonthScreen = ({ ctx }) => {
     };
     const editCourse = (course) => openForm(course, 'one', `#crc-${course.id} [aria-haspopup]`);
     const deleteCourse = (course) => {
+        if (hasEntries(courses.data, month, course.id)) {
+            alert(`لا تُحذف دورة «${course.name}» وفيها أسماء معتمدة.\nارفع أسماءها أو ألغِ الاعتماد من «⋯» أعلى الشاشة.`);
+            return;
+        }
         if (!confirm(`حذف دورة «${course.name}» من ${monthLabelAr(month)}؟\nيُحذف معها ما أضفته ورفعته فيها.`)) return;
         if (write(d => removeCourse(d, month, course.id))) focusLater('[data-new-course]');
     };
@@ -85,6 +100,8 @@ export const MonthScreen = ({ ctx }) => {
     const two = (name, list) => `${name} سيأخذ دورتين هذا الشهر: «${list.map(c => c.name).join('» و«')}».`;
     const otherSeats = (course, person) => seatsOf(record, proposal, String(person.emp.id)).filter(o => o.id !== course.id);
     const manualIn = (course, person) => proposal[course.id].seated.some(n => n.manual && n.person.emp.id === person.emp.id);
+    // بعد الاعتماد تُكتب القيود لا الاختيارات وحدها
+    const put = (course, persons, replaceId) => write(d => addApproved(d, month, course.id, persons, replaceId));
     // يثبّته في الدورة. مقعده اليدوي المتقاطع يمنع، والمقترح المتقاطع ينتقل منه،
     // وما لا يتقاطع يُثبَّت معها، وإلا سقط منه لأن اليدوي يسبق الاقتراح
     const pin = (course, person, question) => {
@@ -100,7 +117,7 @@ export const MonthScreen = ({ ctx }) => {
             kept.length ? two(name, [...kept, course]) : '',
         ].filter(Boolean);
         if (parts.length && !confirm(`${parts.join('\n')}\nهل تتابع؟`)) return;
-        if (!write(d => addPick(d, month, [course.id, ...kept.map(o => o.id)], person.emp))) return;
+        if (!(approved ? put(course, [person]) : write(d => addPick(d, month, [course.id, ...kept.map(o => o.id)], person.emp)))) return;
         setAdding(null);
         focusLater(`#crc-${course.id} [data-up="${person.emp.id}"]`, `#crc-${course.id} h2`);
     };
@@ -112,14 +129,41 @@ export const MonthScreen = ({ ctx }) => {
         pin(course, person, askReason && why ? `${getThreeName(person.emp.name)}: ${why}.` : '');
     };
     const remove = (course, person) => {
-        if (!write(d => removePick(d, month, course.id, person.emp))) return;
+        if (!write(d => approved ? removeApproved(d, month, course.id, String(person.emp.id)) : removePick(d, month, course.id, person.emp))) return;
         focusLater(`#crc-${course.id} [data-undo="${person.emp.id}"]`, `#crc-${course.id} h2`);
     };
     const restore = (course, person) => {
         // له مقعد يدوي في غيرها: التراجع إضافة ثانية. والمقعد المقترح يعود به الاقتراح من نفسه
-        if (otherSeats(course, person).some(o => manualIn(o, person))) { pin(course, person, ''); return; }
+        if (approved || otherSeats(course, person).some(o => manualIn(o, person))) { pin(course, person, ''); return; }
         if (!write(d => restorePick(d, month, course.id, person.emp))) return;
         focusLater(`#crc-${course.id} [data-up="${person.emp.id}"]`, `#crc-${course.id} h2`);
+    };
+
+    // صفوف المعتمدين تُرفع بمعرّفها: قد يكون صاحبها نُقل أو صار بلا مسار
+    const removeRow = (course, empId) => {
+        if (!write(d => removeApproved(d, month, course.id, empId))) return;
+        focusLater(`#crc-${course.id} [data-undo="${empId}"]`, `#crc-${course.id} h2`);
+    };
+    const fill = (course, persons, replaceId) => {
+        if (!put(course, persons, replaceId)) return;
+        focusLater(`#crc-${course.id} [data-up="${persons[0].emp.id}"]`, `#crc-${course.id} h2`);
+    };
+    const attend = (course, row, status) => {
+        if (!write(d => setAttendance(d, [{ empId: row.empId, entryId: row.entry.id }], status))) return;
+        focusLater(`#crc-${course.id} [data-up="${row.empId}"]`, `#crc-${course.id} h2`);
+    };
+
+    const unapprove = () => {
+        if (!unapproveMonth(courses.data, month)) { alert('لا يُلغى الاعتماد: تأكدت مشاركة أو غياب بعض الأسماء.'); return; }
+        if (!confirm(`إلغاء اعتماد قائمة ${monthLabelAr(month)}؟\nيُعاد حساب الاقتراح من الملاك الحالي.`)) return;
+        if (write(d => unapproveMonth(d, month))) focusLater('[data-letter]', '[data-new-course]');
+    };
+
+    const letterOpener = React.useRef(null);
+    const openLetter = () => { letterOpener.current = document.activeElement; setLetter(people); };
+    const closeLetter = () => {
+        setLetter(null);
+        setTimeout(() => { if (letterOpener.current?.isConnected) letterOpener.current.focus(); else focusLater('[data-letter]', '[data-new-course]'); }, 30);
     };
 
     // «لماذا؟»: نص البحث العلوي
@@ -153,14 +197,21 @@ export const MonthScreen = ({ ctx }) => {
                     <MonthStepper value={month} onChange={(m) => { setAdding(null); setMonth(m); }} ariaLabel="شهر الترشيح" title="شهر الترشيح" />
                     {ready && (
                         <>
+                            {listed && <button type="button" className="tb-btn" data-letter="" data-keep-focus="" onClick={openLetter}><span aria-hidden="true">📄 </span>الكتاب الرسمي</button>}
+                            {approved && <span className="cr-approved"><span aria-hidden="true">✔ </span>معتمد <bdi>{record.approvedAt}</bdi></span>}
                             <button type="button" className="tb-btn" data-new-course="" data-keep-focus="" onClick={() => openForm(null, 'one')}><span aria-hidden="true">➕ </span>دورة</button>
-                            <label className="cr-min">
+                            {!approved && <label className="cr-min">
                                 <span>الحد الأدنى للنسبة</span>
                                 <select className="cr-in" value={record.minPct}
                                     onChange={(e) => { const minPct = Number(e.target.value); write(d => updateMonth(d, month, m => ({ ...m, minPct }))); }}>
                                     {[...new Set([...MIN_PCTS, record.minPct])].sort((a, b) => a - b).map(v => <option key={v} value={v}>{v ? `${v}%` : 'بلا حد'}</option>)}
                                 </select>
-                            </label>
+                            </label>}
+                            {approved && (
+                                <span className="tb-more">
+                                    <MoreMenu ariaLabel="إجراءات الشهر" items={[{ key: 'unapprove', label: 'إلغاء الاعتماد', danger: true, onClick: unapprove }]} />
+                                </span>
+                            )}
                         </>
                     )}
                     <span className="tb-sp" />
@@ -168,6 +219,7 @@ export const MonthScreen = ({ ctx }) => {
                 </div>
             </StickyBar>
             <CoursesGate ctx={{ courses, deniedNote }}>
+                <ConfirmAttendance ctx={{ courses, staffToday, today, write }} />
                 {/* الحاوية باقية قبل الجواب كي يعلنه قارئ الشاشة عند ظهوره */}
                 <div className="cr-live" role="status">{query && (
                     <section className="dy-card cr-asked" aria-label="لماذا" data-search-hit="">
@@ -177,7 +229,10 @@ export const MonthScreen = ({ ctx }) => {
                     </section>
                 )}</div>
                 {record.courses.length ? record.courses.map(course => (
-                    <CourseCard key={course.id} ctx={{ course, month, record, proposal, byId, staffToday, adding, setAdding, onAdd: add, onRemove: remove, onRestore: restore, onEdit: editCourse, onDelete: deleteCourse }} />
+                    <CourseCard key={course.id} ctx={{
+                        course, month, record, proposal, byId, staffToday, adding, setAdding, onAdd: add, onRemove: remove, onRestore: restore, onEdit: editCourse, onDelete: deleteCourse,
+                        rows: rows?.[course.id], today, onRemoveRow: removeRow, onFill: fill, onAttend: attend,
+                    }} />
                 )) : (
                     <div className="dy-card cr-fail">
                         <p><b>لا دورات في {monthLabelAr(month)}</b></p>
@@ -189,6 +244,7 @@ export const MonthScreen = ({ ctx }) => {
                     </div>
                 )}
             </CoursesGate>
+            {letter && ready && <CourseLetterModal ctx={{ courses, month, people: letter, staffToday, org, BOC_LOGO_DATA_URI, currentUserName, close: closeLetter }} />}
             {form && ready && <CourseForm ctx={{ month, course: form.course, startTab: form.tab, save: saveForm, close: closeForm }} />}
         </div>
     );

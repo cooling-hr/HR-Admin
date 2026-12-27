@@ -77,6 +77,22 @@
   .cr-form .cr-paste { height: auto; width: 100%; padding-block: 8px; white-space: pre; }
   .cr-form .cr-errors { color: var(--danger); font-weight: 600; }
 
+  /* المعتمد والتأكيد */
+  .cr-approved { display: inline-flex; gap: 4px; align-items: center; padding: 2px 10px; border: 1px solid var(--ok); border-radius: 7px; background: var(--ok-tint); color: var(--ok); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .cr-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .cr-why .cr-slot { justify-self: start; }
+  .cr-vacant { background: var(--action-tint); }
+  .dy-courses .cr-confirm { margin-bottom: 8px; }
+  .cr-confirm h2 { margin: 0; padding: 8px 14px 4px; font-size: 15px; font-weight: 600; }
+  .cr-break { flex-basis: 100%; height: 0; }
+  /* آخر سطر على حافة البطاقة بلا خط، ويعود الخط فوق سطر «تراجع» حين يظهر */
+  .cr-confirm > .cr-line:nth-last-child(2), .cr-confirm [role=status] .cr-line { border-bottom: 0; }
+  .cr-confirm > .cr-line + [role=status] .cr-line { border-top: 1px solid var(--border); }
+
+  .cr-letter-head label { display: inline-flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; font-size: 12.5px; }
+  .cr-letter-head label > span { flex-shrink: 0; }
+  .cr-letter-head .cr-check input { width: 18px; height: 18px; }
+
   .cr-import { color: var(--ink); font-size: 13.5px; }
   .cr-import h4 { margin: 12px 0 4px; font-weight: 600; }
   .cr-import ul { margin: 0; padding-inline-start: 18px; list-style: disc; color: var(--ink-2); }
@@ -98,4 +114,44 @@
   .cr-line, .cr-add { padding-inline: 10px; }
   /* أهداف اللمس */
   .cr-line .cr-link, .cr-why-person .cr-link { min-height: 40px; }
+  .cr-seat > .cr-acts { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }
+  .cr-letter.preview-overlay { padding: 6px; }
+  .cr-letter-head { padding: 8px 10px; }
+  .cr-letter-head button, .cr-letter-head .cr-check { min-height: 40px; }
+}
+
+/* نافذة الكتاب وورقته. مقاسات الورقة خارج @media screen لأنها هي ما يُطبع */
+.cr-letter-box { width: 100%; max-width: 1000px; }
+.cr-letter-head { flex-shrink: 0; }
+.cr-letter-tools, .cr-letter-acts { min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cr-letter .preview-body { padding: 20px 24px; }
+.cr-doc { min-width: 700px; font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.6; }
+.cr-doc p { margin: 0; }
+.cr-doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 8px; margin-bottom: 8px; }
+.cr-doc-org { display: flex; gap: 10px; align-items: center; }
+.cr-doc-org img { width: 90px; height: 70px; object-fit: contain; }
+.cr-doc-ref { text-align: left; line-height: 2.2; }
+.cr-doc .cr-doc-to { font-size: 15px; font-weight: 700; }
+.cr-doc .cr-doc-subject { margin: 6px 0 10px; text-align: center; font-size: 15px; font-weight: 700; text-decoration: underline; }
+.cr-doc .cr-doc-intro { margin-bottom: 10px; }
+.cr-doc-table { width: 100%; font-size: 12px; line-height: 1.45; text-align: center; }
+.cr-doc-table :is(th, td) { padding: 4px 5px; vertical-align: middle; overflow-wrap: anywhere; }
+.cr-doc-table th { font-weight: 700; overflow-wrap: normal; }
+.cr-doc-table tr { break-inside: avoid; page-break-inside: avoid; }
+.cr-edit { white-space: pre-wrap; }
+.cr-doc-table .cr-nowrap { white-space: nowrap; }
+.cr-edit:focus { outline: 2px solid #2b6cb0; outline-offset: -2px; }
+.cr-doc-closing { break-inside: avoid; page-break-inside: avoid; }
+.cr-doc .cr-doc-thanks { margin-top: 18px; text-align: center; }
+.cr-doc .cr-doc-sign { width: 220px; margin-inline-start: auto; padding-block: 6px 56px; text-align: center; font-size: 15px; font-weight: 700; }
+.cr-doc .cr-doc-copy { font-weight: 700; text-decoration: underline; }
+
+@media print {
+  /* ما سوى الكتاب يُخفى كله، وإلا ترك غلاف التطبيق صفحة بيضاء قبله */
+  body.printing-courses > *:not(.cr-letter) { display: none !important; }
+  /* قاعدة .preview-header في القالب تعيد إظهار رأس النافذة رغم no-print */
+  .cr-letter .cr-letter-head { display: none !important; }
+  .cr-letter.preview-overlay .preview-body { padding: 4mm 6mm !important; }
+  .cr-doc { min-width: 0; }
+  .cr-doc-table thead { display: table-header-group; }
 }

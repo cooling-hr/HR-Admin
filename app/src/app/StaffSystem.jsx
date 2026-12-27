@@ -67,7 +67,8 @@ import { safeStorage } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
 import { askedPeople, MonthScreen } from '../features/courses/MonthScreen';
 import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
-import { coursePeople } from '../domain/courses';
+import { coursePeople, pendingAttendance } from '../domain/courses';
+import { pendingTitle } from '../features/courses/ConfirmAttendance';
 
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
 const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة دراسية', 'إجازة ولادة', 'إجازة أربع أو خمس سنوات', 'أيام العدة', 'إصابة عمل'];
@@ -3503,6 +3504,11 @@ const BUILD_LABEL = (() => {
                     }
                 };
             }
+            // مشاركات انتهت دوراتها ولم تُسجَّل، للمدير بعد اكتمال قراءة الدورات
+            const attendanceCount = currentUserRole === 'admin' && courses.status === 'ready' ? pendingAttendance(courses.data, todayStr, staffToday).length : 0;
+            if (attendanceCount) {
+                navAlerts.courses = { count: attendanceCount, title: pendingTitle(attendanceCount), onOpen: () => openTab('courses') };
+            }
             if (showBackupWarning) {
                 navAlerts.files = { count: '!', title: 'لم تُؤخذ نسخة احتياطية منذ أكثر من 7 أيام', onOpen: () => openTab('files') };
             }
@@ -5982,7 +5988,7 @@ return (
                         ) : view === 'courses' ? (
                             currentUserRole !== 'admin' ? null : activeNav.tab.sub === 'path'
                                 ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
-                                : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
+                                : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote, org, BOC_LOGO_DATA_URI, currentUserName }} />
                         ) : navTab === 'staff' ? (
                             <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (
