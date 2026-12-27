@@ -40,7 +40,8 @@
 
   /* «ترشيح الشهر»: بطاقة لكل دورة */
   .cr-min { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
-  .dy-courses > .cr-card, .dy-courses > .cr-asked { margin-bottom: 8px; scroll-margin: 140px 0 90px; }
+  .dy-courses > .cr-card, .cr-live > .cr-asked { margin-bottom: 8px; scroll-margin: 140px 0 90px; }
+  .cr-live > .cr-asked { margin-inline: 4px; }
   .cr-card > header h2 { margin: 0; font-size: 15px; font-weight: 600; }
   .cr-days { font-weight: 600; white-space: nowrap; }
   .cr-seats { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }

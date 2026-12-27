@@ -56,6 +56,8 @@ export const CourseForm = ({ ctx }) => {
         const result = parsePastedCourses(text, month);
         setReview(result);
         setError(result.rows.length || result.errors.length ? '' : 'لا أسطر فيها دورات.');
+        // «مراجعة» يزول ويحل محله «أضف»
+        if (result.rows.length) setTimeout(() => document.getElementById('cr-paste-add')?.focus(), 30);
     };
     const setRowCat = (id, value) => setReview(r => ({ ...r, rows: r.rows.map(x => x.id === id ? { ...x, cat: value } : x) }));
     const title = course ? 'تعديل الدورة' : `دورة في ${monthLabelAr(month)}`;
@@ -128,7 +130,7 @@ export const CourseForm = ({ ctx }) => {
                     <Button variant="secondary" onClick={close}>إلغاء</Button>
                     {tab === 'one' && <Button variant="primary" type="submit" form="cr-course-form">حفظ</Button>}
                     {tab === 'paste' && !review?.rows.length && <Button variant="primary" onClick={check} disabled={!text.trim()}>مراجعة</Button>}
-                    {tab === 'paste' && review?.rows.length > 0 && <Button variant="primary" onClick={() => commit(review.rows)}>أضف <bdi>{review.rows.length}</bdi></Button>}
+                    {tab === 'paste' && review?.rows.length > 0 && <Button id="cr-paste-add" variant="primary" onClick={() => commit(review.rows)}>أضف <bdi>{review.rows.length}</bdi></Button>}
                 </div>
             </div>
         </div>,

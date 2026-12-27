@@ -19,6 +19,8 @@ const PLACES = [
 ];
 // «مساره» يظهر والقسم المفتوح هو الدورات وحده
 const COURSES_PLACE = { id: 'courses', icon: '🎓', label: 'مساره' };
+// في «ترشيح الشهر» اختيار الاسم يجيب «لماذا» بدل فتح المسار، ورقاقة «مساره» باقية
+const WHY_PLACE = { id: 'why', icon: '❓', label: 'لماذا؟' };
 const SECTION_PLACE = { attendance: 'daily', water: 'water', safety: 'safety', courses: 'courses' };
 // النص الدلالي يقول ما يحدث عند اختيار اسم في المكان المفتوح
 const SECTION_HINT = {
@@ -60,17 +62,16 @@ export const GlobalSearch = ({ ctx }) => {
     const enough = (text.length >= 2 || /^\d$/.test(normalizeJobNumber(text))) && !!normalizeArabicForSearch(text);
     const listOpen = open && enough && !guess;
     const sectionId = findTab(navTab)?.section.id;
-    const place = SECTION_PLACE[sectionId] || 'file';
-    const sampleUnit = (org.units[3] || org.units[org.units.length - 1])?.shortName;
-    // في «ترشيح الشهر» اختيار الاسم يجيب «لماذا» بدل فتح المسار، ورقاقة «مساره» باقية
     const asking = navTab === 'courses';
+    const place = asking ? 'why' : SECTION_PLACE[sectionId] || 'file';
+    const sampleUnit = (org.units[3] || org.units[org.units.length - 1])?.shortName;
     const hint = (asking ? 'اكتب اسماً لتعرف سبب ترشيحه' : SECTION_HINT[sectionId]) || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
     // في الموقف اليومي يُعرض موقف اليوم المفتوح، وهو اليوم الذي يفتحه الاختيار
     const today = localDateStr();
     const day = navTab === 'daily' ? dailyReportDate : today;
     const dayLabel = day === today ? 'اليوم' : day;
 
-    const places = sectionId === 'courses' ? [...PLACES, COURSES_PLACE] : PLACES;
+    const places = sectionId === 'courses' ? [...(asking ? [WHY_PLACE] : []), COURSES_PLACE, ...PLACES] : PLACES;
 
     const items = [];
     let morePeople = 0;
@@ -111,7 +112,7 @@ export const GlobalSearch = ({ ctx }) => {
         openEmployeeIn(where, emp);
     };
     const choose = (item) => {
-        if (item.type === 'person') { openPerson(asking ? 'why' : place, item.emp); return; }
+        if (item.type === 'person') { openPerson(place, item.emp); return; }
         done();
         if (item.type === 'group') openGroup(item.group);
         else if (item.type === 'records') showNames(() => openRecordNames(text));

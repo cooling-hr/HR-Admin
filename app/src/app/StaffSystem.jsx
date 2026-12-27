@@ -65,7 +65,7 @@ import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
 import { safeStorage } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
-import { MonthScreen } from '../features/courses/MonthScreen';
+import { askedPeople, MonthScreen } from '../features/courses/MonthScreen';
 import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
 import { coursePeople } from '../domain/courses';
 
@@ -4332,7 +4332,7 @@ const BUILD_LABEL = (() => {
                     return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
                 }
                 // «ترشيح الشهر» يجيب عن كل مطابق، ومنهم من لا مسار له
-                if (navTab === 'courses') return courses.status === 'ready' ? staffToday.filter(s => matchesStaffSearch(s, text)).length : 0;
+                if (navTab === 'courses') return courses.status === 'ready' ? askedPeople(staffToday, text).length : 0;
                 if (searchKind === 'table') return rowsFor(text).length;
                 if (navTab === 'time') {
                     return staff.filter(s => matchesStaffSearch(s, text)

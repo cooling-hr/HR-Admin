@@ -71,7 +71,7 @@ export const CourseCard = ({ ctx }) => {
                 const status = seatStatus(record, proposal, person, course);
                 // من له مقعد في دورة أخرى: دورته، ومعها سببه من حيث الأهلية
                 const reason = nominationReason(person, course, false);
-                const seat = crossing.length ? `مقترح في دورة «${crossing[0].name}» المتقاطعة، والإضافة تنقله منها` : seats.length ? `له دورة «${seats[0].name}» هذا الشهر` : '';
+                const seat = crossing.length ? `مقترح في دورة «${crossing[0].name}» المتقاطعة، والإضافة تنقله منها` : seats.length ? `له هذا الشهر: «${seats.map(o => o.name).join('»، «')}»` : '';
                 why = seat && status.state === 'other' ? [seat, reason.ok ? '' : reason.text].filter(Boolean).join('، ') : status.text;
                 button = true;
             }

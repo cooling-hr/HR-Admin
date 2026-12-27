@@ -17,6 +17,15 @@ import { outsideReason } from './PathScreen';
 const MIN_PCTS = [0, 50, 60, 70, 80, 90];
 const MAX_WHY = 5;
 
+// من يجيب عنهم «لماذا؟»: الرقم الوظيفي المطابق تماماً يعني صاحبه وحده. والبحث العلوي يعدّهم بها
+export const askedPeople = (staff, text) => {
+    const query = text.trim();
+    if (!query) return [];
+    const number = normalizeJobNumber(query);
+    const exact = number ? staff.filter(s => normalizeJobNumber(s.jobNumber) === number) : [];
+    return exact.length ? exact : staff.filter(s => matchesStaffSearch(s, query));
+};
+
 const focusLater = (...selectors) => setTimeout(() => {
     for (const selector of selectors) {
         const el = document.querySelector(selector);
@@ -113,11 +122,9 @@ export const MonthScreen = ({ ctx }) => {
         focusLater(`#crc-${course.id} [data-up="${person.emp.id}"]`, `#crc-${course.id} h2`);
     };
 
-    // «لماذا؟»: نص البحث العلوي. الرقم الوظيفي المطابق تماماً يعني صاحبه وحده
+    // «لماذا؟»: نص البحث العلوي
     const query = search.trim();
-    const number = normalizeJobNumber(query);
-    const exact = number ? staffToday.filter(s => normalizeJobNumber(s.jobNumber) === number) : [];
-    const matched = !query ? [] : exact.length ? exact : staffToday.filter(s => matchesStaffSearch(s, query));
+    const matched = askedPeople(staffToday, query);
 
     const whyOf = (emp) => {
         const person = byId.get(String(emp.id));
@@ -161,13 +168,14 @@ export const MonthScreen = ({ ctx }) => {
                 </div>
             </StickyBar>
             <CoursesGate ctx={{ courses, deniedNote }}>
-                {query && (
+                {/* الحاوية باقية قبل الجواب كي يعلنه قارئ الشاشة عند ظهوره */}
+                <div className="cr-live" role="status">{query && (
                     <section className="dy-card cr-asked" aria-label="لماذا" data-search-hit="">
                         {matched.slice(0, MAX_WHY).map(whyOf)}
                         {matched.length > MAX_WHY && <p className="cr-note">و <bdi>{matched.length - MAX_WHY}</bdi> غيرهم، أكمل الاسم أو الرقم</p>}
                         {!matched.length && <p className="cr-note">لا منتسب يطابق «{query}».</p>}
                     </section>
-                )}
+                )}</div>
                 {record.courses.length ? record.courses.map(course => (
                     <CourseCard key={course.id} ctx={{ course, month, record, proposal, byId, staffToday, adding, setAdding, onAdd: add, onRemove: remove, onRestore: restore, onEdit: editCourse, onDelete: deleteCourse }} />
                 )) : (
