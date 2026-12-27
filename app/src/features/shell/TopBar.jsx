@@ -51,9 +51,8 @@ export const TopBar = ({ ctx }) => {
     const active = findTab(navTab); // null في الرئيسية
     const section = active?.section;
 
-    // على الحاسبة تُطوى الحاوية إن لم يكن فيها غير زرّي الهاتف، وإلا أزاح فراغُها البحثَ 8px عن الحافة
     const extras = (
-        <div className={`order-1 md:order-4 ms-auto ${section ? '' : 'md:ms-0'} flex items-center gap-1.5 flex-shrink-0 py-2 md:py-0 md:[&:not(:has(>:not([data-phone])))]:hidden`}>
+        <div className={`order-1 md:order-4 ms-auto ${section ? '' : 'md:ms-0'} flex items-center gap-1.5 flex-shrink-0 py-2 md:py-0`}>
             <AuthViews.HeaderExtras ctx={{ cloudSyncStatus, syncStatus, setShowSyncModal, isOffline }} />
             {/* على الهاتف داخل «حسابي» لضيق السطر، إلا لزائر بلا حساب */}
             <button type="button" className={`hp-open${currentUserRole ? ' max-md:hidden' : ''}`} onClick={() => setShowHelp(true)} aria-haspopup="dialog" title="دليل النظام: شرح هذه الشاشة وبقية الشاشات">

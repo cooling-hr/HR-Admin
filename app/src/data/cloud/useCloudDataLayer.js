@@ -491,7 +491,8 @@ const loginFailureMessage = (err) => {
     const code = String((err && err.message) || '');
     if (code.startsWith('TOO_MANY_ATTEMPTS')) return '⏳ أوقف الخادم الدخول مؤقتاً لكثرة المحاولات. انتظر ربع ساعة ثم أعد المحاولة.';
     if (code.startsWith('USER_DISABLED')) return '⛔ هذا الحساب معطَّل. راجع مدير النظام.';
-    if (/INVALID|EMAIL_NOT_FOUND|MISSING/.test(code)) return '❌ البريد الإلكتروني أو كلمة المرور غير صحيحة!';
+    // الرموز بأسمائها: أعطال إعداد الخدمة تحمل INVALID وMISSING أيضاً وليست كلمة مرور خاطئة
+    if (/^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|INVALID_EMAIL|EMAIL_NOT_FOUND|MISSING_PASSWORD|MISSING_EMAIL)/.test(code)) return '❌ البريد الإلكتروني أو كلمة المرور غير صحيحة!';
     return `❌ تعذّر الدخول. أبلغ مدير النظام بهذا الرمز: ${code}`;
 };
 
@@ -779,6 +780,8 @@ const handlePinLogin = async (uid) => {
 // «دخول بحساب آخر» لا يمحو أرصدة الزملاء على الجهاز — يفتح الدخول الكامل فقط،
 // ومن يُتمّه يُضاف إلى قائمة الجهاز بجانبهم لا بدلاً منهم
 const useAnotherAccount = () => {
+    // سؤال الاستبدال المعلّق يخص الحساب السابق: لو بقي لظهر في نافذة الدخول وأكّد دخوله هو
+    setPendingTakeover(null);
     setStoredAuth(null);
     pinGateOpenRef.current = true;
     setShowPinScreen(false);

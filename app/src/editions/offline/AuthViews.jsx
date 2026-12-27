@@ -40,8 +40,9 @@ export const LoginFields = ({ ctx }) => {
     return (
         <>
         <div className="space-y-1.5">
-            <label className="block text-xs font-black text-slate-700">🔑 أدخل كلمة المرور الخاصة بك:</label>
+            <label htmlFor="loginPinInput" className="block text-xs font-black text-slate-700">🔑 أدخل كلمة المرور الخاصة بك:</label>
             <input
+                id="loginPinInput"
                 type="password"
                 autoFocus
                 placeholder="••••"
@@ -52,7 +53,7 @@ export const LoginFields = ({ ctx }) => {
         </div>
 
         {loginError && (
-            <div className="p-3 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center whitespace-pre-line leading-relaxed shadow-sm">
+            <div role="alert" className="p-3 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center whitespace-pre-line leading-relaxed shadow-sm">
                 {loginError}
             </div>
         )}
@@ -125,14 +126,18 @@ export const UserRowCredentialCell = ({ ctx }) => {
             <button
                 type="button"
                 onClick={() => setRevealedPinUsers(prev => ({ ...prev, [u.id]: !prev[u.id] }))}
+                // مع «إظهار الكل» الرمز ظاهر أصلاً: كان الزر يبقى «إظهار»، وضغطه يُبقي الصف مكشوفاً بعد إخفاء الكل
+                disabled={showUserPins}
+                aria-label="إظهار كلمة المرور لهذا المستخدم"
+                aria-pressed={isPinRevealed}
                 className={`p-1 rounded-lg transition cursor-pointer text-xs ${
-                    revealedPinUsers[u.id] 
-                        ? 'bg-amber-200 text-amber-900 font-bold' 
+                    isPinRevealed
+                        ? 'bg-amber-200 text-amber-900 font-bold'
                         : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-100'
                 }`}
-                title={revealedPinUsers[u.id] ? "إخفاء كلمة المرور لهذا المستخدم" : "إظهار كلمة المرور لهذا المستخدم مباشرة هنا"}
+                title={isPinRevealed ? "إخفاء كلمة المرور لهذا المستخدم" : "إظهار كلمة المرور لهذا المستخدم مباشرة هنا"}
             >
-                {revealedPinUsers[u.id] ? '🙈' : '👁️'}
+                {isPinRevealed ? '🙈' : '👁️'}
             </button>
         </div>
         </>

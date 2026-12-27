@@ -146,10 +146,9 @@ export const SyncModal = ({ ctx }) => {
                 <div className="flex items-center justify-between gap-3 p-6 pt-4 border-t border-[color:var(--border)] flex-shrink-0">
                     <Button
                         variant="primary"
-                        onClick={() => {
-                            pushDataToServer();
-                            alert('🔄 تم بث وتعميم البيانات الحالية للسيرفر بنجاح!');
-                        }}
+                        onClick={() => pushDataToServer()}
+                        // لا رسالة نجاح: كانت تظهر قبل وصول الحفظ ولو فشل. النتيجة في «آخر حفظ» أو سطر الخطأ أعلاه
+                        disabled={isOffline}
                         className="flex-1"
                     >
                         <span>🔄</span>
@@ -197,7 +196,7 @@ export const PinScreen = ({ ctx }) => {
                             <button
                                 key={l.uid}
                                 type="button"
-                                onClick={() => { setSelectedPinUid(l.uid); setPinInput(''); setPinError(''); setPinAttempts(0); }}
+                                onClick={() => { if (pendingTakeover) cancelSessionTakeover(); setSelectedPinUid(l.uid); setPinInput(''); setPinError(''); setPinAttempts(0); }}
                                 className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-[color:var(--border-strong)] hover:border-[color:var(--action)] hover:bg-[var(--action-tint)] transition text-right cursor-pointer"
                             >
                                 <span className="w-9 h-9 rounded-full bg-[var(--action)] text-[color:var(--on-action)] flex items-center justify-center font-black">
@@ -225,12 +224,13 @@ export const PinScreen = ({ ctx }) => {
                             maxLength={4}
                             autoFocus
                             placeholder="••••"
+                            aria-label="الرمز الرباعي"
                             value={pinInput}
                             onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                             className="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-4 py-3 text-center text-3xl tracking-[0.5em] font-mono font-bold text-indigo-900 outline-none focus:border-indigo-600 transition shadow-inner"
                         />
                         {pinError && (
-                            <div className="p-2.5 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center">
+                            <div role="alert" className="p-2.5 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center">
                                 {pinError}
                             </div>
                         )}
@@ -262,7 +262,7 @@ export const PinScreen = ({ ctx }) => {
                         {deviceLocks.length > 1 && (
                             <button
                                 type="button"
-                                onClick={() => { setSelectedPinUid(null); setPinInput(''); setPinError(''); setPinAttempts(0); }}
+                                onClick={() => { if (pendingTakeover) cancelSessionTakeover(); setSelectedPinUid(null); setPinInput(''); setPinError(''); setPinAttempts(0); }}
                                 className="w-full text-center text-xs text-[color:var(--action-ink)] hover:underline cursor-pointer"
                             >
                                 ← لست {activeLock.name || ''}؟ اختر حساباً آخر
@@ -413,7 +413,7 @@ export const LoginFields = ({ ctx }) => {
     return (
         <>
         <div className="space-y-1.5">
-            <label className="block text-xs font-black text-slate-700">📧 البريد الإلكتروني:</label>
+            <label htmlFor="loginEmailInput" className="block text-xs font-black text-slate-700">📧 البريد الإلكتروني:</label>
             <input
                 type="email"
                 id="loginEmailInput"
@@ -427,7 +427,7 @@ export const LoginFields = ({ ctx }) => {
             />
         </div>
         <div className="space-y-1.5">
-            <label className="block text-xs font-black text-slate-700">🔑 كلمة المرور:</label>
+            <label htmlFor="loginPasswordInput" className="block text-xs font-black text-slate-700">🔑 كلمة المرور:</label>
             <div className="relative">
                 <input
                     type={showLoginPassword ? 'text' : 'password'}
@@ -444,6 +444,8 @@ export const LoginFields = ({ ctx }) => {
                     onClick={() => setShowLoginPassword(v => !v)}
                     tabIndex={-1}
                     title={showLoginPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    aria-label="إظهار كلمة المرور"
+                    aria-pressed={showLoginPassword}
                     className="absolute left-2 top-1/2 -translate-y-1/2 text-lg text-slate-400 hover:text-indigo-700 cursor-pointer px-1.5"
                 >
                     {showLoginPassword ? '🙈' : '👁️'}
@@ -473,7 +475,7 @@ export const LoginFields = ({ ctx }) => {
         )}
 
         {loginError && !pendingTakeover && (
-            <div className="p-3 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center whitespace-pre-line leading-relaxed shadow-sm">
+            <div role="alert" className="p-3 bg-red-50 border-2 border-red-300 text-red-700 text-xs font-bold rounded-xl text-center whitespace-pre-line leading-relaxed shadow-sm">
                 {loginError}
             </div>
         )}
@@ -686,7 +688,7 @@ export const UpdateBanner = ({ ctx }) => {
             <button
                 type="button"
                 onClick={reloadForUpdate}
-                className="px-3 py-1 rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 min-h-[44px] rounded-full bg-red-900 hover:bg-red-950 text-white border border-white/70 font-black cursor-pointer whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
                 تحديث الآن
             </button>
