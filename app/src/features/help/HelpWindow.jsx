@@ -22,7 +22,9 @@ export const HelpWindow = ({ ctx }) => {
     const { help, editionLabel } = AuthViews.editionTexts;
     const groups = React.useMemo(() => helpGroups(org, help, currentUserRole), [org, help, currentUserRole]);
     const [topicId, setTopicId] = React.useState(() => helpTopicOf(groups, navTab));
-    const topic = groups.flatMap(g => g.topics).find(t => t.id === topicId);
+    // انتهاء الجلسة والنافذة مفتوحة يُسقط مواضيع المدير، فيُعرض الأول بدل موضوع غير موجود
+    const topics = groups.flatMap(g => g.topics);
+    const topic = topics.find(t => t.id === topicId) || topics[0];
     const openId = topic.open || topic.tabs?.[0];
     const windowRef = React.useRef(null);
     const bodyRef = React.useRef(null);
@@ -54,7 +56,7 @@ export const HelpWindow = ({ ctx }) => {
             <div ref={windowRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="دليل النظام" onKeyDown={keepTabInside} className="hp-win">
                 <ModalHeader icon="📖" title="دليل النظام" onClose={onClose} />
                 {/* على الهاتف قائمة اختيار بدل العمود */}
-                <select className="hp-pick" value={topicId} onChange={(e) => show(e.target.value)} aria-label="الموضوع">
+                <select className="hp-pick" value={topic.id} onChange={(e) => show(e.target.value)} aria-label="الموضوع">
                     {groups.map(g => (
                         <optgroup key={g.label} label={g.label}>
                             {g.topics.map(t => <option key={t.id} value={t.id}>{t.icon} {t.label}</option>)}
@@ -67,7 +69,7 @@ export const HelpWindow = ({ ctx }) => {
                             <div key={g.label} role="group" aria-label={g.label}>
                                 <div className="hp-g" aria-hidden="true">{g.label}</div>
                                 {g.topics.map(t => (
-                                    <button key={t.id} type="button" aria-current={t.id === topicId ? 'true' : undefined} onClick={() => show(t.id)}>
+                                    <button key={t.id} type="button" aria-current={t.id === topic.id ? 'true' : undefined} onClick={() => show(t.id)}>
                                         <span aria-hidden="true">{t.icon}</span> {t.label}
                                     </button>
                                 ))}
