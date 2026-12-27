@@ -113,7 +113,7 @@ export const FilterBar = ({ ctx }) => {
                     <div key={key} className="hm-pkw">
                         <button type="button" data-filter={key} className={label ? 'hm-fl hm-on' : 'hm-fl'} title={label || undefined}
                             aria-haspopup="dialog" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
-                            <span aria-hidden="true">{icon}</span> {label || name} <i aria-hidden="true">▾</i>
+                            <span aria-hidden="true">{icon}</span> <span className="hm-fn">{label || name}</span> <i aria-hidden="true">▾</i>
                         </button>
                         {open === key && (
                             <div ref={popRef} className="hm-pop" role="dialog" aria-label={name}>

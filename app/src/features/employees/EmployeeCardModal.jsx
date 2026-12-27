@@ -2,6 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { Button } from '../../ui/Button';
 import { formatMobileNumber } from '../../core/arabic';
+import { shareText } from '../../core/shareText';
+import { employeeCardText } from './employeeCardText';
 
 // بطاقة ملف المنتسب قبل الطباعة (عبر portal تحت body). الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
@@ -191,7 +193,11 @@ export const EmployeeCardModal = ({ ctx }) => {
                             <span>⚙️</span>
                             <span>{showFieldCustomizer ? 'إخفاء لوحة التحديد' : 'تخصيص وتنسيق الحقول'}</span>
                         </Button>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="secondary" onClick={() => shareText('بطاقة المنتسب', employeeCardText(selectedEmployeeCard, cardFieldsVisibility, org))} title="تُرسل الحقول الظاهرة في البطاقة وحدها">
+                                <span aria-hidden="true">📲</span>
+                                <span>إرسال عبر واتساب</span>
+                            </Button>
                             <Button variant="primary" onClick={printEmployeeCard}>
                                 <span>🖨️</span>
                                 <span>طباعة بطاقة المنتسب A4</span>

@@ -310,10 +310,17 @@
 
 @media screen and (max-width: 767.98px) {
   .hm { margin-top: -4px; padding-inline: 0; }
-  .hm-fb { position: static; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -4px -16px 8px; padding: 4px 16px; }
-  .hm-pkw { flex: none; }
-  .hm-fl { height: 40px; flex-shrink: 0; }
-  /* من أسفل الشاشة، فلا يقصّها الصف المسحوب */
+  /* الثمانية على صفين ظاهرة كلها بلا تمرير جانبي (طلب أسامة 2026-12-27): الرمز فوق الاسم ليتسع الاسم كاملاً، والعمود بعرض اسمه */
+  .hm-fb { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, auto)); margin: -4px 0 8px; padding: 4px 0; }
+  .hm-fl { width: 100%; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-inline: 2px; font-size: clamp(10.5px, 3.05vw, 13px); line-height: 1.35; }
+  .hm-fl > span:first-child { font-size: 15px; line-height: 1.2; }
+  .hm-fl > i { display: none; }
+  .hm-fn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .hm-fl.hm-clr { grid-column: 1 / -1; height: 40px; flex-direction: row; gap: 5px; font-size: 13px; }
+  .hm-clr .hm-wide { display: inline; }
+  .hm-clr kbd { display: none; }
+  .hm-fl.hm-clr > span:first-child { font-size: inherit; }
+  /* من أسفل الشاشة، فتتسع لإصبع اليد ولا تغطي الفلاتر */
   .hm-pop { position: fixed; top: auto; bottom: calc(var(--tabbar-h) + 4px); inset-inline: 10px; width: auto; max-width: none; translate: none !important; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .35); }
   .hm-pop button { height: 42px; }
   /* الهاتف الأفقي: القائمة لا تخرج من أعلى الشاشة، والتمرير داخلها */
@@ -354,6 +361,8 @@
 }
 
 @media screen and (max-width: 360px) {
+  .hm-fb { column-gap: 4px; }
+  .hm-fl { padding-inline: 0; letter-spacing: -.01em; }
   .hm-root .hm-ce { display: none; }
   .hm-root { --rg: 46px; }
   .hm-flt .hm-root .hm-sx:not(.hm-gx) .hm-rw { display: none; }
