@@ -1292,6 +1292,9 @@ const attemptBundleRef = React.useRef(null);
 const lastFailedBundleRef = React.useRef(null);
 // تأخيرات إعادة المحاولة بالملّي ثانية؛ بعد الثالثة يبقى التأخير 60 ثانية
 const PUSH_RETRY_DELAYS_MS = [10000, 30000, 60000];
+// سبقنا الزملاء ثلاث مرات متتالية (412): الخادم سليم ولا انقطاع، فتُعاد بعد 1–3 ثوانٍ عشوائية كي لا يلتقي جهازان ثانية.
+// كان يُعامل كانقطاع فيبقى التسجيل على الجهاز حتى 60 ثانية، ويسقط إن حُدّثت الصفحة قبلها (2026-12-27)
+const conflictRetryDelay = () => 1000 + Math.random() * 2000;
 // أخطاء الخادم العابرة (تستحق إعادة المحاولة) مقابل الدائمة كرفض الصلاحيات
 const isTransientStatus = (s) => s >= 500 || s === 408 || s === 429;
 // رفض قواعد Firebase يصل بالرمز 401 كانتهاء الجلسة، وكان يظهر «رمز 401» وحده. في 2026-12-06 غاب clientBuild من
@@ -1311,7 +1314,7 @@ const isRulesRejection = async (res) => {
 const netPushFailRef = React.useRef(false);
 const quickRetryUsedRef = React.useRef(false);
 // فشل الحفظ: يُبقي علامة «غير محفوظ»، ويعرض الخطأ، ويجدول إعادة المحاولة إن طُلب
-const failPush = (error, { retry = false, connected = false, network = false } = {}) => {
+const failPush = (error, { retry = false, connected = false, network = false, conflict = false } = {}) => {
     unsavedPushRef.current = true;
     netPushFailRef.current = network;
     lastFailedBundleRef.current = attemptBundleRef.current;
@@ -1321,8 +1324,8 @@ const failPush = (error, { retry = false, connected = false, network = false } =
         pushRetryTimerRef.current = null;
     }
     if (retry) {
-        const delay = PUSH_RETRY_DELAYS_MS[Math.min(pushRetryAttemptRef.current, PUSH_RETRY_DELAYS_MS.length - 1)];
-        pushRetryAttemptRef.current += 1;
+        const delay = conflict ? conflictRetryDelay() : PUSH_RETRY_DELAYS_MS[Math.min(pushRetryAttemptRef.current, PUSH_RETRY_DELAYS_MS.length - 1)];
+        if (!conflict) pushRetryAttemptRef.current += 1;
         pushRetryTimerRef.current = setTimeout(() => {
             pushRetryTimerRef.current = null;
             // ختم جديد للمحاولة: الختم القديم في الحزمة الصريحة يُسقَط ليُعاد توليده
@@ -1758,7 +1761,7 @@ const pushDataToCloud = async (bundle = null, opts = {}) => {
             if (res.status !== 412) break;
         }
         if (res.status === 412) {
-            failPush('كثرة الحفظ المتزامن من أجهزة أخرى أعاقت حفظ تعديلك. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true, connected: true });
+            failPush('كثرة الحفظ المتزامن من أجهزة أخرى أعاقت حفظ تعديلك. تعديلك محفوظ على هذا الجهاز وسيُعاد الحفظ تلقائياً.', { retry: true, connected: true, conflict: true });
             return;
         }
         if (res.ok) {
