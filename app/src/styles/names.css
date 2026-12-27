@@ -11,6 +11,7 @@
   .nm-asked { font-size: 21px; font-weight: 700; line-height: 1.35; }
   .nm-share { color: var(--ink-2); font-size: 15px; white-space: nowrap; margin-inline-start: 12px !important; padding-inline-start: 18px !important; border-inline-start: 1px solid var(--border); }
   .nm-share b { font-size: 30px; line-height: 1.1; color: var(--ink); margin-inline-end: 3px; }
+  .nm-share button { color: var(--action-ink); font-size: 13.5px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 5px; cursor: pointer; }
   .nm-win .nm-close { margin-inline-start: auto; flex: none; border: 1px solid var(--border-strong); }
 
   .nm-win .preview-body { padding: 0; container-type: inline-size; overscroll-behavior: contain; }

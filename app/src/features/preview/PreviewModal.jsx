@@ -13,8 +13,9 @@ const NAME_KEYS = ['ت', 'الاسم الكامل', 'الأسم الكامل', '
 // نافذة معاينة الجداول وتصديرها. الحالة والمنطق في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه
 // عبر ctx صريح. شرط الظهور يبقى عند موضع الاستدعاء.
 export const PreviewModal = ({ ctx }) => {
-    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames } = ctx;
-    // names: نافذة «نتائج البحث والاستعلام» وحدها؛ بقية الأوراق names فيها null ولا يتغير فيها شيء
+    const { org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord, toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames, openPhotoCard } = ctx;
+    // names: نافذة «نتائج البحث والاستعلام» وحدها؛ بقية الأوراق names فيها null ولا يتغير فيها شيء.
+    // وnames.card: النافذة نفسها بطاقةً لمنتسب واحد من البحث
     const isEdited = (idx, key, value) => !!names && String(value ?? '') !== String(names.orig[idx]?.[key] ?? '');
     const edited = names ? previewData.reduce((n, row, idx) => n + Object.keys(row).filter(k => isEdited(idx, k, row[k])).length, 0) : 0;
     const close = () => { setShowPreview(false); setPreviewTitle(''); };
@@ -25,7 +26,7 @@ export const PreviewModal = ({ ctx }) => {
                     {names && <span className="nm-ico no-print" aria-hidden="true">📋</span>}
                     <div>
                         <h2 className={names?.asked ? 'nm-crumb' : 'text-base md:text-lg font-black'}>
-                             {previewTitle || (
+                             {names?.card ? 'بطاقة المنتسب' : previewTitle || (
                               view === 'shift' ? 'جدول المناوبين' : 
                               view === 'morning' ? 'جدول الصباحي' : 
                               view === 'contract' ? 'جدول العقود (موظفو العقود)' : 
@@ -44,7 +45,12 @@ export const PreviewModal = ({ ctx }) => {
                             </p>
                         ) : names.asked && <p className="nm-asked no-print">{names.asked}</p>}
                     </div>
-                    {names && (
+                    {names?.card && hasRecord(names.ids[0]) && (
+                        <p className="nm-share no-print">
+                            <button type="button" onClick={() => openPhotoCard(names.ids[0])}><span aria-hidden="true">🪪</span> بطاقة بالصورة للطباعة</button>
+                        </p>
+                    )}
+                    {names && !names.card && (
                         <p className="nm-share no-print">
                             <b>{names.ids.length}</b> {names.ids.length === names.total
                                 ? peopleWord(names.total)
