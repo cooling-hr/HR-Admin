@@ -73,7 +73,7 @@ const defaultSystemUsers = [
     },
     { 
         id: 'usr_2', 
-        name: 'قاسم صبري', 
+        name: 'المنظم 1', 
         role: 'operator', 
         pin: '2023', 
         active: true, 
@@ -82,7 +82,7 @@ const defaultSystemUsers = [
     },
     { 
         id: 'usr_3', 
-        name: 'حيدر سعد', 
+        name: 'المنظم 2', 
         role: 'operator', 
         pin: '2020', 
         active: true, 
@@ -114,12 +114,6 @@ const [systemUsers, setSystemUsers] = useState(() => {
                                 ? { dailyReport: true, staffMaster: false, safety: false, evaluation: false }
                                 : { dailyReport: false, staffMaster: false, safety: false, evaluation: false }
                     );
-                    if (u.id === 'usr_2' && (u.pin === '2026' || u.name === 'إداري الشعبة 1')) {
-                        return { ...u, name: 'قاسم صبري', pin: '2023', permissions: basePerms };
-                    }
-                    if (u.id === 'usr_3' && (u.pin === '11294' || u.name === 'إداري الشعبة 2')) {
-                        return { ...u, name: 'حيدر سعد', pin: '2020', permissions: basePerms };
-                    }
                     return { ...u, permissions: basePerms };
                 });
             }

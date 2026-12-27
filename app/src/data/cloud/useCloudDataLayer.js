@@ -66,7 +66,7 @@ const defaultSystemUsers = [
     },
     { 
         id: 'usr_2', 
-        name: 'قاسم صبري', 
+        name: 'المنظم 1', 
         role: 'operator', 
         active: true, 
         createdAt: '2026-01-01',
@@ -74,7 +74,7 @@ const defaultSystemUsers = [
     },
     { 
         id: 'usr_3', 
-        name: 'حيدر سعد', 
+        name: 'المنظم 2', 
         role: 'operator', 
         active: true, 
         createdAt: '2026-01-01',
@@ -104,12 +104,6 @@ const [systemUsers, setSystemUsers] = useState(() => {
                                 ? { dailyReport: true, staffMaster: false, safety: false, evaluation: false }
                                 : { dailyReport: false, staffMaster: false, safety: false, evaluation: false }
                     );
-                    if (u.id === 'usr_2' && u.name === 'إداري الشعبة 1') {
-                        return { ...u, name: 'قاسم صبري', pin: undefined, permissions: basePerms };
-                    }
-                    if (u.id === 'usr_3' && u.name === 'إداري الشعبة 2') {
-                        return { ...u, name: 'حيدر سعد', pin: undefined, permissions: basePerms };
-                    }
                     // إسقاط أي كلمة مرور مخزّنة محلياً من الإصدارات السابقة
                     return { ...u, pin: undefined, permissions: basePerms };
                 });
@@ -631,7 +625,7 @@ const completeLogin = async (targetUser, roleData) => {
     setCurrentUserName(targetUser.name);
     setCurrentUserPermissions(targetUser.permissions);
     // اسم منظم الموقف = صاحب الحساب (2026-09-24). كان الحقل سحابياً مشتركاً فأُوقف تعيينه هنا
-    // (شكوى "حساب قاسم يظهر اسم فاطمة"، وتصادم البثّ مع الحفظ الجاري). صار خاصاً بكل جهاز:
+    // (شكوى "حساب أحد المنظمين يظهر اسم غيره"، وتصادم البثّ مع الحفظ الجاري). صار خاصاً بكل جهاز:
     // لا يُطبَّق من الحزم الواردة، ولا في بصمة المزامنة، ولا يُطلق البثّ — فتعيينه هنا آمن،
     // ويبقى قابلاً للتعديل يدوياً على هذا الجهاز.
     setDataEntryOperator(targetUser.name || '');
