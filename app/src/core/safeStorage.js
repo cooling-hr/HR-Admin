@@ -2,6 +2,14 @@
 const memoryStorage = {};
 const hasMemory = (key) => Object.prototype.hasOwnProperty.call(memoryStorage, key);
 
+// تبويب آخر غيّر المفتاح أو حذفه (خروج، إلغاء رمز): قيمته أحدث من نسخة الذاكرة هنا
+if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', (e) => {
+        if (e.key === null) for (const k in memoryStorage) delete memoryStorage[k];
+        else delete memoryStorage[e.key];
+    });
+}
+
 // النسخ اليومية المحلية قابلة للاستغناء: كل نسخة تحمل الملاك كاملاً (نحو 300 ألف حرف)، وعشرون منها
 // ملأت حد المتصفح (نحو 5 ملايين حرف) على حواسيب المنظمين، فلم تُحفظ جلسة الدخول وفشل كل دخول (2026-12-27)
 const SNAPSHOTS_KEY = 'localDailySnapshots';
