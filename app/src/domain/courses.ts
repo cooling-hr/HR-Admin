@@ -1,0 +1,340 @@
+// قواعد قسم الدورات: الدرجة والفئة والاختصاص ومسار الترقية واقتراح الشهر.
+// دوال صافية: لا React ولا قراءة للساعة (today معامل)، ولا تعديل للمدخلات في مكانها.
+// المصدر: نظام ترشيح الدورات v9.6 وجدول «الدورات المطلوبة للترقية» فيه.
+
+import { normalizeJobNumber } from '../core/arabic.js';
+import { addMonthsClamped, getDaysBetweenDates } from '../core/dates.js';
+import { isContractEmployee } from './employees.js';
+import { getActivePeriod, periodEndOf, periodsOf } from './periods.js';
+import { sortByJobNumber } from './sorting.js';
+import { workOn } from './workHistory.js';
+import type { Employee, StatusPeriod } from './types.js';
+
+export type CourseCat = 'تخصصية' | 'إدارية' | 'إدارية متقدمة' | 'حاسبة' | 'لغة' | 'HSE';
+export type EntryStatus = 'nominated' | 'attended' | 'absent';
+export interface CourseEntry { id: string; courseId?: string; month?: string; name: string; cat: CourseCat; from: string; to: string; grade: number; status: EntryStatus }
+export interface PersonRecord { jobNumber: string; name: string; gradeDate: string; gradeOfDate: number; gradeOverride?: { title: string; grade: number }; courses: CourseEntry[] }
+export interface MonthCourse { id: string; name: string; cat: CourseCat; from: string; to: string; place: string; online: boolean; seats: number }
+export interface MonthRecord { courses: MonthCourse[]; picks: Record<string, { added: string[]; removed: string[] }>; minPct: number; approvedAt: string }
+export interface CoursesData { rev: number; people: Record<string, PersonRecord>; months: Record<string, MonthRecord> }
+export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[] }
+export interface Slot { label: string; cats: CourseCat[]; state: 'done' | 'nominated' | 'missing'; entry?: CourseEntry }
+export interface Nominee { person: CoursePerson; manual: boolean; reason: string }
+
+export const EMPTY_COURSES: CoursesData = { rev: 0, people: {}, months: {} };
+
+// سنوات البقاء في الدرجة قبل الترقية
+export const YEARS_REQUIRED: Record<number, number> = { 7: 4, 6: 4, 5: 5, 4: 5, 3: 5, 2: 5 };
+
+// تطبيع النظام القديم نفسه، لا normalizeArabic: ذاك يوحّد «ئ» أيضاً فتسقط أنماط مثل «رئيس» و«بيئه»
+const norm = (s?: unknown): string => String(s || '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+
+// ===== الدرجة =====
+
+// 0 = عقد أو حرفي أو بلا عنوان
+export const gradeOfTitle = (title?: string): number => {
+    let t = norm(title);
+    if (!t || t === 'عقود' || isContractEmployee({ id: '', jobTitle: title }) || /حرفي/.test(t)) return 0;
+    // «رئيس» و«معاون» المكتوبتان كاملتين تُقرآن كاختصاريهما، وإلا عُدّ «رئيس مهندسين» من السادسة
+    t = t.replace(/^معاون /, 'م. ').replace(/^(م[. ]\s*)?رئيس /, '$1ر. ');
+
+    if (/^ر[. ]/.test(t) && /اقدم/.test(t) && /اول/.test(t)) return 1;
+    if (/^ر[. ]/.test(t) && /اقدم/.test(t)) return 2;
+    if (/^مدير.*اقدم/.test(t)) return 2;
+    if (/مدير.*اقدم/.test(t) && !/^م[. ]/.test(t)) return 2;
+    if (/^م[. ]\s*ر[. ]/.test(t)) return 4;
+    if (/^م[. ]\s*مدير/.test(t)) return 4;
+    if (/^ر[. ]/.test(t)) return 3;
+    if (/مدير/.test(t)) return 3;
+    if (/اقدم/.test(t)) return 5;
+    if (!/^م[. ]/.test(t)) return 6;
+    return 7;
+};
+
+// ===== الفئة والاختصاص =====
+
+// ترتيب الفحوص مقصود: أول نمط ينطبق يحسم
+export const courseCategory = (name: string): CourseCat => {
+    const n = norm(name);
+    if (/HSE|سلامه|بيئه|صحه|اطفاء|حرايق|اسعاف/i.test(n)) return 'HSE';
+    if (/انكليز|english|لغه/i.test(n)) return 'لغة';
+    if (/متقدم|قياده|تفاوض|TOT/i.test(n)) return 'إدارية متقدمة';
+    // حاسوب اختصاصي يُعدّ تخصصياً لا حاسبة عامة
+    if (/صيانه.*حاس|شبكات.*حاس|برمج|قواعد.*بيانات|sql|مبرمج|\bit\b|امن.*معلومات|امن.*حاس|شبكات.*اتصال/i.test(n)) return 'تخصصية';
+    if (/حاسب|حاسو|كمبيوتر|microsoft|office|word|excel|power.?point|powerpoint|اوفيس|ويندوز|windows/i.test(n)) return 'حاسبة';
+    if (/قانون|عقود|مشتريات|مخازن|رواتب|حسابات|مالي|تدقيق|سكرتاري|ذاتيه|ارشيف|اعلام/i.test(n)) return 'تخصصية';
+    if (/إدار|ادار|وقت|تخطيط|تنظيم|ناجح|استقلال/i.test(n)) return 'إدارية';
+    return 'تخصصية';
+};
+
+const specializationOf = (emp: Employee): string => String(emp.specialization || '').trim();
+
+export const specialtyMatches = (courseName: string, emp: Employee): boolean => {
+    const cn = norm(courseName);
+    const es = norm(specializationOf(emp) || emp.jobTitle);
+
+    // المجموعات الخمس: كهرباء، حاسبات، ميكانيك، كيمياء ونفط، إداري
+    const isElectricCourse = /plc|كهرب|الكترو|سيطره|محرك|مولد|حمايه|ضغط.*عالي|توزيع.*كهرب|الات.*دقيقه|اجهزه.*قياس/i.test(cn);
+    const isElectricEmp = /كهرب|الكترو|سيطره|plc|الات.*دقيقه|اجهزه.*قياس/i.test(es);
+    const isComputerCourse = /صيانه.*حاس|شبكات.*حاس|برمج|قواعد.*بيانات|sql|مبرمج|\bit\b|امن.*معلومات|امن.*حاس|شبكات.*اتصال/i.test(cn);
+    const isComputerEmp = /حاسوب|حاسب|مبرمج|برمج|اي.*تي|\bit\b|معلومات|شبكات|اتصالات/i.test(es);
+    const isMechCourse = /تبريد|تكييف|ميكانيك|مضخ|توربين|انابيب|لحام|ضاغط|غاز|هيدروليك|صمامات|مكائن|معدات|تشغيل/i.test(cn);
+    const isMechEmp = /ميكانيك|تبريد|تكييف|انابيب|لحام|مضخ|غاز|مكائن|معدات|تشغيل/i.test(es);
+    const isChemCourse = /كيميا|نفط|حفر|مكامن|انتاج.*نفط|تكرير|مختبر|سوائل|غازات|مياه|تحليل|معالجه|تصفيه|جيولوج|جيوفيز/i.test(cn);
+    const isChemEmp = /كيميا|نفط|حفر|مكامن|انتاج|تكرير|جيولوجي|مختبر|تصفيه|معالجه/i.test(es);
+    const isAdminCourse = /اداره.*مواد|اداره.*مخازن|اداره.*مخزن|عقود|عقد|مشتريات|قانون|حسابات|محاسب|مالي|تدقيق|مدقق|سكرتاري|سكرتير|رواتب|ذاتيه|ارشيف|ارشفه|اعلام|خدمات|مكتب|سلوك|اتصال|وثائق|صندوق/i.test(cn)
+        || (courseCategory(courseName) === 'تخصصية' && /اداره|اداري|قانون|مالي|حسابات|محاسب|موارد|ملاحظ/i.test(cn));
+    const isAdminEmp = /اداره|اداري|قانون|حسابات|محاسب|مالي|تدقيق|مدقق|مخازن|مخزن|مشتريات|اعلام|ترجمه|مترجم|احصاء|مكتب|سكرتار|سكرتير|ذاتيه|مكاتب|خدمات|كاتب|موارد|ملاحظ|صندوق|مخطط|متابعه/i.test(es);
+
+    if ((isElectricCourse && isElectricEmp) || (isComputerCourse && isComputerEmp) || (isMechCourse && isMechEmp)
+        || (isChemCourse && isChemEmp) || (isAdminCourse && isAdminEmp)) return true;
+    // دورة لا تنتمي لمجموعة تُعدّ عامة فتُقبل
+    return !(isElectricCourse || isComputerCourse || isMechCourse || isChemCourse || isAdminCourse);
+};
+
+// ===== المتطلبات ومسار الترقية =====
+
+// «أو» في الجدول وحدها تعني بديلاً
+export const requiredSlots = (grade: number): Array<{ label: string; cats: CourseCat[] }> => {
+    const one = (cat: CourseCat) => ({ label: cat, cats: [cat] });
+    const any = (...cats: CourseCat[]) => ({ label: cats.join(' أو '), cats });
+    if (grade === 7) return [one('تخصصية'), one('إدارية'), one('حاسبة'), one('HSE')];
+    if (grade === 6 || grade === 5) return [one('تخصصية'), any('إدارية', 'لغة', 'حاسبة'), one('HSE')];
+    if (grade === 4) return [one('تخصصية'), one('حاسبة'), any('لغة', 'إدارية')];
+    if (grade === 3) return [one('تخصصية'), any('إدارية متقدمة', 'لغة')];
+    if (grade === 2) return [one('تخصصية'), one('إدارية متقدمة')];
+    return [];
+};
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+// التصحيح اليدوي يخص العنوان الذي أُدخل له، فيسقط بتغيّره
+const gradeOfPerson = (emp: Employee, record: PersonRecord | null): number => {
+    const o = record?.gradeOverride;
+    return o && norm(o.title) === norm(emp.jobTitle) ? o.grade : gradeOfTitle(emp.jobTitle);
+};
+
+const slotsFor = (grade: number, record: PersonRecord | null): Slot[] => {
+    const counted = (record?.courses || []).filter(e => e.grade === grade && e.status !== 'absent');
+    return requiredSlots(grade).map(({ label, cats }): Slot => {
+        const mine = counted.filter(e => cats.includes(e.cat));
+        const entry = mine.find(e => e.status === 'attended') || mine[0];
+        if (!entry) return { label, cats, state: 'missing' };
+        return { label, cats, state: entry.status === 'attended' ? 'done' : 'nominated', entry };
+    });
+};
+
+export const coursePeople = (staff: Employee[], data: CoursesData, today: string): CoursePerson[] => {
+    const out: CoursePerson[] = [];
+    for (const emp of staff) {
+        const record = data.people[String(emp.id)] || null;
+        const grade = gradeOfPerson(emp, record);
+        if (!grade) continue;
+        const years = YEARS_REQUIRED[grade];
+        // تاريخ محفوظ لدرجة أخرى يعني ترقية: لا يُستعمل، ولا يقوم تاريخ التعيين مقامه
+        const promoted = !!record?.gradeDate && record.gradeOfDate !== grade;
+        let gradeDate = promoted ? '' : (record?.gradeDate || '');
+        const hire = emp.hireDate || '';
+        // من لم تبلغ خدمته مدة درجته لم يتغير عنوانه منذ تعيينه
+        if (!gradeDate && !promoted && years && ISO.test(hire) && addMonthsClamped(hire, years * 12) > today) gradeDate = hire;
+        let due = '';
+        let pct: number | null = null;
+        if (gradeDate && years) {
+            due = addMonthsClamped(gradeDate, years * 12);
+            const share = getDaysBetweenDates(today, gradeDate) / getDaysBetweenDates(due, gradeDate);
+            pct = Math.round(Math.min(1, Math.max(0, share)) * 100);
+        }
+        out.push({ emp, record, grade, gradeDate, promoted, pct, due, slots: slotsFor(grade, record) });
+    }
+    return out;
+};
+
+// ===== سبب الترشيح والتعارض =====
+
+// أول فترة تتقاطع مع أيام الدورة. الحالة القديمة بلا فترات يقرؤها getActivePeriod
+const conflictOf = (emp: Employee, c: MonthCourse): StatusPeriod | null => {
+    const from = c.from || c.to;
+    const to = c.to || c.from;
+    if (!from) return null;
+    const hit = periodsOf(emp)
+        .filter(p => p && p.from && p.from <= to && periodEndOf(p) >= from)
+        .sort((a, b) => a.from.localeCompare(b.from))[0];
+    return hit || getActivePeriod(emp, from);
+};
+
+const conflictText = (p: StatusPeriod): string => {
+    // تاريخ الحالة القديمة المشتقة وهمي (1900) فلا يُعرض
+    if (p.legacy) return p.type;
+    return p.to ? `${p.type} ${p.from} – ${p.to}` : `${p.type} منذ ${p.from}`;
+};
+
+const CAT_WITH_AL: Record<CourseCat, string> = {
+    'تخصصية': 'التخصصية', 'إدارية': 'الإدارية', 'إدارية متقدمة': 'الإدارية المتقدمة', 'حاسبة': 'الحاسبة', 'لغة': 'اللغة', 'HSE': 'HSE',
+};
+
+export const nominationReason = (p: CoursePerson, c: MonthCourse, seatedElsewhere: boolean): { ok: boolean; text: string } => {
+    const no = (text: string) => ({ ok: false, text });
+    if (p.grade === 1) return no('الدرجة الأولى، لا ترقية بعدها');
+    if (p.promoted) return no('ترقية جديدة: أدخل تاريخها');
+    if (!p.gradeDate) return no('بلا تاريخ آخر تغيير');
+    const slot = p.slots.find(s => s.cats.includes(c.cat));
+    if (!slot) return no('درجته لا تتطلب هذه الفئة');
+    if (slot.state === 'done') return no('أكمل هذه الفئة');
+    if (slot.state === 'nominated') return no('مرشح لها سابقاً، بانتظار تأكيد المشاركة');
+    if (c.cat === 'تخصصية' && !specialtyMatches(c.name, p.emp)) return no('اختصاصه لا يطابق');
+    if (seatedElsewhere) return no('مرشح لدورة أخرى هذا الشهر');
+    const clash = conflictOf(p.emp, c);
+    if (clash) return no(conflictText(clash));
+    let text = `تنقصه ${CAT_WITH_AL[c.cat]}`;
+    const spec = specializationOf(p.emp);
+    if (c.cat === 'تخصصية' && spec) text += `، واختصاصه ${spec}`;
+    const workType = c.from ? workOn(p.emp, c.from).workType : p.emp.workType;
+    if (workType === 'مناوب') text += '، مناوب';
+    return { ok: true, text };
+};
+
+// ===== اقتراح الشهر =====
+
+export const proposeMonth = (month: MonthRecord, people: CoursePerson[]): Record<string, { seated: Nominee[]; waiting: Nominee[]; conflicts: Nominee[] }> => {
+    const result: Record<string, { seated: Nominee[]; waiting: Nominee[]; conflicts: Nominee[] }> = {};
+    const byId = new Map(people.map(p => [String(p.emp.id), p]));
+    const seatedIds = new Set<string>();
+
+    // المضافون يدوياً أولاً ولو تجاوزوا المقاعد؛ ومن رُفع بعد إضافته لا يبقى
+    for (const c of month.courses) {
+        const pick = month.picks[c.id];
+        const seated: Nominee[] = [];
+        for (const id of pick?.added || []) {
+            const person = byId.get(id);
+            if (!person || pick.removed.includes(id)) continue;
+            seated.push({ person, manual: true, reason: 'أضفته أنت' });
+            seatedIds.add(id);
+        }
+        result[c.id] = { seated, waiting: [], conflicts: [] };
+    }
+
+    // الترتيب: النسبة، ثم الأقدمية في الدرجة، ثم الرقم الوظيفي (فرز مستقر فوق sortByJobNumber)
+    const jobOrder = new Map(sortByJobNumber(people.map(p => p.emp)).map((e, i) => [String(e.id), i]));
+    const ordered = [...people].sort((a, b) =>
+        (b.pct ?? -1) - (a.pct ?? -1)
+        || a.gradeDate.localeCompare(b.gradeDate)
+        || jobOrder.get(String(a.emp.id))! - jobOrder.get(String(b.emp.id))!);
+
+    for (const person of ordered) {
+        const id = String(person.emp.id);
+        if (seatedIds.has(id) || (month.minPct > 0 && (person.pct ?? 0) < month.minPct)) continue;
+        const waitFor: Array<{ courseId: string; nominee: Nominee }> = [];
+        const clashes: Array<{ courseId: string; nominee: Nominee }> = [];
+        let seatedNow = false;
+        for (const c of month.courses) {
+            if (month.picks[c.id]?.removed.includes(id)) continue;
+            const r = nominationReason(person, c, false);
+            const nominee = { person, manual: false, reason: r.text };
+            if (r.ok) {
+                if (result[c.id].seated.length < c.seats) {
+                    result[c.id].seated.push(nominee);
+                    seatedNow = true;
+                    break;
+                }
+                waitFor.push({ courseId: c.id, nominee });
+            } else {
+                const clash = conflictOf(person.emp, c);
+                if (clash && r.text === conflictText(clash)) clashes.push({ courseId: c.id, nominee });
+            }
+        }
+        // من جلس لا ينتظر في غيرها ولا يُعرض متعارضاً
+        if (seatedNow) continue;
+        waitFor.forEach(w => result[w.courseId].waiting.push(w.nominee));
+        clashes.forEach(w => result[w.courseId].conflicts.push(w.nominee));
+    }
+    return result;
+};
+
+// ===== إلحاق السجل بصاحبه =====
+
+// استيراد الملاك يولّد معرّفات جديدة، فيُلحق السجل اليتيم بصاحبه برقمه الوظيفي. غير المطابق (منقول) يبقى.
+export const relinkPeople = (data: CoursesData, staff: Employee[]): CoursesData => {
+    const jobOf = (v?: string): string => normalizeJobNumber(v).trim();
+    const staffIds = new Set(staff.map(e => String(e.id)));
+    // رقم يحمله موظفان أو سجلان يتيمان لا يُنقل به: لا يُعرف صاحبه
+    const byJob = new Map<string, string[]>();
+    for (const e of staff) {
+        const job = jobOf(e.jobNumber);
+        if (job) byJob.set(job, [...(byJob.get(job) || []), String(e.id)]);
+    }
+    const orphans = Object.entries(data.people).filter(([id]) => !staffIds.has(id));
+    const moved = new Map<string, string>();
+    for (const [oldId, record] of orphans) {
+        const job = jobOf(record.jobNumber);
+        const matches = byJob.get(job);
+        if (!job || matches?.length !== 1 || data.people[matches[0]]) continue;
+        if (orphans.filter(([, r]) => jobOf(r.jobNumber) === job).length === 1) moved.set(oldId, matches[0]);
+    }
+    if (!moved.size) return data;
+
+    const swap = (ids: string[]): string[] => [...new Set(ids.map(id => moved.get(id) || id))];
+    return {
+        ...data,
+        people: Object.fromEntries(Object.entries(data.people).map(([id, r]) => [moved.get(id) || id, r])),
+        months: Object.fromEntries(Object.entries(data.months).map(([key, m]) => [key, {
+            ...m,
+            picks: Object.fromEntries(Object.entries(m.picks).map(([c, p]) => [c, { added: swap(p.added), removed: swap(p.removed) }])),
+        }])),
+    };
+};
+
+// ===== تنقية ما يُقرأ من التخزين =====
+// Firebase تحذف الكائنات والمصفوفات الفارغة، وقد تعيد المفاتيح الرقمية مصفوفة فيها فراغات
+
+type Raw = Record<string, unknown>;
+const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object';
+const entriesOf = (v: unknown): Array<[string, Raw]> => isObj(v) ? Object.entries(v).filter((e): e is [string, Raw] => isObj(e[1])) : [];
+const listOf = (v: unknown): Raw[] => entriesOf(v).map(e => e[1]);
+const str = (v: unknown): string => (typeof v === 'string' || typeof v === 'number') ? String(v) : '';
+const num = (v: unknown): number => Number(v) || 0;
+const idsOf = (v: unknown): string[] => isObj(v) ? Object.values(v).map(str).filter(Boolean) : [];
+
+const CATS: CourseCat[] = ['تخصصية', 'إدارية', 'إدارية متقدمة', 'حاسبة', 'لغة', 'HSE'];
+const catOf = (v: unknown, name: string): CourseCat => CATS.includes(v as CourseCat) ? v as CourseCat : courseCategory(name);
+
+// قيد بلا حالة يُعدّ مرشحاً لا منجزاً
+const entryOf = (e: Raw, fallbackId: string): CourseEntry => ({
+    id: str(e.id) || fallbackId,
+    ...(e.courseId ? { courseId: str(e.courseId) } : {}),
+    ...(e.month ? { month: str(e.month) } : {}),
+    name: str(e.name), cat: catOf(e.cat, str(e.name)), from: str(e.from), to: str(e.to), grade: num(e.grade),
+    status: e.status === 'attended' || e.status === 'absent' ? e.status : 'nominated',
+});
+
+const personOf = (p: Raw, key: string): PersonRecord => {
+    const o = p.gradeOverride;
+    return {
+        jobNumber: str(p.jobNumber), name: str(p.name), gradeDate: str(p.gradeDate), gradeOfDate: num(p.gradeOfDate),
+        ...(isObj(o) && str(o.title) && num(o.grade) ? { gradeOverride: { title: str(o.title), grade: num(o.grade) } } : {}),
+        courses: listOf(p.courses).map((e, i) => entryOf(e, `${key}_${i}`)),
+    };
+};
+
+const monthOf = (m: Raw, key: string): MonthRecord => ({
+    courses: listOf(m.courses).map((c, i) => ({
+        id: str(c.id) || `${key}_${i}`, name: str(c.name), cat: catOf(c.cat, str(c.name)), from: str(c.from), to: str(c.to),
+        place: str(c.place), online: !!c.online, seats: num(c.seats),
+    })),
+    picks: Object.fromEntries(entriesOf(m.picks).map(([id, p]) => [id, { added: idsOf(p.added), removed: idsOf(p.removed) }])),
+    minPct: num(m.minPct),
+    approvedAt: str(m.approvedAt),
+});
+
+export const sanitizeCoursesData = (raw: unknown): CoursesData => {
+    const d: Raw = isObj(raw) ? raw : {};
+    return {
+        rev: num(d.rev),
+        people: Object.fromEntries(entriesOf(d.people).map(([k, p]) => [k, personOf(p, k)])),
+        months: Object.fromEntries(entriesOf(d.months).map(([k, m]) => [k, monthOf(m, k)])),
+    };
+};
