@@ -140,8 +140,10 @@ export const coursePeople = (staff: Employee[], data: CoursesData, today: string
         const promoted = !!record?.gradeDate && record.gradeOfDate !== grade;
         let gradeDate = promoted ? '' : (record?.gradeDate || '');
         const hire = emp.hireDate || '';
-        // من لم تبلغ خدمته مدة درجته لم يتغير عنوانه منذ تعيينه
-        if (!gradeDate && !promoted && years && ISO.test(hire) && addMonthsClamped(hire, years * 12) > today) gradeDate = hire;
+        // من لم تبلغ خدمته مدة درجته لم يتغير عنوانه منذ تعيينه. إلا الخامسة: من خدم أربع سنوات قد يكون بلغها من السادسة
+        // حديثاً، فيبقى بلا تاريخ حتى يُدخل (قرار أسامة 2026-12-27)، وإلا تصدّر الترشيح خطأً
+        const hireYears = grade === 5 ? YEARS_REQUIRED[6] : years;
+        if (!gradeDate && !promoted && years && ISO.test(hire) && addMonthsClamped(hire, hireYears * 12) > today) gradeDate = hire;
         let due = '';
         let pct: number | null = null;
         if (gradeDate && years) {
