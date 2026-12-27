@@ -520,8 +520,8 @@ export const approvedNominees = (data: CoursesData, monthKey: string, staff: Emp
             const entry = record.courses.find(e => e.month === monthKey && e.courseId === c.id);
             if (!entry) continue;
             const emp = byId.get(empId) || null;
-            // المنقول قبل بدء الدورة مقعده شاغر؛ وبعد بدئها يبقى في القائمة
-            rows.push({ empId, name: record.name, jobNumber: record.jobNumber, emp, entry, vacated: !emp && entry.from >= today });
+            // المنقول قبل بدء الدورة مقعده شاغر؛ وبعد بدئها، أو إن سُجّلت مشاركته، يبقى في القائمة
+            rows.push({ empId, name: record.name, jobNumber: record.jobNumber, emp, entry, vacated: !emp && entry.status === 'nominated' && entry.from >= today });
         }
         return [c.id, rows.sort((a, b) => (a.entry.seat ?? 0) - (b.entry.seat ?? 0))];
     }));
@@ -553,6 +553,8 @@ export const addApproved = (data: CoursesData, monthKey: string, courseId: strin
     const c = monthRecord(data, monthKey).courses.find(x => x.id === courseId);
     if (!c) return data;
     const replaced = replaceId ? data.people[replaceId]?.courses.find(e => e.month === monthKey && e.courseId === courseId) : undefined;
+    // المسجَّلة مشاركته لا يُرفع، فلا يحل أحد محله وإلا أخذ اثنان مقعداً واحداً
+    if (replaceId && replaced?.status !== 'nominated') return data;
     let next = replaced ? removeApproved(data, monthKey, courseId, replaceId!) : data;
     persons.forEach((p, i) => {
         const seat = i === 0 && replaced?.seat !== undefined ? replaced.seat : nextSeat(next, monthKey, courseId);
