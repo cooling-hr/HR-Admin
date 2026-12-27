@@ -98,8 +98,8 @@ export const MonthScreen = ({ ctx }) => {
     // الدورة الأخرى يقولها pin، والرفع السابق تلغيه الإضافة، فلا يُسأل إلا عن الأهلية والحد الأدنى
     const add = (course, person, askReason) => {
         const reason = nominationReason(person, course, false);
-        const status = seatStatus(record, proposal, person, course);
-        const why = !reason.ok ? reason.text : status.state === 'low' ? status.text : '';
+        const low = record.minPct > 0 && person.pct != null && person.pct < record.minPct;
+        const why = !reason.ok ? reason.text : low ? `نسبته ${person.pct}% دون الحد الأدنى ${record.minPct}%` : '';
         pin(course, person, askReason && why ? `${getThreeName(person.emp.name)}: ${why}.` : '');
     };
     const remove = (course, person) => {
