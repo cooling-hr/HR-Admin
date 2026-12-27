@@ -1,5 +1,4 @@
 import React from 'react';
-import { tabHref } from '../shell/navSections';
 
 // حالات القسم المشتركة بين شاشتيه: التحميل والرفض والخطأ، ثم شريط التعارض فوق المحتوى.
 // لا تُعرض قائمة فارغة قبل نجاح التحميل، وإلا بدت البيانات ضائعة
@@ -69,12 +68,3 @@ export const SaveState = ({ courses }) => {
         </span>
     );
 };
-
-// «ترشيح الشهر» لم تُبنَ بعد
-export const CoursesMonthPlaceholder = ({ ctx }) => (
-    <div className="tb-page dy dy-courses">
-        <CoursesGate ctx={ctx}>
-            <p className="dy-card dy-none">شاشة ترشيح الشهر لم تُبنَ بعد. <a className="cr-link" href={tabHref('courses-path')}>إلى مسار الترقية</a></p>
-        </CoursesGate>
-    </div>
-);

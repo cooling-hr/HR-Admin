@@ -39,7 +39,7 @@ export const NAV_SECTIONS = [
         { id: 'safety-sizes', icon: '📏', label: 'إحصاء المقاسات', view: 'safety', sub: 'sizes', keys: 'سلامة مقاسات' }
     ] },
     { id: 'courses', icon: '🎓', label: 'الدورات', adminOnly: true, tabs: [
-        { id: 'courses', icon: '🗓️', label: 'ترشيح الشهر', view: 'courses', keys: 'دورات دورة ترشيح تدريب' },
+        { id: 'courses', icon: '🗓️', label: 'ترشيح الشهر', view: 'courses', search: 'table', keys: 'دورات دورة ترشيح تدريب' },
         { id: 'courses-path', icon: '📈', label: 'مسار الترقية', view: 'courses', sub: 'path', search: 'table', keys: 'دورات دورة ترقية درجة' }
     ] },
     { id: 'data', icon: '💾', label: 'البيانات', tabs: [

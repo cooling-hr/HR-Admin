@@ -37,7 +37,7 @@ const sortPath = (people) => {
 const SLOT_MARKS = { done: ['✔', 'منجزة'], nominated: ['◐', 'مرشح'], missing: ['○', 'ناقصة'] };
 
 // لماذا ليس في المسار من يطابق البحث
-const outsideReason = emp => String(emp.jobTitle || '').trim() ? 'عقد أو حرفي لا مسار ترقية له' : 'بلا عنوان وظيفي';
+export const outsideReason = emp => String(emp.jobTitle || '').trim() ? 'عقد أو حرفي لا مسار ترقية له' : 'بلا عنوان وظيفي';
 
 export const PathScreen = ({ ctx }) => {
     const { courses, staffToday, search, setSearch, view, openEmployeeIn, deniedNote } = ctx;

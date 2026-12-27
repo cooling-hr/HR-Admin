@@ -11,7 +11,10 @@ const STATUS = { attended: 'منجزة', nominated: 'مرشح', absent: 'لم ي
 const REMINDERS = { 3: ['تقرير فني'], 2: ['بحث', 'اجتماع أو لجان مع شركات أجنبية'] };
 const EMPTY_FORM = { name: '', cat: '', from: '', to: '' };
 
-const dateText = e => [...new Set([e.from, e.to].filter(Boolean))].join(' – ') || 'بلا تاريخ';
+const dateText = (e) => {
+    const [from, to] = [...new Set([e.from, e.to].filter(Boolean))];
+    return to ? <>من <bdi>{from}</bdi> إلى <bdi>{to}</bdi></> : from ? <bdi>{from}</bdi> : 'بلا تاريخ';
+};
 
 // تفاصيل المنتسب في صفه المفتوح. كل كتابة عبر courses.update، ولا شيء على الملاك
 export const PersonPath = ({ ctx }) => {
@@ -60,7 +63,7 @@ export const PersonPath = ({ ctx }) => {
                 <li key={e.id}>
                     <b>{e.name}</b>
                     <span>{e.cat}</span>
-                    <span><bdi>{dateText(e)}</bdi></span>
+                    <span>{dateText(e)}</span>
                     <span>{STATUS[e.status]}{withGrade && GRADE_NAMES[e.grade] ? `، الدرجة ${GRADE_NAMES[e.grade]}` : ''}</span>
                     {/* ما جاء من ترشيح شهر يُدار من شاشته */}
                     {!e.courseId && <button type="button" className="cr-del" onClick={() => remove(e)} aria-label={`حذف دورة ${e.name}`}>حذف</button>}

@@ -65,7 +65,7 @@ import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
 import { safeStorage } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
-import { CoursesMonthPlaceholder } from '../features/courses/CoursesGate';
+import { MonthScreen } from '../features/courses/MonthScreen';
 import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
 import { coursePeople } from '../domain/courses';
 
@@ -2618,6 +2618,8 @@ const BUILD_LABEL = (() => {
             const waterView = useDailyView({ dateStr: navTab === 'water' ? `${waterMonth}|${search}` : '', unitName: listUnitName });
             const excludedView = useDailyView({ dateStr: navTab === 'water-excluded' ? waterMonth : '', unitName: listUnitName });
             const coursesView = useDailyView({ dateStr: navTab === 'courses-path' ? `path|${search}` : '', unitName: null });
+            // الشهر المعروض في «ترشيح الشهر»، يبقى عند التنقل بين التبويبات
+            const [coursesMonth, setCoursesMonth] = useState(() => localDateStr().slice(0, 7));
             const safetyView = useDailyView({ dateStr: navTab === 'safety' ? `${safetyFilter}|${search}` : '', unitName: listUnitName });
             const rosterView = useDailyView({ dateStr: 'roster', unitName: selectedUnit ? selectedUnit.name : null });
 
@@ -4250,6 +4252,8 @@ const BUILD_LABEL = (() => {
             const openEmployeeIn = (place, emp) => {
                 if (place === 'file') openStaffFile(emp);
                 else if (place === 'courses') openCoursesPath(emp);
+                // اختيار اسم في «ترشيح الشهر»: رقمه في البحث، فتقول الشاشة سبب ترشيحه أو عدمه
+                else if (place === 'why') openListFor('courses', emp.jobNumber || emp.name || '');
                 else if (place === 'card') openPersonCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
@@ -4327,6 +4331,8 @@ const BUILD_LABEL = (() => {
                     const shown = PATH_FILTERS.find(f => f.key === coursesView.filter) || PATH_FILTERS[0];
                     return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
                 }
+                // «ترشيح الشهر» يجيب عن كل مطابق، ومنهم من لا مسار له
+                if (navTab === 'courses') return courses.status === 'ready' ? staffToday.filter(s => matchesStaffSearch(s, text)).length : 0;
                 if (searchKind === 'table') return rowsFor(text).length;
                 if (navTab === 'time') {
                     return staff.filter(s => matchesStaffSearch(s, text)
@@ -5976,7 +5982,7 @@ return (
                         ) : view === 'courses' ? (
                             currentUserRole !== 'admin' ? null : activeNav.tab.sub === 'path'
                                 ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
-                                : <CoursesMonthPlaceholder ctx={{ courses, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
+                                : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
                         ) : navTab === 'staff' ? (
                             <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (

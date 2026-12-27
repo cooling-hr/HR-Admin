@@ -62,7 +62,9 @@ export const GlobalSearch = ({ ctx }) => {
     const sectionId = findTab(navTab)?.section.id;
     const place = SECTION_PLACE[sectionId] || 'file';
     const sampleUnit = (org.units[3] || org.units[org.units.length - 1])?.shortName;
-    const hint = SECTION_HINT[sectionId] || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
+    // في «ترشيح الشهر» اختيار الاسم يجيب «لماذا» بدل فتح المسار، ورقاقة «مساره» باقية
+    const asking = navTab === 'courses';
+    const hint = (asking ? 'اكتب اسماً لتعرف سبب ترشيحه' : SECTION_HINT[sectionId]) || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
     // في الموقف اليومي يُعرض موقف اليوم المفتوح، وهو اليوم الذي يفتحه الاختيار
     const today = localDateStr();
     const day = navTab === 'daily' ? dailyReportDate : today;
@@ -104,12 +106,12 @@ export const GlobalSearch = ({ ctx }) => {
     const done = () => { setQuery(''); setOpen(false); setActive(0); setRevealTick(t => t + 1); };
     const openPerson = (where, emp) => {
         // البطاقة نافذة: المؤشر لا يبقى في صندوق تحتها. الملف شاشة، فيبقى المؤشر لاسم تالٍ (إلا على اللمس)
-        if (where === 'card' || (where === 'file' && !isFinePointer())) inputRef.current?.blur();
+        if (where === 'card' || ((where === 'file' || where === 'why') && !isFinePointer())) inputRef.current?.blur();
         done();
         openEmployeeIn(where, emp);
     };
     const choose = (item) => {
-        if (item.type === 'person') { openPerson(place, item.emp); return; }
+        if (item.type === 'person') { openPerson(asking ? 'why' : place, item.emp); return; }
         done();
         if (item.type === 'group') openGroup(item.group);
         else if (item.type === 'records') showNames(() => openRecordNames(text));

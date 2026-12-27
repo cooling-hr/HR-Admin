@@ -365,3 +365,85 @@ export const sanitizeCoursesData = (raw: unknown): CoursesData => {
         months: Object.fromEntries(entriesOf(d.months).map(([k, m]) => [k, monthOf(m, k)])),
     };
 };
+
+// ===== ترشيح الشهر: ما يكتبه المستخدم فوق الاقتراح =====
+
+export type Proposal = ReturnType<typeof proposeMonth>;
+
+export const EMPTY_MONTH: MonthRecord = { courses: [], picks: {}, minPct: 0, approvedAt: '' };
+
+export const monthRecord = (data: CoursesData, key: string): MonthRecord => data.months[key] || EMPTY_MONTH;
+
+export const updateMonth = (data: CoursesData, key: string, change: (month: MonthRecord) => MonthRecord): CoursesData =>
+    ({ ...data, months: { ...data.months, [key]: change(monthRecord(data, key)) } });
+
+// الدورة ذات المعرّف القائم تُستبدل في موضعها، وغيرها يُلحق بالآخر
+export const saveCourses = (data: CoursesData, key: string, courses: MonthCourse[]): CoursesData =>
+    updateMonth(data, key, month => ({
+        ...month,
+        courses: [
+            ...month.courses.map(c => courses.find(x => x.id === c.id) || c),
+            ...courses.filter(x => !month.courses.some(c => c.id === x.id)),
+        ],
+    }));
+
+export const removeCourse = (data: CoursesData, key: string, courseId: string): CoursesData =>
+    updateMonth(data, key, month => {
+        const { [courseId]: _dropped, ...picks } = month.picks;
+        return { ...month, courses: month.courses.filter(c => c.id !== courseId), picks };
+    });
+
+const changePick = (month: MonthRecord, courseId: string, change: (pick: { added: string[]; removed: string[] }) => { added: string[]; removed: string[] }): MonthRecord =>
+    ({ ...month, picks: { ...month.picks, [courseId]: change(month.picks[courseId] || { added: [], removed: [] }) } });
+
+// من لا سجل له يُنشأ له سجل برقمه واسمه، وإلا لم يلحقه relinkPeople بعد استيراد يغيّر المعرّفات
+const withRecord = (data: CoursesData, emp: Employee): CoursesData => updatePerson(data, emp, record => record);
+
+// الإضافة تلغي الرفع. أكثر من معرّف حين يُثبَّت المنتسب في دورتين
+export const addPick = (data: CoursesData, key: string, courseIds: string[], emp: Employee): CoursesData => {
+    const id = String(emp.id);
+    return updateMonth(withRecord(data, emp), key, month => courseIds.reduce((m, courseId) => changePick(m, courseId, p => ({
+        added: p.added.includes(id) ? p.added : [...p.added, id],
+        removed: p.removed.filter(x => x !== id),
+    })), month));
+};
+
+// المضاف يدوياً يبقى في added (الاقتراح يتخطاه)، فالتراجع يعيده يدوياً كما كان
+export const removePick = (data: CoursesData, key: string, courseId: string, emp: Employee): CoursesData => {
+    const id = String(emp.id);
+    return updateMonth(withRecord(data, emp), key, month => changePick(month, courseId, p => ({
+        added: p.added, removed: p.removed.includes(id) ? p.removed : [...p.removed, id],
+    })));
+};
+
+export const restorePick = (data: CoursesData, key: string, courseId: string, emp: Employee): CoursesData => {
+    const id = String(emp.id);
+    return updateMonth(data, key, month => changePick(month, courseId, p => ({ added: p.added, removed: p.removed.filter(x => x !== id) })));
+};
+
+export const coursesOverlap = (a: MonthCourse, b: MonthCourse): boolean => {
+    const aFrom = a.from || a.to, aTo = a.to || a.from, bFrom = b.from || b.to, bTo = b.to || b.from;
+    return !!aFrom && !!bFrom && aFrom <= bTo && bFrom <= aTo;
+};
+
+// دورات الشهر التي له فيها مقعد، يدوياً أو اقتراحاً
+export const seatsOf = (month: MonthRecord, proposal: Proposal, empId: string): MonthCourse[] =>
+    month.courses.filter(c => proposal[c.id]?.seated.some(n => String(n.person.emp.id) === empId));
+
+// «لماذا» لمنتسب في دورة: مقعده، ثم رفعه، ثم انتظاره، ثم سبب عدم أهليته، ثم الحد الأدنى للمؤهل
+export const seatStatus = (month: MonthRecord, proposal: Proposal, person: CoursePerson, c: MonthCourse): { state: 'seated' | 'removed' | 'waiting' | 'low' | 'other'; ok: boolean; text: string } => {
+    const id = String(person.emp.id);
+    const mine = (n: Nominee) => String(n.person.emp.id) === id;
+    const seat = proposal[c.id]?.seated.find(mine);
+    if (seat) {
+        if (!seat.manual) return { state: 'seated', ok: true, text: `له مقعد: ${seat.reason}` };
+        const r = nominationReason(person, c, false);
+        return { state: 'seated', ok: true, text: r.ok ? 'أضفته أنت' : `أضفته أنت، مع أنه: ${r.text}` };
+    }
+    if (month.picks[c.id]?.removed.includes(id)) return { state: 'removed', ok: false, text: 'رفعته أنت' };
+    const place = proposal[c.id]?.waiting.findIndex(mine) ?? -1;
+    if (place >= 0) return { state: 'waiting', ok: true, text: `ترتيبه ${place + 1} في الانتظار` };
+    const r = nominationReason(person, c, seatsOf(month, proposal, id).length > 0);
+    if (r.ok && month.minPct > 0 && person.pct != null && person.pct < month.minPct) return { state: 'low', ok: false, text: `نسبته ${person.pct}% دون الحد الأدنى ${month.minPct}%` };
+    return { state: 'other', ...r };
+};
