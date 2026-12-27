@@ -950,6 +950,7 @@ const BUILD_LABEL = (() => {
                 'الجنس', 'التوطين', 'النقال', 'الحالة', 'أيام الإجازة', 
                 'قياس البدلة', 'قياس حذاء السلامة', 'تاريخ آخر تجهيز', 'البريد الإلكتروني', 'هاتف احد ذوي الموظف', 'عنوان السكن'
             ];
+            const PHONE_COLUMNS = ['النقال', 'هاتف العمل', 'هاتف احد ذوي الموظف'];
             const fileInputRef = useRef(null);
             const isCustomizable = ['all', 'units', 'home'].includes(reportView);
 
@@ -5408,9 +5409,9 @@ const BUILD_LABEL = (() => {
                             // إضافة الحقول المؤشرة فقط
                             activeCols.forEach(col => {
                                 if (row[col] !== undefined && row[col] !== null && String(row[col]).trim() !== '') {
-                                    // رقم النقال بلا فراغات وبصفره الأول ليُنقر عليه في واتساب
+                                    // رقم النقال بلا فراغات وبصفره الأول ليُنقر عليه في واتساب، في أعمدة الهاتف وحدها
                                     const digits = String(row[col]).replace(/[\s-]/g, '');
-                                    text += `▫️ ${col}: *${/^0?7\d{9}$/.test(digits) ? fixPhoneNumber(digits) : row[col]}*\n`;
+                                    text += `▫️ ${col}: *${PHONE_COLUMNS.includes(col) && /^0?7\d{9}$/.test(digits) ? fixPhoneNumber(digits) : row[col]}*\n`;
                                 }
                             });
                         }
