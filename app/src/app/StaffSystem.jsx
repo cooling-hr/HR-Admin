@@ -4216,7 +4216,7 @@ const BUILD_LABEL = (() => {
             };
             const openEmployeeIn = (place, emp) => {
                 if (place === 'file') openStaffFile(emp);
-                else if (place === 'card') setSelectedEmployeeCard(emp);
+                else if (place === 'card') openPersonCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
                 else {
@@ -4241,6 +4241,18 @@ const BUILD_LABEL = (() => {
             // النافذة في مكانها فوق التبويب الحالي، بلا مسّ لفلاتر الرئيسية
             const openNamesOf = (list, question) => openReport(() => buildNamesDoc(list, namesQuestion(home.stats, org, list, question)), '❌ خطأ في تحضير المعاينة: ');
             const openGroupNames = (group) => openNamesOf(home.stats.filter(group.filters), { filters: group.filters });
+            // «بطاقته» في البحث: النافذة نفسها لاسم واحد، فتُختار حقوله من الأعمدة كلها ثم تُرسل أو تُطبع (طلب أسامة 2026-12-27)
+            const openPersonCard = (emp) => {
+                const entry = staffToday.find(s => s.id === emp.id) || emp;
+                openReport(() => buildNamesDoc([entry], { ...namesQuestion(home.stats, org, [entry], { label: entry.name }), card: true }), '❌ خطأ في تحضير المعاينة: ');
+            };
+            // البطاقة القديمة بالصورة تحل محل النافذة، فلا نافذتان فوق بعضهما
+            const openPhotoCard = (id) => {
+                const emp = staffToday.find(s => s.id === id);
+                if (!emp) return;
+                setShowPreview(false);
+                setSelectedEmployeeCard(emp);
+            };
             const openRecordNames = (text) => openNamesOf(staffToday.filter(s => matchesRecordText(s, text)), { label: `في سجلهم «${text}»` });
             // من تبويب آخر يُكبَّر العنصر بعد استقرار الانتقال، وإلا أغلقه popstate الانتقال نفسه
             const pendingElementRef = React.useRef(null);
@@ -5382,7 +5394,7 @@ const BUILD_LABEL = (() => {
                     const activeCols = visiblePreviewColumns || [];
                     const count = previewData.filter(d => d.type === 'data').length;
                     
-                    text += `📋 *${previewTitle || 'بيانات المنتسبين'}*\n`;
+                    text += `📋 *${names?.card ? 'بطاقة منتسب' : previewTitle || 'بيانات المنتسبين'}*\n`;
                     text += `🏢 ${org.section}\n`;
                     text += `━━━━━━━━━━━━━━━━━━━━\n`;
 
@@ -5396,14 +5408,18 @@ const BUILD_LABEL = (() => {
                             // إضافة الحقول المؤشرة فقط
                             activeCols.forEach(col => {
                                 if (row[col] !== undefined && row[col] !== null && String(row[col]).trim() !== '') {
-                                    text += `▫️ ${col}: *${row[col]}*\n`;
+                                    // رقم النقال بلا فراغات وبصفره الأول ليُنقر عليه في واتساب
+                                    const digits = String(row[col]).replace(/[\s-]/g, '');
+                                    text += `▫️ ${col}: *${/^0?7\d{9}$/.test(digits) ? fixPhoneNumber(digits) : row[col]}*\n`;
                                 }
                             });
                         }
                     });
 
-                    text += `━━━━━━━━━━━━━━━━━━━━\n`;
-                    text += `📊 إجمالي العدد: ${count} منتسب\n`;
+                    if (!names?.card) {
+                        text += `━━━━━━━━━━━━━━━━━━━━\n`;
+                        text += `📊 إجمالي العدد: ${count} منتسب\n`;
+                    }
                 } else {
                     // حالة الموقف اليومي الموحد للشعبة
                     text += `📋 *${previewTitle || 'تقرير الموقف الموحد'}*\n`;
@@ -5955,7 +5971,7 @@ return (
                     {/* قالب طباعة استمارة ضبط الوقت — يظهر أثناء الطباعة فقط (body.printing-timeform) */}
                     <TimeFormPrint ctx={{ org, timeFormData, timeFormKind }} />
 
-                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view: reportView, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord: id => staffIds.has(id), toggleNameColumn, pickNameColumns, cancelNameEdits, openFileFromNames }} />}
+                    {showPreview && <PreviewModal ctx={{ org, ALL_CUSTOM_COLUMNS, dataEntryOperator, setDataEntryOperator, exportExcel, exportUnits, getColSpan, isCustomizable, previewData, previewTitle, printOrientation, printPreview, selectedUnit, setPreviewTitle, setPrintOrientation, setShowPreview, setVisiblePreviewColumns, shareViaWhatsApp, updateCell, view: reportView, visiblePreviewColumns, waterMonth, evalMonth, names, hasRecord: id => staffIds.has(id), toggleNameColumn, pickNameColumns, cancelNameEdits, openPhotoCard, openFileFromNames }} />}
                     
                     
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
