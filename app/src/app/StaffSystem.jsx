@@ -68,6 +68,7 @@ import { safeStorage } from '../core/safeStorage';
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
 const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة دراسية', 'إجازة ولادة', 'إجازة أربع أو خمس سنوات', 'أيام العدة', 'إصابة عمل'];
 import { ensureLibs } from '../core/lazyLibs';
+import { shareText } from '../core/shareText';
 
 // بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
 // المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
@@ -5428,12 +5429,7 @@ const BUILD_LABEL = (() => {
                     text += `✍️ منظم الموقف: ${dataEntryOperator || `إدارة ${org.terms.the}`}\n`;
                 }
 
-                const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-                if (navigator.share && /mobile|android|iphone/i.test(navigator.userAgent)) {
-                    navigator.share({ title: previewTitle || 'بيانات الموظف', text: text }).catch(() => window.open(url, '_blank'));
-                } else {
-                    window.open(url, '_blank');
-                }
+                shareText(previewTitle || 'بيانات الموظف', text);
             };
 
             // اتجاه ورقة طباعة المعاينة، يتذكّره الجهاز. القالب يفرض A4 عمودية في @page فتختفي قائمة
