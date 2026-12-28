@@ -21,7 +21,7 @@ const Section = ({ title, rows }) => (
 // ملف المنتسب: بيانات ثابتة وحالة يومه في طبيعة العمل. emp المشتق لليوم، وrawEmp للسجل.
 // ما يطلبه getMissingFields وهو فارغ «ناقص»، وغيره من الفارغ «لا يوجد»
 export const StaffFile = ({ ctx }) => {
-    const { emp, rawEmp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onDelete, onBack } = ctx;
+    const { emp, rawEmp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onDelete, onBack, onClose } = ctx;
     const [showDocs, setShowDocs] = React.useState(false);
     const today = localDateStr();
     const missing = getMissingFields(emp);
@@ -51,6 +51,7 @@ export const StaffFile = ({ ctx }) => {
                 </div>
                 {manage && <button type="button" className="tb-btn pf-go" onClick={() => openEditModal(emp)}><span aria-hidden="true">✏️</span> تعديل</button>}
                 <button type="button" className="tb-btn" onClick={() => openEmployeeIn('card', emp)}><span aria-hidden="true">🪪</span> بطاقة A4</button>
+                <button type="button" className="tb-btn pf-close" onClick={onClose} title="إغلاق الملف (Esc)"><span aria-hidden="true">✕</span> إغلاق</button>
             </header>
             <div className="pf-two">
                 <Section title="العمل" rows={[

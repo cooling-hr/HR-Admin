@@ -18,15 +18,15 @@ const onPhone = () => phoneWidth.matches;
 // «الملاك»: الوحدات، ثم الأسماء، ثم ملف المنتسب. يرسم فقط؛ الحالة والحذف في StaffSystem.
 // current المعروض بعد نوع الدوام و«بيانات ناقصة» والبحث (rowsFor)
 export const RosterScreen = ({ ctx }) => {
-    const { org, current, staffToday, staffRaw, searchMatches, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view, fileId, setFileId, fileOpen, setFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits } = ctx;
+    const { org, current, staffToday, staffRaw, searchMatches, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view, fileId, setFileId, fileOpen, setFileOpen, leaveFile, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits } = ctx;
     const searching = !!search.trim();
     const manage = canEdit('staffMaster');
     const scope = unitScope({ org, people: current, countOf: l => l.length, countTitle: 'منتسبون', selectedUnit, setSelectedUnit, view });
     const listed = searching ? current : current.filter(scope.inScope);
     const groups = groupByUnit(org, listed);
     const shownIds = groups.flatMap(g => g.people.map(s => s.id));
-    // الملف المفتوح يبقى إن بقي صاحبه في القائمة، وإلا فأولها
-    const openId = shownIds.includes(fileId) ? fileId : shownIds[0];
+    // الملف المفتوح يبقى إن بقي صاحبه في القائمة، وإلا فأولها. '' أي أُغلق حتى يُختار اسم
+    const openId = fileId === '' ? undefined : shownIds.includes(fileId) ? fileId : shownIds[0];
     React.useEffect(() => { if (openId !== undefined && openId !== fileId) setFileId(openId); }, [openId, fileId]);
     const emp = listed.find(s => s.id === openId);
 
@@ -55,10 +55,21 @@ export const RosterScreen = ({ ctx }) => {
         phoneWidth.addEventListener('change', onChange);
         return () => phoneWidth.removeEventListener('change', onChange);
     }, []);
-    // على الهاتف وحده: الملف فوق القائمة، وEsc يغلقه
+    // على الحاسبة: يعود إلى التبويب الذي فُتح منه الملف، وإلا فيُطوى وتبقى الأسماء
+    const dismissFile = () => {
+        if (leaveFile(openId)) return;
+        setFileId('');
+        focusRow();
+    };
+    // Esc يغلق الملف. وعلى الحاسبة لا يسبق مسح البحث
     useEscapeSteps(() => {
-        if (!fileOpen || !onPhone()) return false;
-        closeFile();
+        if (onPhone()) {
+            if (!fileOpen) return false;
+            closeFile();
+            return true;
+        }
+        if (!emp || searching || document.activeElement?.matches('[data-main-search]') && document.activeElement.value) return false;
+        dismissFile();
         return true;
     });
 
@@ -115,7 +126,7 @@ export const RosterScreen = ({ ctx }) => {
                     )}
                     <div className="pf">
                         <NamesList ctx={{ org, groups, headings: searching || scope.headings, shownIds, currentId: openId, pick, searchHit: searching, listRef, onShowAll: showAll }} />
-                        {emp && <StaffFile key={emp.id} ctx={{ emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onBack: closeFile,
+                        {emp && <StaffFile key={emp.id} ctx={{ emp, rawEmp: staffRaw.find(s => s.id === emp.id) || emp, manage, fileRef, openEditModal, openDocuments, openEmployeeIn, onBack: closeFile, onClose: dismissFile,
                             onDelete: (s) => {
                                 const at = shownIds.indexOf(s.id);
                                 const next = shownIds[at + 1] ?? shownIds[at - 1];
@@ -123,6 +134,7 @@ export const RosterScreen = ({ ctx }) => {
                                 if (next !== undefined) setFileId(next);
                                 if (next === undefined || !onPhone()) focusRow();
                             } }} />}
+                        {!emp && fileId === '' && <div className="dy-card pf-file"><p role="status" className="dy-none">اختر اسماً من القائمة لعرض ملفه.</p></div>}
                     </div>
                 </div>
             )}

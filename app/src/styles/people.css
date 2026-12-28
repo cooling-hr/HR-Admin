@@ -68,6 +68,7 @@
   .dy .pf-units { display: block; width: 100%; max-width: none; margin-bottom: 8px; }
   .pf { display: block; }
   .pf-cap { white-space: normal; }
+  .dy .tb-btn.pf-close { display: none; }
   .dy .pf-list button { padding-block: 10px; }
   .pf-file { display: none; }
   /* الملف فوق القائمة بكامل الشاشة، ويبقى شريط الأقسام السفلي */
