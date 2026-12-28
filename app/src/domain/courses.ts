@@ -89,7 +89,9 @@ export const categoryFromSpec = (spec: string, name: string): CourseCat => {
 
 // «للدرجات 5 - 8» أو «8-5» أو «6» تصير «5-8» أو «6-6». وما ليس كذلك ''
 export const gradeRange = (text: string): string => {
-    const hit = String(text || '').match(/^\D*([1-9])(?:\s*[-–—]\s*([1-9]))?\D*$/);
+    // تُحذف كلمة «الدرجات» وحدها ثم لا يبقى إلا الرقمان: Excel يقلب «5-8» إلى «5-Aug» أو «8-May»، وأولها رقم
+    const bare = String(text || '').replace(/(لل|ال)?درج(ة|ات)/g, '').trim();
+    const hit = bare.match(/^([1-9])(?:\s*(?:[-–—]|إلى|الى)\s*([1-9]))?$/);
     if (!hit) return '';
     const [a, b] = [Number(hit[1]), Number(hit[2] || hit[1])];
     return `${Math.min(a, b)}-${Math.max(a, b)}`;
