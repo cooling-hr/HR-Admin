@@ -93,7 +93,7 @@ export const CourseForm = ({ ctx }) => {
                             <label><span>الدرجات المستهدفة</span>
                                 <select className="cr-in" value={form.grades} onChange={(e) => set({ grades: e.target.value })}>
                                     <option value="">كل الدرجات</option>
-                                    {[...new Set(['5-8', '2-4', form.grades].filter(Boolean))].map(g => <option key={g} value={g}>{g.replace('-', ' إلى ')}</option>)}
+                                    {[...new Set(['5-8', '2-4', course?.grades, form.grades].filter(Boolean))].map(g => <option key={g} value={g}>{g.replace('-', ' إلى ')}</option>)}
                                 </select>
                             </label>
                             <label><span>الفئة</span>
@@ -120,7 +120,7 @@ export const CourseForm = ({ ctx }) => {
                                             <span>من <bdi>{r.from}</bdi> إلى <bdi>{r.to}</bdi></span>
                                             <span>{placeLabel(r)}</span>
                                             <span>المقاعد {r.seats}</span>
-                                            {r.grades && <span>الدرجات <bdi>{r.grades}</bdi></span>}
+                                            {r.grades && <span>الدرجات {r.grades.replace('-', ' إلى ')}</span>}
                                             <select className="cr-in" aria-label={`فئة ${r.name}`} value={r.cat} onChange={(e) => setRowCat(r.id, e.target.value)}>
                                                 {CATS.map(c => <option key={c}>{c}</option>)}
                                             </select>
