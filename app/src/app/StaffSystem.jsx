@@ -169,6 +169,8 @@ const BUILD_LABEL = (() => {
             // من أين فُتح الملف من تبويب آخر: يعود إليه «إغلاق» ما دام صاحب الملف نفسه معروضاً
             const [staffFileFrom, setStaffFileFrom] = useState(null);
             React.useEffect(() => { if (navTab !== 'staff') setStaffFileFrom(null); }, [navTab]);
+            // ومن انتقل إلى ملف آخر فقد صار يتصفح «الملاك»، ولو رجع إلى الأول
+            React.useEffect(() => { if (staffFileFrom && staffFileFrom.id !== staffFileId) setStaffFileFrom(null); }, [staffFileId]);
             const [missingOnly, setMissingOnly] = useState(false);
             React.useEffect(() => { if (navTab !== 'staff') setMissingOnly(false); }, [navTab]);
             // عرض ورقة تخالف عرض التبويب (ورقة ملاك وحدة من «الملاك»)
