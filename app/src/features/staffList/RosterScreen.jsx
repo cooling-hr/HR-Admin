@@ -59,7 +59,7 @@ export const RosterScreen = ({ ctx }) => {
     const dismissFile = () => {
         if (leaveFile(openId)) return;
         setFileId('');
-        focusRow();
+        setTimeout(() => listRef.current?.querySelector(`[data-person="${CSS.escape(String(openId))}"]`)?.focus());
     };
     // Esc يغلق الملف. وعلى الحاسبة لا يسبق مسح البحث
     useEscapeSteps(() => {
@@ -134,7 +134,7 @@ export const RosterScreen = ({ ctx }) => {
                                 if (next !== undefined) setFileId(next);
                                 if (next === undefined || !onPhone()) focusRow();
                             } }} />}
-                        {!emp && fileId === '' && <div className="dy-card pf-file"><p role="status" className="dy-none">اختر اسماً من القائمة لعرض ملفه.</p></div>}
+                        {!emp && fileId === '' && shownIds.length > 0 && <div className="dy-card pf-file"><p role="status" className="dy-none">اختر اسماً من القائمة لعرض ملفه.</p></div>}
                     </div>
                 </div>
             )}

@@ -8,7 +8,8 @@ import { UnitRows } from '../lists/unitList';
 export const NamesList = ({ ctx }) => {
     const { org, groups, headings, shownIds, currentId, pick, searchHit, listRef, onShowAll } = ctx;
     const onKeyDown = (e) => {
-        const at = shownIds.indexOf(currentId);
+        // بعد إغلاق الملف: الأسهم من الصف الذي عليه التركيز
+        const at = shownIds.indexOf(currentId ?? shownIds.find(id => String(id) === e.target.dataset.person));
         const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shownIds.length - 1 }[e.key];
         if (next === undefined || !shownIds.length || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
