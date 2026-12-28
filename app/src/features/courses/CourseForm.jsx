@@ -18,7 +18,7 @@ export const CourseForm = ({ ctx }) => {
         // فئة غيّرها المستخدم بيده تثبت، وإلا تتبع الاسم
         cat: course && course.cat !== courseCategory(course.name) ? course.cat : '',
         from: course?.from || '', to: course?.to || '', place: course?.place || '', online: !!course?.online,
-        seats: String(course?.seats || 1),
+        seats: String(course?.seats || 1), grades: course?.grades || '',
     }));
     const [text, setText] = React.useState('');
     const [review, setReview] = React.useState(null);
@@ -50,7 +50,7 @@ export const CourseForm = ({ ctx }) => {
         if (!form.from || !form.to) return setError('أدخل تاريخ البداية والنهاية.');
         if (form.to < form.from) return setError('تاريخ النهاية يسبق البداية.');
         if (!Number.isInteger(seats) || seats < 1) return setError('المقاعد عدد صحيح من 1.');
-        commit([{ id: course?.id || newCourseId(), name, cat, from: form.from, to: form.to, place: form.place.trim(), online: form.online, seats }]);
+        commit([{ id: course?.id || newCourseId(), name, cat, from: form.from, to: form.to, place: form.place.trim(), online: form.online, seats, grades: form.grades }]);
     };
     const check = () => {
         const result = parsePastedCourses(text, month);
@@ -90,6 +90,12 @@ export const CourseForm = ({ ctx }) => {
                                 </select>
                             </label>
                             <label><span>المقاعد</span><input type="number" min="1" step="1" inputMode="numeric" className="cr-in" value={form.seats} onChange={(e) => set({ seats: e.target.value })} /></label>
+                            <label><span>الدرجات المستهدفة</span>
+                                <select className="cr-in" value={form.grades} onChange={(e) => set({ grades: e.target.value })}>
+                                    <option value="">كل الدرجات</option>
+                                    {[...new Set(['5-8', '2-4', form.grades].filter(Boolean))].map(g => <option key={g} value={g}>{g.replace('-', ' إلى ')}</option>)}
+                                </select>
+                            </label>
                             <label><span>الفئة</span>
                                 <select className="cr-in" value={cat} onChange={(e) => set({ cat: e.target.value })}>
                                     {CATS.map(c => <option key={c}>{c}</option>)}
@@ -98,7 +104,7 @@ export const CourseForm = ({ ctx }) => {
                         </form>
                     ) : (
                         <>
-                            <p className="cr-note">كل سطر: الاسم، من، إلى، المكان، المقاعد. يكفي نسخ الأعمدة من Excel ولصقها.</p>
+                            <p className="cr-note">كل سطر: الاسم، من، إلى، المكان، المقاعد، الدرجات المستهدفة، تخصص الدورة. ما بعد «إلى» اختياري. يكفي نسخ الأعمدة من Excel ولصقها.</p>
                             <textarea className="cr-in cr-paste" rows={6} autoFocus aria-label="أسطر الدورات" value={text}
                                 onChange={(e) => { setText(e.target.value); setReview(null); setError(''); }} />
                             {review?.errors.length > 0 && (
@@ -114,6 +120,7 @@ export const CourseForm = ({ ctx }) => {
                                             <span>من <bdi>{r.from}</bdi> إلى <bdi>{r.to}</bdi></span>
                                             <span>{placeLabel(r)}</span>
                                             <span>المقاعد {r.seats}</span>
+                                            {r.grades && <span>الدرجات <bdi>{r.grades}</bdi></span>}
                                             <select className="cr-in" aria-label={`فئة ${r.name}`} value={r.cat} onChange={(e) => setRowCat(r.id, e.target.value)}>
                                                 {CATS.map(c => <option key={c}>{c}</option>)}
                                             </select>

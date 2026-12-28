@@ -1,7 +1,7 @@
-// لصق عدة دورات من Excel: كل سطر «الاسم ⇥ من ⇥ إلى ⇥ المكان ⇥ المقاعد».
+// لصق عدة دورات من Excel: كل سطر «الاسم ⇥ من ⇥ إلى ⇥ المكان ⇥ المقاعد ⇥ الدرجات ⇥ التخصص»، وما بعد «إلى» اختياري.
 // فحص الصيغة والتقويم هنا لا بـparseExcelDate: تلك تقرأ «10» عام 2001 وتقبل 31/2
 import { ARABIC_INDIC_DIGITS, EXTENDED_ARABIC_INDIC_DIGITS } from '../../core/arabic';
-import { courseCategory } from '../../domain/courses';
+import { categoryFromSpec, gradeRange } from '../../domain/courses';
 
 // أرقام عربية وفارسية، وعلامات الاتجاه التي ترافق النسخ من جدول عربي
 const clean = (s) => String(s || '')
@@ -40,7 +40,7 @@ export const parsePastedCourses = (text, month) => {
         if (!cells.some(Boolean) || isHeader(cells)) return;
         const line = i + 1;
         const fail = (why) => errors.push({ line, text: why });
-        const [name = '', fromText = '', toText = '', place = '', seatsText = ''] = cells;
+        const [name = '', fromText = '', toText = '', place = '', seatsText = '', gradesText = '', spec = ''] = cells;
         if (cells.length < 3) return fail('الأعمدة ناقصة: الاسم ثم «من» ثم «إلى»، يفصلها Tab كما تُنسخ من Excel');
         if (!name) return fail('بلا اسم دورة');
         if (!fromText || !toText) return fail(`«${name}»: التاريخان مطلوبان`);
@@ -50,7 +50,10 @@ export const parsePastedCourses = (text, month) => {
         if (to < from) return fail(`«${name}»: النهاية تسبق البداية`);
         const seats = seatsText ? Number(seatsText) : 1;
         if (!Number.isInteger(seats) || seats < 1) return fail(`«${name}»: المقاعد «${seatsText}» ليست عدداً صحيحاً من 1`);
-        rows.push({ id: newCourseId(), name, cat: courseCategory(name), from, to, place, online: isOnline(place), seats });
+        // Excel يقلب «5-8» المكتوبة في خلية عامة تاريخاً، فيُرفض السطر ولا يُخمَّن
+        const grades = gradeRange(gradesText);
+        if (gradesText && !grades) return fail(`«${name}»: الدرجات «${gradesText}» تُكتب مثل 5-8`);
+        rows.push({ id: newCourseId(), name, cat: categoryFromSpec(spec, name), from, to, place, online: isOnline(place), seats, grades });
     });
     return { rows, errors };
 };

@@ -143,6 +143,7 @@ export const CourseCard = ({ ctx }) => {
                 <span className="cr-days">{dayText(course.from, course.to, month)}</span>
                 <span>{placeLabel(course)}</span>
                 <span className="cr-note">{course.cat}</span>
+                {course.grades && <span className="cr-note">الدرجات <bdi>{course.grades}</bdi></span>}
                 <span className="dy-sp" />
                 <span className="cr-seats">
                     {course.seats <= 10 && <span aria-hidden="true" className="cr-dots">{'●'.repeat(Math.min(taken, course.seats)) + '○'.repeat(Math.max(0, course.seats - taken))}</span>}
