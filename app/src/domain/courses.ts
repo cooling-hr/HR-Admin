@@ -66,11 +66,13 @@ export const courseCategory = (name: string): CourseCat => {
     const n = norm(name);
     if (/HSE|سلامه|بيئه|صحه|اطفاء|حرايق|اسعاف/i.test(n)) return 'HSE';
     if (/انكليز|english|لغه/i.test(n)) return 'لغة';
-    if (/متقدم|قياده|تفاوض|TOT/i.test(n)) return 'إدارية متقدمة';
+    if (/متقدم|قياد[هي]|تفاوض|TOT/i.test(n)) return 'إدارية متقدمة';
     // حاسوب اختصاصي يُعدّ تخصصياً لا حاسبة عامة
     if (IT_SPECIALIST.test(n)) return 'تخصصية';
     if (/حاسب|حاسو|كمبيوتر|microsoft|office|word|excel|power.?point|powerpoint|اوفيس|ويندوز|windows/i.test(n)) return 'حاسبة';
     if (/قانون|عقود|مشتريات|مخازن|رواتب|حسابات|مالي|تدقيق|سكرتاري|ذاتيه|ارشيف|اعلام/i.test(n)) return 'تخصصية';
+    // تشغيل المعدات وصيانتها عمل فني ولو بدأ اسم الدورة بـ«إدارة»
+    if (/(تشغيل|تاهيل|تصليح|اصلاح|تركيب).*صيانه|صيانه.*(معدات|اجهزه|مضخ|مكائن|محرك|منظوم)/.test(n)) return 'تخصصية';
     if (/إدار|ادار|وقت|تخطيط|تنظيم|ناجح|استقلال/i.test(n)) return 'إدارية';
     return 'تخصصية';
 };
