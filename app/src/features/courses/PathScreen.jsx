@@ -22,11 +22,12 @@ export const PATH_FILTERS = [
     { key: 'nodate', label: 'بلا تاريخ آخر تغيير', test: p => !p.gradeDate && !p.promoted && p.grade > 1 },
     { key: 'missing', label: 'تنقصه دورات', test: p => p.slots.some(s => s.state === 'missing') },
     { key: 'done', label: 'مكتمل', test: p => p.slots.length > 0 && p.slots.every(s => s.state === 'done') },
-    { key: 'contract', label: 'العقود', test: p => !!p.contract },
+    { key: 'craft', label: 'الحرفيون', test: p => p.manualKind === 'حرفي' },
+    { key: 'contract', label: 'العقود', test: p => p.manualKind === 'عقد' },
 ];
 
-// «ترقية جديدة» ثم «بلا تاريخ» ثم النسبة، ثم الدرجة الأولى، والعقود آخراً
-const rankOf = p => p.contract ? 4 : p.grade === 1 ? 3 : p.promoted ? 0 : !p.gradeDate ? 1 : 2;
+// «ترقية جديدة» ثم «بلا تاريخ» ثم النسبة، ثم الدرجة الأولى، ومن لا مسار له آخراً
+const rankOf = p => p.manualKind ? 4 : p.grade === 1 ? 3 : p.promoted ? 0 : !p.gradeDate ? 1 : 2;
 const sortPath = (people) => {
     const jobOrder = new Map(sortByJobNumber(people.map(p => p.emp)).map((e, i) => [String(e.id), i]));
     return [...people].sort((a, b) =>
@@ -36,9 +37,6 @@ const sortPath = (people) => {
 };
 
 const SLOT_MARKS = { done: ['✔', 'منجزة'], nominated: ['◐', 'مرشح'], missing: ['○', 'ناقصة'] };
-
-// لماذا ليس في المسار من يطابق البحث
-export const outsideReason = emp => String(emp.jobTitle || '').trim() ? 'حرفي لا مسار ترقية له' : 'بلا عنوان وظيفي';
 
 export const PathScreen = ({ ctx }) => {
     const { courses, staffToday, search, setSearch, view, openEmployeeIn, deniedNote } = ctx;
@@ -97,13 +95,13 @@ export const PathScreen = ({ ctx }) => {
 
     const renderRow = (p) => {
         const id = p.emp.id;
-        // «التالي» لإدخال تواريخ التغيير بالتتابع، والعقد لا تاريخ له
+        // «التالي» لإدخال تواريخ التغيير بالتتابع، ومن لا مسار له لا تاريخ له
         const next = listed[shownIds.indexOf(id) + 1];
-        const nextId = next && !next.contract ? next.emp.id : null;
+        const nextId = next && !next.manualKind ? next.emp.id : null;
         const name = getThreeName(p.emp.name);
         const taken = p.record?.courses.length || 0;
-        const state = p.contract
-            ? <span className="cr-note">عقد، بلا مسار ترقية{taken > 0 && <>، دوراته <bdi>{taken}</bdi></>}</span>
+        const state = p.manualKind
+            ? <span className="cr-note">{p.manualKind}، بلا مسار ترقية{taken > 0 && <>، دوراته <bdi>{taken}</bdi></>}</span>
             : p.grade === 1 ? <span className="cr-note">الدرجة الأولى، لا ترقية بعدها</span>
             : (
                 <div className="cr-path">
@@ -134,8 +132,6 @@ export const PathScreen = ({ ctx }) => {
     };
 
     const hidden = searching && !listed.length ? matched : [];
-    const inPath = new Set(people.map(p => p.emp.id));
-    const outside = searching && !matched.length ? staffToday.filter(s => !inPath.has(s.id) && matchesStaffSearch(s, search)) : [];
 
     return (
         <div className={`tb-page dy dy-list dy-courses${searching ? ' dy-searching' : ''}`}>
@@ -160,12 +156,6 @@ export const PathScreen = ({ ctx }) => {
                                     <button type="button" className="cr-link" onClick={() => { view.setFilter(''); focusRowAfter(hidden.map(p => p.emp.id), hidden.map(p => p.emp.id)); }}>اعرض الكل</button>
                                 </p>
                             )}
-                            {outside.map(s => (
-                                <p key={s.id} className="cr-note">
-                                    <b>{getThreeName(s.name)}</b> ليس في مسار الترقية: {outsideReason(s)}{' '}
-                                    <button type="button" className="cr-link" onClick={() => openEmployeeIn('file', s)} aria-label={`ملف ${getThreeName(s.name)}`}>ملفه</button>
-                                </p>
-                            ))}
                         </EmptySearch>
                     ) : (
                         <>

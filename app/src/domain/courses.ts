@@ -17,7 +17,8 @@ export interface PersonRecord { jobNumber: string; name: string; gradeDate: stri
 export interface MonthCourse { id: string; name: string; cat: CourseCat; from: string; to: string; place: string; online: boolean; seats: number; grades: string }
 export interface MonthRecord { courses: MonthCourse[]; picks: Record<string, { added: string[]; removed: string[] }>; minPct: number; approvedAt: string }
 export interface CoursesData { rev: number; people: Record<string, PersonRecord>; months: Record<string, MonthRecord> }
-export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[]; contract?: boolean }
+export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[]; manualKind?: ManualKind }
+export type ManualKind = 'عقد' | 'حرفي' | 'بلا عنوان وظيفي';
 export interface Slot { label: string; cats: CourseCat[]; state: 'done' | 'nominated' | 'missing'; entry?: CourseEntry }
 export interface Nominee { person: CoursePerson; manual: boolean; reason: string }
 
@@ -192,15 +193,16 @@ export const coursePeople = (staff: Employee[], data: CoursesData, today: string
     return out;
 };
 
-// العقد بلا مسار ولا اقتراح، ويُشرك بإضافة يدوية وحدها (قرار أسامة 2026-12-28)
-export const contractPeople = (staff: Employee[], data: CoursesData): CoursePerson[] => staff.flatMap(emp => {
+// العقد والحرفي ومن بلا عنوان: لا مسار ولا اقتراح، ويُشركون بإضافة يدوية وحدها (قرار أسامة 2026-12-28)
+export const manualPeople = (staff: Employee[], data: CoursesData): CoursePerson[] => staff.flatMap(emp => {
     const record = data.people[String(emp.id)] || null;
-    if (!isContractTitle(emp.jobTitle) || gradeOfPerson(emp, record)) return [];
-    return [{ emp, record, grade: 0, gradeDate: '', promoted: false, pct: null, due: '', slots: [], contract: true }];
+    if (gradeOfPerson(emp, record)) return [];
+    const manualKind: ManualKind = isContractTitle(emp.jobTitle) ? 'عقد' : norm(emp.jobTitle) ? 'حرفي' : 'بلا عنوان وظيفي';
+    return [{ emp, record, grade: 0, gradeDate: '', promoted: false, pct: null, due: '', slots: [], manualKind }];
 });
 
 export const allPeople = (staff: Employee[], data: CoursesData, today: string): CoursePerson[] =>
-    [...coursePeople(staff, data, today), ...contractPeople(staff, data)];
+    [...coursePeople(staff, data, today), ...manualPeople(staff, data)];
 
 // ===== سبب الترشيح والتعارض =====
 
@@ -235,7 +237,7 @@ const CAT_WITH_AL: Record<CourseCat, string> = {
 
 export const nominationReason = (p: CoursePerson, c: MonthCourse, seatedElsewhere: boolean): { ok: boolean; text: string } => {
     const no = (text: string) => ({ ok: false, text });
-    if (p.contract) return no('عقد: يُضاف يدوياً فقط');
+    if (p.manualKind) return no(`${p.manualKind}: يُضاف يدوياً فقط`);
     if (p.grade === 1) return no('الدرجة الأولى، لا ترقية بعدها');
     if (p.promoted) return no('ترقية جديدة: أدخل تاريخها');
     if (!p.gradeDate) return no('بلا تاريخ آخر تغيير');
@@ -535,9 +537,9 @@ export const seatStatus = (month: MonthRecord, proposal: Proposal, person: Cours
     if (seat) {
         // المعتمد مقعده ثابت كاليدوي، وسببه «مرشح معتمد»
         if (!seat.manual || month.approvedAt) return { state: 'seated', ok: true, text: `له مقعد: ${seat.reason}` };
-        if (person.contract) {
+        if (person.manualKind) {
             const clash = clashText(person.emp, c);
-            return { state: 'seated', ok: true, text: clash ? `أضفته أنت، عقد، مع أنه: ${clash}` : 'أضفته أنت، عقد' };
+            return { state: 'seated', ok: true, text: clash ? `أضفته أنت، ${person.manualKind}، مع أنه: ${clash}` : `أضفته أنت، ${person.manualKind}` };
         }
         const r = nominationReason(person, c, false);
         return { state: 'seated', ok: true, text: r.ok ? ['أضفته أنت', inTarget(c, person.grade) ? '' : OUT_OF_TARGET].filter(Boolean).join('، ') : `أضفته أنت، مع أنه: ${r.text}` };

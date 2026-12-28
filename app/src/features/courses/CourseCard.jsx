@@ -72,7 +72,7 @@ export const CourseCard = ({ ctx }) => {
         if (emp && entry.status === 'nominated') {
             const clash = clashText(emp, course);
             if (clash) warnings.push(`تتعارض الدورة مع ${clash}`);
-            if (!person) warnings.push('صار عنوانه بلا مسار ترقية');
+            if (!person || (person.manualKind && entry.grade)) warnings.push('صار عنوانه بلا مسار ترقية');
             else if (person.grade !== entry.grade) warnings.push('تغيّرت درجته بعد الاعتماد');
         }
         return (
@@ -105,8 +105,7 @@ export const CourseCard = ({ ctx }) => {
         const person = byId.get(String(emp.id));
         const name = getThreeName(emp.name);
         let why, button = false;
-        if (!person) why = String(emp.jobTitle || '').trim() ? 'حرفي' : 'بلا عنوان وظيفي';
-        else {
+        {
             const seats = seatsOf(record, proposal, String(emp.id));
             const crossing = seats.filter(o => o.id !== course.id && coursesOverlap(o, course));
             const clash = crossing.find(o => proposal[o.id].seated.some(n => n.manual && n.person === person));

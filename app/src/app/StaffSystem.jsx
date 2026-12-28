@@ -4251,11 +4251,9 @@ const BUILD_LABEL = (() => {
                 openListFor('staff', '');
                 setTimeout(() => document.querySelector('.pf-list [aria-current]')?.scrollIntoView({ block: 'nearest' }), 80);
             };
-            // مسار الترقية قائمة واحدة بلا وحدات: صفّه المفتوح بلا فلتر يخفيه، ومن ليس فيها يُكتب رقمه فتقول الشاشة سببه
+            // مسار الترقية قائمة واحدة بلا وحدات وفيها كل المنتسبين: صفّه المفتوح بلا فلتر يخفيه
             const openCoursesPath = (emp) => {
-                const entry = staffToday.find(s => s.id === emp.id) || emp;
                 coursesView.setFilter('');
-                if (courses.status === 'ready' && !allPeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
                 coursesView.jumpTo(emp.id, null);
                 openListFor('courses-path', '');
                 setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);

@@ -16,7 +16,6 @@ import { CourseForm } from './CourseForm';
 import { ConfirmAttendance } from './ConfirmAttendance';
 import { CourseLetterModal } from './CourseLetterModal';
 import { CoursesGate, SaveState } from './CoursesGate';
-import { outsideReason } from './PathScreen';
 
 const MIN_PCTS = [0, 50, 60, 70, 80, 90];
 const MAX_WHY = 5;
@@ -125,8 +124,8 @@ export const MonthScreen = ({ ctx }) => {
     const add = (course, person, askReason) => {
         const reason = nominationReason(person, course, false);
         const low = record.minPct > 0 && person.pct != null && person.pct < record.minPct;
-        // العقد يدوي دائماً، فلا يُسأل عنه إلا لتعارض أيامه
-        const why = person.contract ? clashText(person.emp, course)
+        // من لا مسار له يدوي دائماً، فلا يُسأل عنه إلا لتعارض أيامه
+        const why = person.manualKind ? clashText(person.emp, course)
             : !reason.ok ? reason.text : low ? `نسبته ${person.pct}% دون الحد الأدنى ${record.minPct}%` : '';
         pin(course, person, askReason && why ? `${getThreeName(person.emp.name)}: ${why}.` : '');
     };
@@ -179,10 +178,9 @@ export const MonthScreen = ({ ctx }) => {
             <div key={emp.id} className="cr-why-person">
                 <p>
                     <b>{name}</b> <span className="cr-note">{emp.jobTitle}</span>{' '}
-                    {person && <button type="button" className="cr-link" aria-label={`مسار ${name}`} onClick={() => openEmployeeIn('courses', emp)}>مساره</button>}
+                    <button type="button" className="cr-link" aria-label={`مسار ${name}`} onClick={() => openEmployeeIn('courses', emp)}>مساره</button>
                 </p>
-                {!person ? <p>لا يُرشَّح: {outsideReason(emp)}</p>
-                    : !record.courses.length ? <p className="cr-note">لا دورات في {monthLabelAr(month)}.</p>
+                {!record.courses.length ? <p className="cr-note">لا دورات في {monthLabelAr(month)}.</p>
                         : (
                             <ul>
                                 {record.courses.map(c => <li key={c.id}><span>«{c.name}»</span> {seatStatus(record, proposal, person, c).text}</li>)}

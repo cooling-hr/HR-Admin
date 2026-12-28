@@ -26,8 +26,8 @@ export const PersonPath = ({ ctx }) => {
     const byTitle = gradeOfTitle(emp.jobTitle);
     const cat = form.cat || courseCategory(form.name);
     const entries = record?.courses || [];
-    // العقد بلا درجة، فدوراته كلها في قائمة واحدة
-    const current = p.contract ? entries : entries.filter(e => e.grade === p.grade);
+    // من لا مسار له بلا درجة، فدوراته كلها في قائمة واحدة
+    const current = p.manualKind ? entries : entries.filter(e => e.grade === p.grade);
     const earlier = entries.filter(e => !current.includes(e)).sort((a, b) => a.grade - b.grade);
 
     const write = (fn) => {
@@ -94,9 +94,9 @@ export const PersonPath = ({ ctx }) => {
 
     return (
         <div className="cr-rec" data-keep-focus="">
-            {p.contract ? (
+            {p.manualKind ? (
                 <div className="cr-fields">
-                    <span className="cr-note">عقد: يُشرك في الدورات بإضافتك من «ترشيح الشهر»، ولا يقترحه النظام.</span>
+                    <span className="cr-note">{p.manualKind}: يُشرك في الدورات بإضافتك من «ترشيح الشهر»، ولا يقترحه النظام.</span>
                     <span className="dy-sp" />
                     <PlaceLinks places={['file']} emp={emp} openEmployeeIn={openEmployeeIn} />
                 </div>
@@ -122,8 +122,8 @@ export const PersonPath = ({ ctx }) => {
                 <PlaceLinks places={['file']} emp={emp} openEmployeeIn={openEmployeeIn} />
             </div>}
             {REMINDERS[p.grade] && <p className="cr-remind">تذكير: تتطلب ترقيته أيضاً {REMINDERS[p.grade].join('، و')}.</p>}
-            <h3>{p.contract ? 'دوراته' : `دورات الدرجة ${GRADE_NAMES[p.grade]}`}</h3>
-            {current.length ? list(current) : <p className="cr-note">{p.contract ? 'لا دورات مسجَّلة.' : 'لا دورات مسجَّلة لهذه الدرجة.'}</p>}
+            <h3>{p.manualKind ? 'دوراته' : `دورات الدرجة ${GRADE_NAMES[p.grade]}`}</h3>
+            {current.length ? list(current) : <p className="cr-note">{p.manualKind ? 'لا دورات مسجَّلة.' : 'لا دورات مسجَّلة لهذه الدرجة.'}</p>}
             <form className="cr-fields" onSubmit={add} aria-label="إضافة دورة سابقة">
                 <input type="text" className="cr-in cr-name" placeholder="اسم دورة سابقة" aria-label="اسم الدورة" value={form.name}
                     onChange={(e) => set({ name: e.target.value })} />
