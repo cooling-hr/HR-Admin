@@ -97,7 +97,9 @@ export const PathScreen = ({ ctx }) => {
 
     const renderRow = (p) => {
         const id = p.emp.id;
-        const nextId = shownIds[shownIds.indexOf(id) + 1];
+        // «التالي» لإدخال تواريخ التغيير بالتتابع، والعقد لا تاريخ له
+        const next = listed[shownIds.indexOf(id) + 1];
+        const nextId = next && !next.contract ? next.emp.id : null;
         const name = getThreeName(p.emp.name);
         const taken = p.record?.courses.length || 0;
         const state = p.contract

@@ -26,8 +26,9 @@ export const PersonPath = ({ ctx }) => {
     const byTitle = gradeOfTitle(emp.jobTitle);
     const cat = form.cat || courseCategory(form.name);
     const entries = record?.courses || [];
-    const current = entries.filter(e => e.grade === p.grade);
-    const earlier = entries.filter(e => e.grade !== p.grade).sort((a, b) => a.grade - b.grade);
+    // العقد بلا درجة، فدوراته كلها في قائمة واحدة
+    const current = p.contract ? entries : entries.filter(e => e.grade === p.grade);
+    const earlier = entries.filter(e => !current.includes(e)).sort((a, b) => a.grade - b.grade);
 
     const write = (fn) => {
         view.markTouched(emp.id);
@@ -42,7 +43,7 @@ export const PersonPath = ({ ctx }) => {
         return (
             <label>
                 <span>تُحتسب</span>
-                <select className="cr-in" aria-label={`احتساب دورة ${e.name}`} value={e.as || ''}
+                <select className="cr-in" aria-label={`تُحتسب دورة ${e.name}`} value={e.as || ''}
                     onChange={(ev) => write(d => countAs(d, emp, e.id, ev.target.value))}>
                     <option value="">بنوعها</option>
                     {e.as && <option value={e.as}>استثناءً بدل {taken?.label || e.as}</option>}
