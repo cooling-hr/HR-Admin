@@ -21,7 +21,7 @@ export const NamesList = ({ ctx }) => {
         const current = s.id === currentId;
         return (
             <button key={s.id} type="button" data-person={s.id} data-search-hit={searchHit ? '' : undefined}
-                aria-current={current ? 'true' : undefined} tabIndex={current ? 0 : -1} onClick={() => pick(s.id, true)}>
+                aria-current={current ? 'true' : undefined} tabIndex={current || (currentId === undefined && s.id === shownIds[0]) ? 0 : -1} onClick={() => pick(s.id, true)}>
                 <span>{getThreeName(s.name)}</span>
                 {missing.length > 0 && (
                     <span className="pf-warn" title={`ناقص: ${missing.join('، ')}`}>

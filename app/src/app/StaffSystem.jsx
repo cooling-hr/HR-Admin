@@ -166,6 +166,9 @@ const BUILD_LABEL = (() => {
             // «الملاك»: صاحب الملف المفتوح، وفتحه فوق القائمة على الهاتف، وعرض «بيانات ناقصة» (يُطفأ عند مغادرة التبويب)
             const [staffFileId, setStaffFileId] = useState(null);
             const [staffFileOpen, setStaffFileOpen] = useState(false);
+            // من أين فُتح الملف من تبويب آخر: يعود إليه «إغلاق» ما دام صاحب الملف نفسه معروضاً
+            const [staffFileFrom, setStaffFileFrom] = useState(null);
+            React.useEffect(() => { if (navTab !== 'staff') setStaffFileFrom(null); }, [navTab]);
             const [missingOnly, setMissingOnly] = useState(false);
             React.useEffect(() => { if (navTab !== 'staff') setMissingOnly(false); }, [navTab]);
             // عرض ورقة تخالف عرض التبويب (ورقة ملاك وحدة من «الملاك»)
@@ -4246,6 +4249,7 @@ const BUILD_LABEL = (() => {
                 const hidden = { morning: entry.workType !== 'صباحي' || contract, shift: entry.workType !== 'مناوب', contract: !contract }[staffFilter];
                 if (hidden) setStaffFilter('all');
                 if (!getMissingFields(entry).length) setMissingOnly(false);
+                setStaffFileFrom(navTab === 'staff' ? null : { id: emp.id, tab: navTab, unit: selectedUnit });
                 setStaffFileId(emp.id);
                 setStaffFileOpen(true);
                 openListFor('staff', '');
@@ -5994,7 +5998,14 @@ return (
                                 ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
                                 : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote, org, BOC_LOGO_DATA_URI, currentUserName }} />
                         ) : navTab === 'staff' ? (
-                            <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
+                            <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen,
+                                // الملف يشترك الوحدةَ المختارة مع بقية التبويبات: تعود كما كانت
+                                leaveFile: (id) => {
+                                    if (staffFileFrom?.id !== id) return false;
+                                    setSelectedUnit(staffFileFrom.unit);
+                                    openTab(staffFileFrom.tab);
+                                    return true;
+                                }, canEdit, openNewEmployee, setShowPrintForm, openEditModal, openEmployeeIn, deleteEmployee, openReport, openStaffPreview, downloadStaffExcel, exportUnits }} />
                         ) : (
                             <EvaluationScreen ctx={{ current, openEditModal, periodSpanJsx, openStaffPreview, downloadStaffExcel, setPeriodHistoryEmpId, setEvalMonth, evalMonth, evaluationInfo, search, setSearch }} />
                         )}
