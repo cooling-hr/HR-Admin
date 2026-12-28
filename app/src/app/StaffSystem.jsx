@@ -68,7 +68,7 @@ import { safeStorage, hasUnsaved, onUnsavedChange } from '../core/safeStorage';
 import { useCourses } from '../features/courses/useCourses';
 import { askedPeople, MonthScreen } from '../features/courses/MonthScreen';
 import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
-import { coursePeople, pendingAttendance } from '../domain/courses';
+import { allPeople, pendingAttendance } from '../domain/courses';
 import { pendingTitle } from '../features/courses/ConfirmAttendance';
 
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
@@ -4255,7 +4255,7 @@ const BUILD_LABEL = (() => {
             const openCoursesPath = (emp) => {
                 const entry = staffToday.find(s => s.id === emp.id) || emp;
                 coursesView.setFilter('');
-                if (courses.status === 'ready' && !coursePeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
+                if (courses.status === 'ready' && !allPeople([entry], courses.data, localDateStr()).length) { openListFor('courses-path', emp.jobNumber || emp.name || ''); return; }
                 coursesView.jumpTo(emp.id, null);
                 openListFor('courses-path', '');
                 setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
@@ -4340,7 +4340,7 @@ const BUILD_LABEL = (() => {
                 if (navTab === 'courses-path') {
                     if (courses.status !== 'ready') return 0;
                     const shown = PATH_FILTERS.find(f => f.key === coursesView.filter) || PATH_FILTERS[0];
-                    return coursePeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
+                    return allPeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
                 }
                 // «ترشيح الشهر» يجيب عن كل مطابق، ومنهم من لا مسار له
                 if (navTab === 'courses') return courses.status === 'ready' ? askedPeople(staffToday, text).length : 0;

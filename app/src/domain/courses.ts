@@ -12,12 +12,12 @@ import type { Employee, StatusPeriod } from './types.js';
 
 export type CourseCat = 'تخصصية' | 'إدارية' | 'إدارية متقدمة' | 'حاسبة' | 'لغة' | 'HSE';
 export type EntryStatus = 'nominated' | 'attended' | 'absent';
-export interface CourseEntry { id: string; courseId?: string; month?: string; name: string; cat: CourseCat; from: string; to: string; grade: number; status: EntryStatus; title?: string; gradeDate?: string; seat?: number }
+export interface CourseEntry { id: string; courseId?: string; month?: string; name: string; cat: CourseCat; from: string; to: string; grade: number; status: EntryStatus; title?: string; gradeDate?: string; seat?: number; as?: CourseCat }
 export interface PersonRecord { jobNumber: string; name: string; gradeDate: string; gradeOfDate: number; gradeOverride?: { title: string; grade: number }; courses: CourseEntry[] }
 export interface MonthCourse { id: string; name: string; cat: CourseCat; from: string; to: string; place: string; online: boolean; seats: number; grades: string }
 export interface MonthRecord { courses: MonthCourse[]; picks: Record<string, { added: string[]; removed: string[] }>; minPct: number; approvedAt: string }
 export interface CoursesData { rev: number; people: Record<string, PersonRecord>; months: Record<string, MonthRecord> }
-export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[] }
+export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[]; contract?: boolean }
 export interface Slot { label: string; cats: CourseCat[]; state: 'done' | 'nominated' | 'missing'; entry?: CourseEntry }
 export interface Nominee { person: CoursePerson; manual: boolean; reason: string }
 
@@ -36,10 +36,12 @@ const norm = (s?: unknown): string => String(s || '')
 
 // ===== الدرجة =====
 
+export const isContractTitle = (title?: string): boolean => norm(title) === 'عقود' || isContractEmployee({ id: '', jobTitle: title });
+
 // 0 = عقد أو حرفي أو بلا عنوان
 export const gradeOfTitle = (title?: string): number => {
     let t = norm(title);
-    if (!t || t === 'عقود' || isContractEmployee({ id: '', jobTitle: title }) || /حرفي/.test(t)) return 0;
+    if (!t || isContractTitle(title) || /حرفي/.test(t)) return 0;
     // «رئيس» و«معاون» المكتوبتان كاملتين تُقرآن كاختصاريهما، وإلا عُدّ «رئيس مهندسين» من السادسة
     t = t.replace(/^معاون /, 'م. ').replace(/^(م[. ]\s*)?رئيس /, '$1ر. ');
 
@@ -155,7 +157,8 @@ const gradeOfPerson = (emp: Employee, record: PersonRecord | null): number => {
 const slotsFor = (grade: number, record: PersonRecord | null): Slot[] => {
     const counted = (record?.courses || []).filter(e => e.grade === grade && e.status !== 'absent');
     return requiredSlots(grade).map(({ label, cats }): Slot => {
-        const mine = counted.filter(e => cats.includes(e.cat));
+        // «as» استثناء بقرار المدير: الدورة تُحتسب في خانة غير خانة فئتها
+        const mine = counted.filter(e => cats.includes(e.as || e.cat));
         const entry = mine.find(e => e.status === 'attended') || mine[0];
         if (!entry) return { label, cats, state: 'missing' };
         return { label, cats, state: entry.status === 'attended' ? 'done' : 'nominated', entry };
@@ -188,6 +191,16 @@ export const coursePeople = (staff: Employee[], data: CoursesData, today: string
     }
     return out;
 };
+
+// العقد بلا مسار ولا اقتراح، ويُشرك بإضافة يدوية وحدها (قرار أسامة 2026-12-28)
+export const contractPeople = (staff: Employee[], data: CoursesData): CoursePerson[] => staff.flatMap(emp => {
+    const record = data.people[String(emp.id)] || null;
+    if (!isContractTitle(emp.jobTitle) || gradeOfPerson(emp, record)) return [];
+    return [{ emp, record, grade: 0, gradeDate: '', promoted: false, pct: null, due: '', slots: [], contract: true }];
+});
+
+export const allPeople = (staff: Employee[], data: CoursesData, today: string): CoursePerson[] =>
+    [...coursePeople(staff, data, today), ...contractPeople(staff, data)];
 
 // ===== سبب الترشيح والتعارض =====
 
@@ -222,6 +235,7 @@ const CAT_WITH_AL: Record<CourseCat, string> = {
 
 export const nominationReason = (p: CoursePerson, c: MonthCourse, seatedElsewhere: boolean): { ok: boolean; text: string } => {
     const no = (text: string) => ({ ok: false, text });
+    if (p.contract) return no('عقد: يُضاف يدوياً فقط');
     if (p.grade === 1) return no('الدرجة الأولى، لا ترقية بعدها');
     if (p.promoted) return no('ترقية جديدة: أدخل تاريخها');
     if (!p.gradeDate) return no('بلا تاريخ آخر تغيير');
@@ -351,6 +365,17 @@ export const updatePerson = (data: CoursesData, emp: Employee, change: (record: 
     return { ...data, people: { ...data.people, [id]: change(record) } };
 };
 
+// استثناء النوع: الدورة تبقى بفئتها وتُحتسب في خانة أخرى. '' يلغي الاستثناء
+export const countAs = (data: CoursesData, emp: Employee, entryId: string, cat: CourseCat | ''): CoursesData =>
+    updatePerson(data, emp, record => ({
+        ...record,
+        courses: record.courses.map(e => {
+            if (e.id !== entryId) return e;
+            const { as: _previous, ...rest } = e;
+            return cat ? { ...rest, as: cat } : rest;
+        }),
+    }));
+
 // grade = 0 يعني «حسب العنوان». التصحيح ليس ترقية: تاريخ الدرجة ودوراتها تنتقل معه، إلا لمترقٍّ لم يُدخل تاريخه
 export const correctGrade = (data: CoursesData, emp: Employee, grade: number): CoursesData =>
     updatePerson(data, emp, record => {
@@ -391,6 +416,7 @@ const entryOf = (e: Raw, fallbackId: string): CourseEntry => ({
     ...(e.title !== undefined ? { title: str(e.title) } : {}),
     ...(e.gradeDate !== undefined ? { gradeDate: str(e.gradeDate) } : {}),
     ...(e.seat !== undefined ? { seat: num(e.seat) } : {}),
+    ...(CATS.includes(e.as as CourseCat) ? { as: e.as as CourseCat } : {}),
     status: e.status === 'attended' || e.status === 'absent' ? e.status : 'nominated',
 });
 
@@ -509,6 +535,10 @@ export const seatStatus = (month: MonthRecord, proposal: Proposal, person: Cours
     if (seat) {
         // المعتمد مقعده ثابت كاليدوي، وسببه «مرشح معتمد»
         if (!seat.manual || month.approvedAt) return { state: 'seated', ok: true, text: `له مقعد: ${seat.reason}` };
+        if (person.contract) {
+            const clash = clashText(person.emp, c);
+            return { state: 'seated', ok: true, text: clash ? `أضفته أنت، عقد، مع أنه: ${clash}` : 'أضفته أنت، عقد' };
+        }
         const r = nominationReason(person, c, false);
         return { state: 'seated', ok: true, text: r.ok ? ['أضفته أنت', inTarget(c, person.grade) ? '' : OUT_OF_TARGET].filter(Boolean).join('، ') : `أضفته أنت، مع أنه: ${r.text}` };
     }

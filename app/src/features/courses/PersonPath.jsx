@@ -1,6 +1,6 @@
 import React from 'react';
 import { ISO_DAY } from '../../core/dates';
-import { correctGrade, courseCategory, gradeOfTitle, updatePerson } from '../../domain/courses';
+import { correctGrade, countAs, courseCategory, gradeOfTitle, updatePerson } from '../../domain/courses';
 import { DateField } from '../../ui/DatePicker';
 import { PlaceLinks } from '../../ui/PlaceLinks';
 
@@ -32,6 +32,24 @@ export const PersonPath = ({ ctx }) => {
     const write = (fn) => {
         view.markTouched(emp.id);
         return courses.update(fn);
+    };
+    const counting = new Set(p.slots.map(s => s.entry?.id));
+    const missing = p.slots.filter(s => s.state === 'missing');
+    // يظهر لدورة لا تملأ خانة وفي المسار ناقصة، أو لاستثناء قائم كي يُلغى
+    const substitute = (e) => {
+        if (e.status === 'absent' || !(e.as || (missing.length && !counting.has(e.id)))) return null;
+        const taken = e.as ? p.slots.find(s => s.cats.includes(e.as)) : null;
+        return (
+            <label>
+                <span>تُحتسب</span>
+                <select className="cr-in" aria-label={`احتساب دورة ${e.name}`} value={e.as || ''}
+                    onChange={(ev) => write(d => countAs(d, emp, e.id, ev.target.value))}>
+                    <option value="">بنوعها</option>
+                    {e.as && <option value={e.as}>استثناءً بدل {taken?.label || e.as}</option>}
+                    {missing.filter(s => s !== taken).map(s => <option key={s.label} value={s.cats[0]}>استثناءً بدل {s.label}</option>)}
+                </select>
+            </label>
+        );
     };
     const setDate = (date) => write(d => updatePerson(d, emp, r => ({ ...r, gradeDate: date, gradeOfDate: date ? p.grade : 0 })));
     // زر مستقل: تفريغ الحقل للكتابة لا يمسح التاريخ المحفوظ
@@ -65,6 +83,7 @@ export const PersonPath = ({ ctx }) => {
                     <span>{e.cat}</span>
                     <span>{dateText(e)}</span>
                     <span>{STATUS[e.status]}{withGrade && GRADE_NAMES[e.grade] ? `، الدرجة ${GRADE_NAMES[e.grade]}` : ''}</span>
+                    {!withGrade && substitute(e)}
                     {/* ما جاء من ترشيح شهر يُدار من شاشته */}
                     {!e.courseId && <button type="button" className="cr-del" onClick={() => remove(e)} aria-label={`حذف دورة ${e.name}`}>حذف</button>}
                 </li>
@@ -74,7 +93,13 @@ export const PersonPath = ({ ctx }) => {
 
     return (
         <div className="cr-rec" data-keep-focus="">
-            <div className="cr-fields">
+            {p.contract ? (
+                <div className="cr-fields">
+                    <span className="cr-note">عقد: يُشرك في الدورات بإضافتك من «ترشيح الشهر»، ولا يقترحه النظام.</span>
+                    <span className="dy-sp" />
+                    <PlaceLinks places={['file']} emp={emp} openEmployeeIn={openEmployeeIn} />
+                </div>
+            ) : <div className="cr-fields">
                 <label>
                     <span>تاريخ آخر تغيير</span>
                     <DateField value={p.gradeDate} min={hire || undefined} max={today}
@@ -94,10 +119,10 @@ export const PersonPath = ({ ctx }) => {
                 </label>
                 <span className="dy-sp" />
                 <PlaceLinks places={['file']} emp={emp} openEmployeeIn={openEmployeeIn} />
-            </div>
+            </div>}
             {REMINDERS[p.grade] && <p className="cr-remind">تذكير: تتطلب ترقيته أيضاً {REMINDERS[p.grade].join('، و')}.</p>}
-            <h3>دورات الدرجة {GRADE_NAMES[p.grade]}</h3>
-            {current.length ? list(current) : <p className="cr-note">لا دورات مسجَّلة لهذه الدرجة.</p>}
+            <h3>{p.contract ? 'دوراته' : `دورات الدرجة ${GRADE_NAMES[p.grade]}`}</h3>
+            {current.length ? list(current) : <p className="cr-note">{p.contract ? 'لا دورات مسجَّلة.' : 'لا دورات مسجَّلة لهذه الدرجة.'}</p>}
             <form className="cr-fields" onSubmit={add} aria-label="إضافة دورة سابقة">
                 <input type="text" className="cr-in cr-name" placeholder="اسم دورة سابقة" aria-label="اسم الدورة" value={form.name}
                     onChange={(e) => set({ name: e.target.value })} />

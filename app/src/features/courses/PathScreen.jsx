@@ -1,7 +1,7 @@
 import React from 'react';
 import { getThreeName, matchesStaffSearch } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
-import { coursePeople } from '../../domain/courses';
+import { allPeople } from '../../domain/courses';
 import { peopleCountLabel } from '../../domain/dailyBoard';
 import { sortByJobNumber } from '../../domain/sorting';
 import { EmptySearch } from '../../ui/EmptySearch';
@@ -22,10 +22,11 @@ export const PATH_FILTERS = [
     { key: 'nodate', label: 'بلا تاريخ آخر تغيير', test: p => !p.gradeDate && !p.promoted && p.grade > 1 },
     { key: 'missing', label: 'تنقصه دورات', test: p => p.slots.some(s => s.state === 'missing') },
     { key: 'done', label: 'مكتمل', test: p => p.slots.length > 0 && p.slots.every(s => s.state === 'done') },
+    { key: 'contract', label: 'العقود', test: p => !!p.contract },
 ];
 
-// «ترقية جديدة» ثم «بلا تاريخ» ثم النسبة، والدرجة الأولى آخراً
-const rankOf = p => p.grade === 1 ? 3 : p.promoted ? 0 : !p.gradeDate ? 1 : 2;
+// «ترقية جديدة» ثم «بلا تاريخ» ثم النسبة، ثم الدرجة الأولى، والعقود آخراً
+const rankOf = p => p.contract ? 4 : p.grade === 1 ? 3 : p.promoted ? 0 : !p.gradeDate ? 1 : 2;
 const sortPath = (people) => {
     const jobOrder = new Map(sortByJobNumber(people.map(p => p.emp)).map((e, i) => [String(e.id), i]));
     return [...people].sort((a, b) =>
@@ -37,14 +38,14 @@ const sortPath = (people) => {
 const SLOT_MARKS = { done: ['✔', 'منجزة'], nominated: ['◐', 'مرشح'], missing: ['○', 'ناقصة'] };
 
 // لماذا ليس في المسار من يطابق البحث
-export const outsideReason = emp => String(emp.jobTitle || '').trim() ? 'عقد أو حرفي لا مسار ترقية له' : 'بلا عنوان وظيفي';
+export const outsideReason = emp => String(emp.jobTitle || '').trim() ? 'حرفي لا مسار ترقية له' : 'بلا عنوان وظيفي';
 
 export const PathScreen = ({ ctx }) => {
     const { courses, staffToday, search, setSearch, view, openEmployeeIn, deniedNote } = ctx;
     const fileRef = React.useRef(null);
     const [importing, setImporting] = React.useState(null);
     const today = localDateStr();
-    const sorted = React.useMemo(() => sortPath(coursePeople(staffToday, courses.data, today)), [staffToday, courses.data, today]);
+    const sorted = React.useMemo(() => sortPath(allPeople(staffToday, courses.data, today)), [staffToday, courses.data, today]);
     // إدخال تاريخ يغيّر موضع صاحبه: الترتيب يثبت حتى تغيير الفلتر أو البحث أو الخروج، فلا يضيع مكان من يُدخل بالتتابع
     const orderRef = React.useRef(null);
     if (!view.touched.length || !orderRef.current) orderRef.current = new Map(sorted.map((p, i) => [p.emp.id, i]));
@@ -98,8 +99,10 @@ export const PathScreen = ({ ctx }) => {
         const id = p.emp.id;
         const nextId = shownIds[shownIds.indexOf(id) + 1];
         const name = getThreeName(p.emp.name);
-        const state = p.grade === 1
-            ? <span className="cr-note">الدرجة الأولى، لا ترقية بعدها</span>
+        const taken = p.record?.courses.length || 0;
+        const state = p.contract
+            ? <span className="cr-note">عقد، بلا مسار ترقية{taken > 0 && <>، دوراته <bdi>{taken}</bdi></>}</span>
+            : p.grade === 1 ? <span className="cr-note">الدرجة الأولى، لا ترقية بعدها</span>
             : (
                 <div className="cr-path">
                     <span><b>{GRADE_NAMES[p.grade]} <span aria-hidden="true">←</span><span className="sr-only">إلى</span> {GRADE_NAMES[p.grade - 1]}</b>
@@ -119,6 +122,7 @@ export const PathScreen = ({ ctx }) => {
                 <span aria-hidden="true">{SLOT_MARKS[s.state][0]} </span>
                 {s.label}
                 <span className={s.state === 'nominated' ? undefined : 'sr-only'}> {SLOT_MARKS[s.state][1]}</span>
+                {s.entry?.as && ' (استثناء)'}
                 {s.entry?.from && <> <bdi>{s.entry.from.slice(0, 7)}</bdi></>}
             </span>
         ));

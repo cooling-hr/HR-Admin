@@ -3,7 +3,6 @@ import { getThreeName, matchesStaffSearch } from '../../core/arabic';
 import { clashText, coursesOverlap, nominationReason, seatsOf, seatStatus } from '../../domain/courses';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { placeLabel } from './pasteCourses';
-import { outsideReason } from './PathScreen';
 
 const SHOWN = 3;
 const MAX_FOUND = 8;
@@ -106,7 +105,7 @@ export const CourseCard = ({ ctx }) => {
         const person = byId.get(String(emp.id));
         const name = getThreeName(emp.name);
         let why, button = false;
-        if (!person) why = outsideReason(emp).startsWith('عقد') ? 'عقد أو حرفي' : 'بلا عنوان وظيفي';
+        if (!person) why = String(emp.jobTitle || '').trim() ? 'حرفي' : 'بلا عنوان وظيفي';
         else {
             const seats = seatsOf(record, proposal, String(emp.id));
             const crossing = seats.filter(o => o.id !== course.id && coursesOverlap(o, course));

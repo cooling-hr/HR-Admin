@@ -2,7 +2,7 @@ import React from 'react';
 import { getThreeName, matchesStaffSearch, normalizeJobNumber } from '../../core/arabic';
 import { localDateStr } from '../../core/dates';
 import {
-    addApproved, addPick, approvedNominees, approvedProposal, coursePeople, coursesOverlap, hasEntries, monthRecord, nominationReason,
+    addApproved, addPick, allPeople, approvedNominees, approvedProposal, clashText, coursesOverlap, hasEntries, monthRecord, nominationReason,
     proposeMonth, removeApproved, removeCourse, removePick, restorePick, saveCourses, seatsOf, seatStatus, setAttendance,
     unapproveMonth, updateMonth,
 } from '../../domain/courses';
@@ -47,7 +47,7 @@ export const MonthScreen = ({ ctx }) => {
     const [letter, setLetter] = React.useState(null);
     const today = localDateStr();
     const record = monthRecord(courses.data, month);
-    const people = React.useMemo(() => coursePeople(staffToday, courses.data, today), [staffToday, courses.data, today]);
+    const people = React.useMemo(() => allPeople(staffToday, courses.data, today), [staffToday, courses.data, today]);
     const approved = !!record.approvedAt;
     const proposal = React.useMemo(() => approved ? approvedProposal(courses.data, month, people, staffToday, today) : proposeMonth(record, people),
         [approved, courses.data, month, record, people, staffToday, today]);
@@ -125,7 +125,9 @@ export const MonthScreen = ({ ctx }) => {
     const add = (course, person, askReason) => {
         const reason = nominationReason(person, course, false);
         const low = record.minPct > 0 && person.pct != null && person.pct < record.minPct;
-        const why = !reason.ok ? reason.text : low ? `نسبته ${person.pct}% دون الحد الأدنى ${record.minPct}%` : '';
+        // العقد يدوي دائماً، فلا يُسأل عنه إلا لتعارض أيامه
+        const why = person.contract ? clashText(person.emp, course)
+            : !reason.ok ? reason.text : low ? `نسبته ${person.pct}% دون الحد الأدنى ${record.minPct}%` : '';
         pin(course, person, askReason && why ? `${getThreeName(person.emp.name)}: ${why}.` : '');
     };
     const remove = (course, person) => {
