@@ -58,7 +58,10 @@ export function createCoursesIO({ session, storedSession, fetchAs }) {
             }),
             save: (data, base, owner) => run(async (call, auth) => {
                 if (owner.uid && auth.uid !== owner.uid) return failure('network');
-                const got = await read(call, 'current', { 'X-Firebase-ETag': 'true' });
+                const [got, turn] = await Promise.all([read(call, 'current', { 'X-Firebase-ETag': 'true' }), read(call, 'editor')]);
+                // القاعدة تميّز الحساب لا النافذة: نافذة نُقل منها التعديل لا تحفظ
+                const holder = turn.ok ? await turn.json() : null;
+                if (holder && (holder.uid !== auth.uid || holder.tab !== owner.tab)) return failure('denied');
                 if (!got.ok) return failure(reasonOf(got.status));
                 const server = await got.json();
                 // العقدة الفارغة rev فيها 0
@@ -79,10 +82,10 @@ export function createCoursesIO({ session, storedSession, fetchAs }) {
                     if (!res.ok) return failure(reasonOf(res.status));
                     return { ok: true, holder: await res.json(), etag: res.headers.get('ETag') };
                 }),
-                // الوقت من الخادم: القاعدة تحكم بانتهاء الدور لا ساعة الجهاز
-                write: ({ uid, name, tab }, etag) => run(async (call, auth) => {
+                // الوقت من الخادم: القاعدة تحكم بانتهاء الدور لا ساعة الجهاز. force: المدير يأخذه من صاحبه بعد تأكيد
+                write: ({ uid, name, tab }, etag, force) => run(async (call, auth) => {
                     if (!etag || auth.uid !== uid) return failure('network');
-                    const res = await call(`${ROOT}/editor.json`, { method: 'PUT', headers: { ...JSON_TYPE, 'if-match': etag }, body: JSON.stringify({ uid, name, tab, at: { '.sv': 'timestamp' } }) });
+                    const res = await call(`${ROOT}/editor.json`, { method: 'PUT', headers: { ...JSON_TYPE, 'if-match': etag }, body: JSON.stringify({ uid, name, tab, at: { '.sv': 'timestamp' }, ...(force ? { force: true } : {}) }) });
                     return res.ok ? { ok: true } : failure(reasonOf(res.status));
                 }),
                 // يُحذف دور هذه النافذة وحدها

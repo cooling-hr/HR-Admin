@@ -51,6 +51,7 @@ export const CourseLetterModal = ({ ctx }) => {
     const paperRef = React.useRef(null);
     const boxRef = React.useRef(null);
     const busy = React.useRef(false);
+    const [waiting, setWaiting] = React.useState(false);
     const today = localDateStr();
     const record = monthRecord(courses.data, month);
     const approved = !!record.approvedAt;
@@ -108,7 +109,10 @@ export const CourseLetterModal = ({ ctx }) => {
     // لا يخرج كتاب قبل وصول الحفظ
     const issue = async (then) => {
         busy.current = true;
-        if (!await courses.saveNow()) {
+        setWaiting(true);
+        const saved = await courses.saveNow();
+        setWaiting(false);
+        if (!saved) {
             busy.current = false;
             if (paperRef.current) alert('لم يصل الحفظ، فلا يخرج الكتاب. تحقق من الاتصال ومن شريط التنبيه، ثم أعد المحاولة.');
             return;
@@ -121,8 +125,8 @@ export const CourseLetterModal = ({ ctx }) => {
     // يُعتمد ما في الورقة: الاقتراح من لقطة المنتسبين لحظة فتحها
     const approve = (then) => {
         if (busy.current) return;
-        if (courses.saveState === 'conflict') { alert('لم تُعتمد القائمة: تغيّرت بيانات الدورات من جهاز آخر. أغلق النافذة واختر من شريط التعارض.'); return; }
         if (courses.whyNot()) { alert(courses.whyNot()); return; }
+        if (courses.saveState === 'conflict') { alert('لم تُعتمد القائمة: تغيّرت بيانات الدورات من جهاز آخر. أغلق النافذة واختر من شريط التعارض.'); return; }
         if (!courses.update(data => approveMonth(data, month, people, localDateStr()))) {
             alert('لم تُعتمد القائمة: بيانات الدورات لم تكتمل قراءتها بعد.');
             return;
@@ -156,15 +160,16 @@ export const CourseLetterModal = ({ ctx }) => {
                     <div className="cr-letter-acts">
                         {approved ? (
                             <>
-                                <Button variant="primary" onClick={() => output(print)} disabled={!rows.length}>طباعة</Button>
-                                <Button variant="secondary" onClick={() => output(word)} disabled={!rows.length}>Word</Button>
+                                <Button variant="primary" onClick={() => output(print)} disabled={waiting || !rows.length}>طباعة</Button>
+                                <Button variant="secondary" onClick={() => output(word)} disabled={waiting || !rows.length}>Word</Button>
                             </>
                         ) : (
                             <>
-                                <Button variant="primary" onClick={() => approve(print)} disabled={!rows.length}>اعتماد وطباعة</Button>
-                                <Button variant="secondary" onClick={() => approve(word)} disabled={!rows.length}>اعتماد وتنزيل Word</Button>
+                                <Button variant="primary" onClick={() => approve(print)} disabled={waiting || !rows.length}>اعتماد وطباعة</Button>
+                                <Button variant="secondary" onClick={() => approve(word)} disabled={waiting || !rows.length}>اعتماد وتنزيل Word</Button>
                             </>
                         )}
+                        <span role="status" className="text-xs font-bold text-[color:var(--ink-2)]">{waiting ? 'يُحفظ قبل إخراج الكتاب…' : ''}</span>
                         <Button variant="ghost" onClick={close}>✕ إغلاق</Button>
                     </div>
                 </div>

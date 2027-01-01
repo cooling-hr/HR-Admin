@@ -40,13 +40,17 @@ const TurnBar = ({ courses }) => {
         revoked: ['سُحبت الصلاحية أو انتهت الجلسة: اخرج وادخل', null],
         unknown: ['تعذّر التحقق من دور التعديل', ['أعد المحاولة', courses.retry]],
     };
-    if (!bars[phase]) return null;
-    const [text, action] = bars[phase];
+    const [text, action] = bars[phase] || [];
+    // الحاوية باقية قبل الشريط كي يعلنه قارئ الشاشة عند ظهوره
     return (
-        <div className="cr-conflict" role="status" data-turn={phase}>
-            <b>{text}</b>
-            <span>القسم للاطلاع</span>
-            {action && <button type="button" className="tb-btn" onClick={action[1]}>{action[0]}</button>}
+        <div role="status">
+            {text && (
+                <div className="cr-conflict" data-turn={phase}>
+                    <b>{text}</b>
+                    <span>القسم للاطلاع</span>
+                    {action && <button type="button" className="tb-btn" onClick={action[1]}>{action[0]}</button>}
+                </div>
+            )}
         </div>
     );
 };

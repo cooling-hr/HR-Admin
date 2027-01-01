@@ -6052,7 +6052,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, canCourses, currentUserRole, navTab, onClose: () => setShowHelp(false), org }} />}
+            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, canCourses, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave }} />}

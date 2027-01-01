@@ -84,7 +84,7 @@ export function useCourses({ coursesIO, enabled, viewing, staff, userName, isAdm
         const { version, data: sent, base } = s;
         writePending(key(), sent, base);
         publish({ saveState: 'saving', stalled: false });
-        const job = send(coursesIO, sent, base, { uid: s.uid, admin: isAdmin });
+        const job = send(coursesIO, sent, base, { uid: s.uid, tab: turn.tab, admin: isAdmin });
         s.inflight = job;
         s.sent = version;
         const res = await job;
@@ -177,9 +177,11 @@ export function useCourses({ coursesIO, enabled, viewing, staff, userName, isAdm
         return turn.borrow(
             name => confirm(`تعمل الآن «${name}». تأخذ التعديل منه وتستبدل بيانات الدورات؟`),
             async () => {
+                const current = stamp();
                 if (s.inflight) await s.inflight;
                 const res = await fetchLatest();
-                if (!res.ok || !s.loaded) return false;
+                // خرج أثناء الطلب: لا يُكتب الملف في معلّق من دخل بعده
+                if (!current() || !res.ok || !s.loaded) return false;
                 stopTimer();
                 Object.assign(s, { base: res.data.rev, serverRev: res.data.rev, conflict: false });
                 apply(sanitizeCoursesData(data));
@@ -246,7 +248,7 @@ export function useCourses({ coursesIO, enabled, viewing, staff, userName, isAdm
                 if (res.ok) { from = res.data.rev; done = sent; }
                 else if (res.reason !== 'network') return;
             }
-            if (version !== done) await send(bound, { ...data, rev: from }, from, { uid, admin: isAdmin });
+            if (version !== done) await send(bound, { ...data, rev: from }, from, { uid, tab: turn.tab, admin: isAdmin });
         });
     };
 

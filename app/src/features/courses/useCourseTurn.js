@@ -3,7 +3,19 @@
 import React from 'react';
 
 const TURN_MS = { tick: 60000, idle: 5 * 60000 };
-const TAB = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const TAB_KEY = 'coursesTab';
+// معرّف النافذة يبقى بعد تحديث الصفحة، فلا يُطلب من صاحب الدور نقله إلى نافذته نفسها.
+// يُحفظ عند المغادرة ويُمحى عند القراءة: نسخ النافذة ينسخ sessionStorage، فلا تحمل نافذتان معرّفاً واحداً
+const TAB = (() => {
+    let id = '';
+    try {
+        id = sessionStorage.getItem(TAB_KEY) || '';
+        sessionStorage.removeItem(TAB_KEY);
+    } catch (e) { /* التخزين ممنوع: معرّف جديد */ }
+    return id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+})();
+window.addEventListener('pagehide', () => { try { sessionStorage.setItem(TAB_KEY, TAB); } catch (e) { /* معرّف جديد بعد التحديث */ } });
+window.addEventListener('pageshow', () => { try { sessionStorage.removeItem(TAB_KEY); } catch (e) { /* لا شيء محفوظ */ } });
 const ACTIVITY = ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'];
 const NO_TURN = { phase: 'none', name: '', moved: false };
 // phase: none، checking، mine، other، vacant، paused، otherTab، revoked، unknown
@@ -47,9 +59,9 @@ export function useCourseTurn({ coursesIO, viewing, who, work }) {
         if (!read.ok) return failed(read.reason);
         const h = read.holder;
         const mine = !!h && isMe(h);
-        // الخادم لا يرفض المدير ولا نافذة الحساب الثانية، فلا يكتبان فوق صاحب الدور من تلقاء نفسيهما
-        if (h && !mine && !force && (h.uid === who.current.uid || who.current.isAdmin)) { seen(h); return false; }
-        const res = await coursesIO.turn.write(me(), read.etag);
+        // الخادم لا يرفض نافذة الحساب الثانية، فلا تكتب فوق صاحبة الدور من تلقاء نفسها
+        if (h && !mine && !force && h.uid === who.current.uid) { seen(h); return false; }
+        const res = await coursesIO.turn.write(me(), read.etag, force);
         if (!alive()) return false;
         if (res.ok) {
             if (mine && t.synced && t.phase === 'mine') return true;
@@ -86,7 +98,7 @@ export function useCourseTurn({ coursesIO, viewing, who, work }) {
         const h = read.holder;
         const free = () => { if (t.phase !== 'paused') set('vacant'); };
         if (!h || isMe(h)) free();
-        else if (h.uid !== who.current.uid && !who.current.isAdmin) {
+        else if (h.uid !== who.current.uid) {
             // من لم يُجدَّد دوره لا يعرفه إلا الخادم: يُجرَّب أخذه ثم يُترك، ليبدأ المطّلع بيده
             const probe = await coursesIO.turn.write(me(), read.etag);
             if (probe.ok) await coursesIO.turn.remove(me());
@@ -182,5 +194,5 @@ export function useCourseTurn({ coursesIO, viewing, who, work }) {
     };
     const retry = () => { if (viewingRef.current && (t.phase === 'unknown' || t.phase === 'revoked')) enqueue(enter); };
 
-    return { turn, holds, whyNot, take, retry, verify, leave, borrow };
+    return { turn, tab: TAB, holds, whyNot, take, retry, verify, leave, borrow };
 }

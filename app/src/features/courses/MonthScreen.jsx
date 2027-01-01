@@ -190,7 +190,8 @@ export const MonthScreen = ({ ctx }) => {
     };
 
     const letterOpener = React.useRef(null);
-    const openLetter = () => { letterOpener.current = document.activeElement; setLetter(people); };
+    // المعتمد يُطبع بلا دور، وغيره لا يُفتح لمن لا يقدر على اعتماده
+    const openLetter = () => { if (!approved && !may()) return; letterOpener.current = document.activeElement; setLetter(people); };
     const closeLetter = () => {
         setLetter(null);
         setTimeout(() => { if (letterOpener.current?.isConnected) letterOpener.current.focus(); else focusLater('[data-letter]', '[data-new-course]'); }, 30);
