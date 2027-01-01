@@ -523,6 +523,7 @@ export const LoginFields = ({ ctx }) => {
 export const UserCredentialFields = ({ ctx }) => {
     const { editingUserId, userFormManualUid, setUserFormManualUid, userFormUid, setUserFormUid, userFormLocalPart, setUserFormLocalPart, userFormPassword, setUserFormPassword, userFormPriority, setUserFormPriority } = ctx;
     const loginEmail = loginEmailOf(userFormLocalPart);
+    const badLoginName = !loginEmail && !!userFormLocalPart.trim();
     return (
         <>
         <div className="md:col-span-3 space-y-1">
@@ -553,11 +554,12 @@ export const UserCredentialFields = ({ ctx }) => {
                         placeholder="مثال: fatima"
                         dir="ltr"
                         aria-describedby="loginEmailPreview"
+                        aria-invalid={badLoginName}
                         className="w-full bg-white border border-amber-400 focus:border-indigo-600 rounded-xl px-3 py-2 text-[11px] font-mono font-bold text-indigo-900 text-center outline-none focus:ring-2 focus:ring-indigo-500 transition shadow-sm"
                     />
-                    <p id="loginEmailPreview" className="text-[11px] font-bold text-[color:var(--ink-2)] break-all">
-                        {loginEmail ? <>بريد الدخول: <bdi className="text-[color:var(--ink)]">{loginEmail}</bdi></>
-                            : userFormLocalPart.trim() ? 'كلمة إنجليزية واحدة بلا مسافات' : 'اكتب الاسم وحده، والنظام يكمل البريد'}
+                    <p id="loginEmailPreview" className={`text-[11px] font-bold ${badLoginName ? 'text-[color:var(--danger)]' : 'text-[color:var(--ink-2)]'}`}>
+                        {loginEmail ? <>بريد الدخول: <bdi className="text-[color:var(--ink)] break-all">{loginEmail}</bdi></>
+                            : badLoginName ? 'اكتب الاسم وحده بأحرف إنجليزية، بلا مسافات ولا @' : 'اكتب الاسم وحده، والنظام يكمل البريد'}
                     </p>
                     <label className="block text-[11px] font-black text-slate-700">🔑 كلمة مرور الحساب الجديد:</label>
                     <input

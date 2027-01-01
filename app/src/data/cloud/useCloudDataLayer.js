@@ -968,7 +968,7 @@ const handleSaveUser = async (e) => {
         }
         const autoEmail = loginEmailOf(userFormLocalPart);
         if (!autoEmail) {
-            alert('⚠️ اسم الدخول كلمة إنجليزية واحدة بلا مسافات (مثال: fatima). يُقبل فيها الرقم والنقطة والشرطة بين الحروف.');
+            alert('⚠️ اسم الدخول كلمة إنجليزية واحدة، بلا مسافات ولا @ وما بعدها (مثال: fatima). يُقبل فيها الرقم والنقطة والشرطة بين الحروف.');
             return;
         }
         const localPart = autoEmail.split('@')[0];
