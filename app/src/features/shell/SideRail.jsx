@@ -10,12 +10,12 @@ const ICON = 'rail-icon max-md:leading-none';
 
 // الشريط الجانبي: الأقسام ونهاري/ليلي وحسابي وخروج. على الهاتف شريط سفلي بالأقسام وحدها.
 export const SideRail = ({ ctx }) => {
-    const { BOC_LOGO_DATA_URI, closeHomeZoom, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu } = ctx;
+    const { BOC_LOGO_DATA_URI, canCourses, closeHomeZoom, currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu } = ctx;
     const activeSection = findTab(navTab)?.section.id ?? HOME.id;
     const items = [
         { ...HOME, href: tabHref(HOME.id), alerts: '' },
         // النقطة تقول سببها: عناوين تنبيهات تبويبات القسم نفسها
-        ...sectionsFor(currentUserRole).map(s => ({ id: s.id, icon: s.icon, label: s.label, href: tabHref(s.tabs[0].id), alerts: s.tabs.map(t => navAlerts[t.id]?.title).filter(Boolean).join('، ') }))
+        ...sectionsFor(canCourses).map(s => ({ id: s.id, icon: s.icon, label: s.label, href: tabHref(s.tabs[0].id), alerts: s.tabs.map(t => navAlerts[t.id]?.title).filter(Boolean).join('، ') }))
     ];
 
     // «الرئيسية» وهي مفتوحة على مكبَّر تغلقه بدل إضافة خطوة إلى السجل

@@ -32,10 +32,10 @@ const SECTION_HINT = {
     data: 'اكتب اسم منتسب أو وظيفة'
 };
 // الوظائف: الرئيسية وعناصرها المكبَّرة وتبويبات الأقسام التي يراها صاحب هذا الدور
-const functionsFor = (role) => [
+const functionsFor = (courses) => [
     { key: 't' + HOME.id, icon: HOME.icon, label: HOME.label, keys: HOME.keys, at: '' },
     ...Object.entries(HOME_ELEMENTS).map(([dim, [icon, label]]) => ({ key: 'e' + dim, dim, icon, label, keys: '', at: HOME.label })),
-    ...sectionsFor(role).flatMap(section => section.tabs.map(tab => ({ key: 't' + tab.id, id: tab.id, icon: tab.icon, label: tab.label, keys: tab.keys, at: section.label })))
+    ...sectionsFor(courses).flatMap(section => section.tabs.map(tab => ({ key: 't' + tab.id, id: tab.id, icon: tab.icon, label: tab.label, keys: tab.keys, at: section.label })))
 ];
 
 const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]';
@@ -43,7 +43,7 @@ const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline fo
 // صندوق البحث الواحد في الشريط العلوي: منتسبون ومجموعات ووظائف، وتصفية الجدول المفتوح.
 // لا يُحسب شيء من المطابقات إلا والقائمة مفتوحة وفيها نص.
 export const GlobalSearch = ({ ctx }) => {
-    const { applyTableFilter, clearTableFilter, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter } = ctx;
+    const { applyTableFilter, canCourses, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter } = ctx;
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
@@ -84,7 +84,7 @@ export const GlobalSearch = ({ ctx }) => {
             share: `${group.count} من ${stats.all.length}`
         })));
         const loose = looseArabic(text);
-        const functions = functionsFor(currentUserRole);
+        const functions = functionsFor(canCourses);
         const functionItem = (fn) => ({ type: 'function', key: fn.key, fn, name: fn.label });
         const starting = loose ? functions.filter(fn => looseArabic(fn.label).startsWith(loose)) : [];
         items.push(...starting.map(functionItem));

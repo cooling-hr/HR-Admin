@@ -1112,6 +1112,8 @@ const setShowSyncModal = () => {};
     authorizeWipeApproval,
     availableSnapshots,
     buildCloudBundle,
+    // الأوفلاين: القسم للمدير وحده
+    canCourses: currentUserRole === 'admin',
     canEdit,
     coursesIO,
     currentUserIdRef,

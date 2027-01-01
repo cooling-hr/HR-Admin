@@ -77,6 +77,19 @@ export const UserManagementModal = ({ ctx }) => {
 
                             <AuthViews.UserCredentialFields ctx={{ editingUserId, userFormPin, setUserFormPin, userFormManualUid, setUserFormManualUid, userFormUid, setUserFormUid, userFormLocalPart, setUserFormLocalPart, userFormPassword, setUserFormPassword, userFormPriority, setUserFormPriority }} />
 
+                            {/* خانة الدورات: للسحابية وحدها، للمستعرض والمُدخل */}
+                            {AuthViews.editionTexts.coursesAccess && (userFormRole === 'operator' || userFormRole === 'viewer') && (
+                                <label className="md:col-span-12 flex items-center gap-2 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={userFormPerms.courses === true}
+                                        onChange={(e) => setUserFormPerms({ ...userFormPerms, courses: e.target.checked })}
+                                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                    />
+                                    <span className="text-xs font-bold text-[color:var(--ink)]">🎓 الدورات</span>
+                                </label>
+                            )}
+
                             {/* مربعات اختيار صلاحيات التعديل للتبويبات (Granular Tab Permissions) */}
                             {userFormRole === 'operator' && (
                                 <div className="md:col-span-12 p-3 bg-[var(--surface)] border border-[color:var(--border)] rounded-xl space-y-2">
@@ -178,12 +191,13 @@ export const UserManagementModal = ({ ctx }) => {
                                                         {perms.staffMaster && <span className="text-[8px] bg-emerald-50 text-emerald-700 px-1 py-0.2 rounded border border-emerald-100 font-bold">👥 ملاك</span>}
                                                         {perms.safety && <span className="text-[8px] bg-amber-50 text-amber-800 px-1 py-0.2 rounded border border-amber-100 font-bold">🦺 سلامة</span>}
                                                         {perms.evaluation && <span className="text-[8px] bg-purple-50 text-purple-700 px-1 py-0.2 rounded border border-purple-100 font-bold">⭐ تقييم</span>}
+                                                        {AuthViews.editionTexts.coursesAccess && perms.courses && <span className="text-[8px] bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 px-1 py-0.2 rounded border border-sky-100 dark:border-sky-900 font-bold">🎓 دورات</span>}
                                                     </div>
                                                 </div>
                                             );
                                             if (u.role === 'admin') roleBadge = <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300">👑 مدير النظام</span>;
                                             else if (u.role === 'manager') roleBadge = <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-teal-50 text-teal-900 border border-teal-300">🛡️ إداري</span>;
-                                            else if (u.role === 'viewer') roleBadge = <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200">👁️ مستعرض (اطلاع فقط)</span>;
+                                            else if (u.role === 'viewer') roleBadge = <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200">{AuthViews.editionTexts.coursesAccess && perms.courses ? '👁️ مستعرض + 🎓 الدورات' : '👁️ مستعرض (اطلاع فقط)'}</span>;
 
                                             // مفتاح الجلسة يأتي من الطبقة: المعرّف المحلي أوفلاين، ومعرّف الحساب الموثّق سحابياً
                                             const userSess = (sessionKeyFor(u) && activeSessions) ? activeSessions[sessionKeyFor(u)] : null;

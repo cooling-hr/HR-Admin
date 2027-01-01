@@ -83,7 +83,7 @@ export const WelcomeSplash = ({ ctx }) => {
                     <div className="inline-block px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full shadow-md">
                         <p className="text-sm font-bold">👨‍💻 إعداد المهندس أسامة خليل هاشم</p>
                     </div>
-                    <p className="text-xs text-blue-300 mt-2 opacity-75 font-semibold">الإصدار v11.1 {editionLabel} • 2026</p>
+                    <p className="text-xs text-blue-300 mt-2 opacity-75 font-semibold">الإصدار v11.2 {editionLabel} • 2026</p>
 
                     {/* زر إغلاق بارز */}
                     <div className="mt-4 [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:mb-2">

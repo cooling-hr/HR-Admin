@@ -81,7 +81,7 @@ export const PathScreen = ({ ctx }) => {
     };
     const confirmImport = () => {
         // يُبنى على أحدث البيانات لا على ما عُرض في النافذة
-        if (!courses.update(d => readOldBackup(importing.json, staffToday, d, today).data)) { alert('لم يُنقل شيء: بيانات الدورات لم تكتمل قراءتها بعد.'); setImporting(null); return; }
+        if (!courses.update(d => readOldBackup(importing.json, staffToday, d, today).data)) { alert(courses.whyNot() || 'لم يُنقل شيء: بيانات الدورات لم تكتمل قراءتها بعد.'); setImporting(null); return; }
         // تبقى النافذة بقوائمها: «راجع تاريخه» يُعمل عليها بعد النقل
         setImporting(i => ({ ...i, done: true }));
     };
@@ -141,7 +141,7 @@ export const PathScreen = ({ ctx }) => {
                     <span className="tb-sp" />
                     <SaveState courses={courses} />
                     <span className="tb-more">
-                        {courses.status === 'ready' && <MoreMenu items={[{ key: 'old', label: 'نقل من النظام القديم', onClick: () => fileRef.current.click() }]} />}
+                        {courses.status === 'ready' && courses.isAdmin && <MoreMenu items={[{ key: 'old', label: 'نقل من النظام القديم', onClick: () => { const why = courses.whyNot(); if (why) alert(why); else fileRef.current.click(); } }]} />}
                     </span>
                     <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={readFile} aria-label="ملف النسخة الاحتياطية من النظام القديم" />
                 </div>

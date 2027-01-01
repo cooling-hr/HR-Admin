@@ -30,9 +30,17 @@ export const PersonPath = ({ ctx }) => {
     const current = p.manualKind ? entries : entries.filter(e => e.grade === p.grade);
     const earlier = entries.filter(e => !current.includes(e)).sort((a, b) => a.grade - b.grade);
 
+    // قبل السؤال: لا يُسأل عما لن يُحفظ
+    const may = () => {
+        const why = courses.whyNot();
+        if (why) alert(why);
+        return !why;
+    };
     const write = (fn) => {
-        view.markTouched(emp.id);
-        return courses.update(fn);
+        if (!may()) return false;
+        const ok = courses.update(fn);
+        if (ok) view.markTouched(emp.id);
+        return ok;
     };
     const counting = new Set(p.slots.map(s => s.entry?.id));
     const missing = p.slots.filter(s => s.state === 'missing');
@@ -54,8 +62,9 @@ export const PersonPath = ({ ctx }) => {
     };
     const setDate = (date) => write(d => updatePerson(d, emp, r => ({ ...r, gradeDate: date, gradeOfDate: date ? p.grade : 0 })));
     // زر مستقل: تفريغ الحقل للكتابة لا يمسح التاريخ المحفوظ
-    const clearDate = () => { if (confirm(`مسح تاريخ آخر تغيير (${record.gradeDate})؟`)) setDate(''); };
+    const clearDate = () => { if (may() && confirm(`مسح تاريخ آخر تغيير (${record.gradeDate})؟`)) setDate(''); };
     const setGrade = (grade) => {
+        if (!may()) return;
         const target = grade || byTitle;
         // التصحيح ينقل دورات الدرجة الحالية، فتختلط بما سُجّل للمختارة ولا يفصلهما الرجوع
         if (!p.promoted && target !== p.grade && entries.some(e => e.grade === target)
@@ -72,7 +81,7 @@ export const PersonPath = ({ ctx }) => {
         if (write(d => updatePerson(d, emp, r => ({ ...r, courses: [...r.courses, entry] })))) setForm(EMPTY_FORM);
     };
     const remove = (entry) => {
-        if (!confirm(`حذف دورة «${entry.name}» من سجله؟`)) return;
+        if (!may() || !confirm(`حذف دورة «${entry.name}» من سجله؟`)) return;
         write(d => updatePerson(d, emp, r => ({ ...r, courses: r.courses.filter(x => x.id !== entry.id) })));
     };
 

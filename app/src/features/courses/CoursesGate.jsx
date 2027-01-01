@@ -8,7 +8,8 @@ export const CoursesGate = ({ ctx, children }) => {
     if (status === 'ready') {
         return (
             <>
-                {courses.saveState === 'conflict' && <ConflictBar courses={courses} />}
+                <TurnBar courses={courses} />
+                {courses.saveState === 'conflict' && courses.holds() && <ConflictBar courses={courses} />}
                 {children}
             </>
         );
@@ -23,6 +24,33 @@ export const CoursesGate = ({ ctx, children }) => {
                 ? 'وقد تكون الجلسة انتهت: اخرج وادخل من جديد.'
                 : 'تحقق من الاتصال. لم يضع شيء.'}</p>
             <button type="button" className="tb-btn" onClick={courses.reload}>أعد المحاولة</button>
+        </div>
+    );
+};
+
+// من يعدّل الآن، وكيف يُؤخذ التعديل. لا يظهر لصاحب الدور ولا في الأوفلاين
+const TurnBar = ({ courses }) => {
+    const { phase, name, moved } = courses.turn;
+    const takeFrom = () => { if (confirm(`خذ التعديل من «${name}»؟\nما لم يصل من تعديله يبقى على جهازه.`)) courses.take(true); };
+    const bars = {
+        other: [<>{moved ? 'انتقل التعديل إلى' : 'تعمل الآن:'} <bdi>{name}</bdi></>, courses.isAdmin ? ['خذ التعديل', takeFrom] : null],
+        vacant: ['لا أحد يعدّل الآن', ['ابدأ التعديل', () => courses.take(false)]],
+        paused: ['توقف التعديل', ['تابع التعديل', () => courses.take(false)]],
+        otherTab: ['التعديل في نافذة أخرى لحسابك', ['انقل التعديل إلى هنا', () => courses.take(true)]],
+        revoked: ['سُحبت الصلاحية أو انتهت الجلسة: اخرج وادخل', null],
+        unknown: ['تعذّر التحقق من دور التعديل', ['أعد المحاولة', courses.retry]],
+    };
+    const [text, action] = bars[phase] || [];
+    // الحاوية باقية قبل الشريط كي يعلنه قارئ الشاشة عند ظهوره
+    return (
+        <div role="status">
+            {text && (
+                <div className="cr-conflict" data-turn={phase}>
+                    <b>{text}</b>
+                    <span>القسم للاطلاع</span>
+                    {action && <button type="button" className="tb-btn" onClick={action[1]}>{action[0]}</button>}
+                </div>
+            )}
         </div>
     );
 };
@@ -57,9 +85,10 @@ export const SaveState = ({ courses }) => {
     return (
         <span className={`cr-save${stalled || saveState === 'conflict' ? ' wait' : ''}`} role="status">
             {saveState === 'saved' && <><span aria-hidden="true">✔ </span>حُفظ {at && <bdi>{at}</bdi>}</>}
-            {(saveState === 'saving' || (saveState === 'pending' && !stalled)) && 'يُحفظ…'}
+            {(saveState === 'saving' || (saveState === 'pending' && !stalled && courses.holds())) && 'يُحفظ…'}
             {saveState === 'conflict' && 'لم يُحفظ: تعارض'}
-            {saveState === 'pending' && stalled && (
+            {saveState === 'pending' && !courses.holds() && 'لم يصل بعد، محفوظ على هذا الجهاز'}
+            {saveState === 'pending' && stalled && courses.holds() && (
                 <>
                     لم يصل بعد، محفوظ على هذا الجهاز
                     <button type="button" className="tb-btn" onClick={courses.retry}>أعد المحاولة</button>
