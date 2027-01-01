@@ -60,7 +60,7 @@ export const PlanModal = ({ ctx }) => {
         setFile(null);
         setPicked(new Set());
     };
-    // بترتيب العرض: الأكثر حاجة أولاً، فيأخذ أولَ المقاعد. نقرة ثانية قبل الإغلاق لا تضيف ثانية
+    // بترتيب العرض: المكان المقدَّم ثم الأكثر حاجة. نقرة ثانية قبل الإغلاق لا تضيف ثانية
     const add = () => {
         if (done.current) return;
         done.current = write(d => saveCourses(d, month, chosen.map(r => ({ ...r.course, id: newCourseId() }))));

@@ -259,6 +259,20 @@ export const nominationReason = (p: CoursePerson, c: MonthCourse, seatedElsewher
     return { ok: true, text };
 };
 
+// ===== أولوية المكان =====
+
+// ترتيب أسامة (2027-01-01): باب الزبير والمكينة، ثم البرجسية، ثم غيرها، وآخرها هيآت التشغيل إذ يندر الترشيح لها.
+// «ت.الزبير» هيأة تشغيل لا «باب الزبير». الأنماط بعد norm (ة = ه)
+const PLACE_RANKS: Array<[RegExp, number]> = [
+    [/باب الزبير|المكينه/, 0],
+    [/البرجسيه/, 1],
+    [/^ت\s*[./]|تشغيل|رميله|غ\s*\.\s*ق|غرب القرنه|مجنون/, 3],
+];
+export const placeRank = (c: MonthCourse): number => {
+    const place = norm(c.place);
+    return PLACE_RANKS.find(([pattern]) => pattern.test(place))?.[1] ?? 2;
+};
+
 // ===== اقتراح الشهر =====
 
 export const proposeMonth = (month: MonthRecord, people: CoursePerson[]): Record<string, { seated: Nominee[]; waiting: Nominee[]; conflicts: Nominee[] }> => {
@@ -286,6 +300,9 @@ export const proposeMonth = (month: MonthRecord, people: CoursePerson[]): Record
         || a.gradeDate.localeCompare(b.gradeDate)
         || jobOrder.get(String(a.emp.id))! - jobOrder.get(String(b.emp.id))!);
 
+    // من يصلح لأكثر من دورة يُجلس في الأولى مكاناً
+    const byPlace = [...month.courses].sort((a, b) => placeRank(a) - placeRank(b));
+
     // جولتان: من ضمن الدرجات المستهدفة للدورة، ثم من خارجها لما بقي من مقاعد
     for (const wanted of [true, false]) {
         for (const person of ordered) {
@@ -294,7 +311,7 @@ export const proposeMonth = (month: MonthRecord, people: CoursePerson[]): Record
             const waitFor: Array<{ courseId: string; nominee: Nominee }> = [];
             const clashes: Array<{ courseId: string; nominee: Nominee }> = [];
             let seatedNow = false;
-            for (const c of month.courses) {
+            for (const c of byPlace) {
                 if (inTarget(c, person.grade) !== wanted || month.picks[c.id]?.removed.includes(id)) continue;
                 const r = nominationReason(person, c, false);
                 const nominee = { person, manual: false, reason: r.text };
@@ -669,7 +686,7 @@ export const setPlan = (data: CoursesData, plan: MonthCourse[]): CoursesData => 
 
 export interface PlanRow { course: MonthCourse; added: boolean; inside: CoursePerson[]; outside: CoursePerson[] }
 
-// دورات الخطة التي تبدأ في الشهر، الأكثر مستحقين أولاً. المستحق من يقبله الترشيح ويبلغ الحد الأدنى للشهر
+// دورات الخطة التي تبدأ في الشهر، بأولوية المكان ثم الأكثر مستحقين. المستحق من يقبله الترشيح ويبلغ الحد الأدنى للشهر
 export const planRows = (data: CoursesData, key: string, people: CoursePerson[]): PlanRow[] => {
     const month = monthRecord(data, key);
     return data.plan.filter(c => c.from.slice(0, 7) === key).map(course => {
@@ -682,7 +699,7 @@ export const planRows = (data: CoursesData, key: string, people: CoursePerson[])
             inside: due.filter(p => inTarget(course, p.grade)),
             outside: due.filter(p => !inTarget(course, p.grade)),
         };
-    }).sort((a, b) => b.inside.length - a.inside.length || b.outside.length - a.outside.length
+    }).sort((a, b) => placeRank(a.course) - placeRank(b.course) || b.inside.length - a.inside.length || b.outside.length - a.outside.length
         || a.course.from.localeCompare(b.course.from) || a.course.name.localeCompare(b.course.name, 'ar'));
 };
 
