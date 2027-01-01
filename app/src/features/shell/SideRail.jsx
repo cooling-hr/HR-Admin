@@ -1,5 +1,5 @@
 import React from 'react';
-import { HOME, NAV_SECTIONS, findTab, tabHref } from './navSections';
+import { HOME, findTab, sectionsFor, tabHref } from './navSections';
 import { ROLE_ICONS } from './UserMenu';
 import { OccasionEmblem } from '../auth/OccasionDecor';
 
@@ -15,7 +15,7 @@ export const SideRail = ({ ctx }) => {
     const items = [
         { ...HOME, href: tabHref(HOME.id), alerts: '' },
         // النقطة تقول سببها: عناوين تنبيهات تبويبات القسم نفسها
-        ...NAV_SECTIONS.map(s => ({ id: s.id, icon: s.icon, label: s.label, href: tabHref(s.tabs[0].id), alerts: s.tabs.map(t => navAlerts[t.id]?.title).filter(Boolean).join('، ') }))
+        ...sectionsFor(currentUserRole).map(s => ({ id: s.id, icon: s.icon, label: s.label, href: tabHref(s.tabs[0].id), alerts: s.tabs.map(t => navAlerts[t.id]?.title).filter(Boolean).join('، ') }))
     ];
 
     // «الرئيسية» وهي مفتوحة على مكبَّر تغلقه بدل إضافة خطوة إلى السجل

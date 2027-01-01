@@ -60,10 +60,16 @@ import { matchesRecordText } from '../domain/staffSearch';
 import { UserMenu } from '../features/shell/UserMenu';
 import { HelpWindow } from '../features/help/HelpWindow';
 import { DeletionRequestBanner } from '../features/shell/DeletionRequestBanner';
+import { UnsavedBanner } from '../features/shell/UnsavedBanner';
 import { MergeModal } from '../features/merge/MergeModal';
 import { PreviewModal } from '../features/preview/PreviewModal';
 import { TimeFormPrint } from '../features/units/TimeFormPrint';
-import { safeStorage } from '../core/safeStorage';
+import { safeStorage, hasUnsaved, onUnsavedChange } from '../core/safeStorage';
+import { useCourses } from '../features/courses/useCourses';
+import { askedPeople, MonthScreen } from '../features/courses/MonthScreen';
+import { PATH_FILTERS, PathScreen } from '../features/courses/PathScreen';
+import { allPeople, pendingAttendance } from '../domain/courses';
+import { pendingTitle } from '../features/courses/ConfirmAttendance';
 
 // أنواع تُحتسب إجازة في تقرير الفترة (إجازة بدون راتب كانت لا تُعدّ في أي عمود)
 const PERIOD_REPORT_EXTRA_LEAVES = ['إجازة بدون راتب', 'إجازة دراسية', 'إجازة ولادة', 'إجازة أربع أو خمس سنوات', 'أيام العدة', 'إصابة عمل'];
@@ -72,7 +78,7 @@ import { shareText } from '../core/shareText';
 
 // بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
 // المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
-const APP_VERSION = 'v11.0';
+const APP_VERSION = 'v11.1';
 const BUILD_LABEL = (() => {
     const d = new Date(__BUILD_ID__ + 3 * 3600 * 1000);
     const p = (n) => String(n).padStart(2, '0');
@@ -760,6 +766,7 @@ const BUILD_LABEL = (() => {
                 cloudFetch,
                 cloudSyncStatus,
                 confirmSessionTakeover,
+                coursesIO,
                 currentUserIdRef,
                 currentUserName,
                 currentUserPermissions,
@@ -890,6 +897,12 @@ const BUILD_LABEL = (() => {
                 twoShiftAnchorSquad,
                 useState,
             });
+            // قسم الدورات لمدير النظام وحده، بحالة وحفظ مستقلين عن حزمة الملاك. بعد useDataLayer: الدور يأتي منه
+            const courses = useCourses({ coursesIO, enabled: currentUserRole === 'admin', staff });
+            // رابط مباشر إلى تبويب المدير (#/courses) لغيره يعود به إلى الرئيسية
+            const blockedTab = !!activeNav?.section.adminOnly && currentUserRole !== 'admin';
+            // قبل الرسم، فلا تومض تبويبات القسم لغير المدير
+            React.useLayoutEffect(() => { if (blockedTab) goHome(); }, [blockedTab]);
 
 
             // شاشة الترحيب (الشعار واسم الشعبة) تبقى الأولى دائماً كالمعتاد، وبعدها فقط تُقرَّر
@@ -2611,6 +2624,9 @@ const BUILD_LABEL = (() => {
             const listUnitName = selectedUnit ? selectedUnit.name : null;
             const waterView = useDailyView({ dateStr: navTab === 'water' ? `${waterMonth}|${search}` : '', unitName: listUnitName });
             const excludedView = useDailyView({ dateStr: navTab === 'water-excluded' ? waterMonth : '', unitName: listUnitName });
+            const coursesView = useDailyView({ dateStr: navTab === 'courses-path' ? `path|${search}` : '', unitName: null });
+            // الشهر المعروض في «ترشيح الشهر»، يبقى عند التنقل بين التبويبات
+            const [coursesMonth, setCoursesMonth] = useState(() => localDateStr().slice(0, 7));
             const safetyView = useDailyView({ dateStr: navTab === 'safety' ? `${safetyFilter}|${search}` : '', unitName: listUnitName });
             const rosterView = useDailyView({ dateStr: 'roster', unitName: selectedUnit ? selectedUnit.name : null });
 
@@ -3494,6 +3510,11 @@ const BUILD_LABEL = (() => {
                     }
                 };
             }
+            // مشاركات انتهت دوراتها ولم تُسجَّل، للمدير بعد اكتمال قراءة الدورات
+            const attendanceCount = currentUserRole === 'admin' && courses.status === 'ready' ? pendingAttendance(courses.data, todayStr, staffToday).length : 0;
+            if (attendanceCount) {
+                navAlerts.courses = { count: attendanceCount, title: pendingTitle(attendanceCount), onOpen: () => openTab('courses') };
+            }
             if (showBackupWarning) {
                 navAlerts.files = { count: '!', title: 'لم تُؤخذ نسخة احتياطية منذ أكثر من 7 أيام', onOpen: () => openTab('files') };
             }
@@ -3692,6 +3713,15 @@ const BUILD_LABEL = (() => {
                             // كان هذا الفرع يستبدل هنا — قبل أي نقرة — المواقفَ اليومية والإجازات الزمنية والإضافي
                             // والعطل ومرجع المناوبات ومُدخل البيانات، والإلغاء لا يُرجع منها شيئاً.
                             // الحزمة لا يطبّقها كاملةً إلا «الاستبدال الكامل»؛ وكل إغلاق للنافذة يُسقطها.
+                            // قسم الدورات سؤال مستقل عن المزامنة. ملف بلا المفتاح لا يمسّه
+                            if (!Array.isArray(data) && data.coursesData && currentUserRole === 'admin') {
+                                const count = Object.keys(data.coursesData.people || {}).length;
+                                if (courses.status !== 'ready') {
+                                    alert('⚠️ لم تُستبدل بيانات الدورات: البيانات الحالية لم تُحمَّل على هذا الجهاز.');
+                                } else if (window.confirm(`في الملف بيانات دورات لـ${count} منتسب. هل تستبدل الحالية؟`)) {
+                                    courses.replaceAll(data.coursesData);
+                                }
+                            }
                             setIncomingBundle(Array.isArray(data) ? null : data);
                             setIncomingStaff(incomingList);
                             setShowMergeModal(true);
@@ -4074,11 +4104,15 @@ const BUILD_LABEL = (() => {
                 }
             };
 
+            // النص في الأوفلاين وحدها: السحابية ترسل التعديل إلى الخادم ولا يضيع إن تعذّر حفظه على الجهاز
+            const unsaved = React.useSyncExternalStore(onUnsavedChange, hasUnsaved);
+            const unsavedNote = unsaved ? AuthViews.editionTexts.unsavedNote : '';
+
             // دالة تصدير نسخة احتياطية بصيغة JSON للأمان والخصوصية
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v11.0 Enterprise Cloud Edition',
+                        version: 'v11.1 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -4096,6 +4130,8 @@ const BUILD_LABEL = (() => {
                         overtimeSelectedIds: overtimeIds,
                         overtimeByMonth: overtimeByMonth,
                         mergeTombstones: mergeTombstones,
+                        // قسم الدورات يُضمّ إن كان محمَّلاً فقط (للمدير)، وإلا ظهر في الملف فارغاً
+                        ...(courses.status === 'ready' ? { coursesData: courses.data } : {}),
                         // مرجع النسخة السحابية التي بُني عليها هذا الملف: يُقارَن قبل أي استبدال كامل
                         baseCloudUpdate: (typeof knownServerUpdateRef !== 'undefined' && knownServerUpdateRef && knownServerUpdateRef.current) ? knownServerUpdateRef.current : ''
                     };
@@ -4221,8 +4257,18 @@ const BUILD_LABEL = (() => {
                 openListFor('staff', '');
                 setTimeout(() => document.querySelector('.pf-list [aria-current]')?.scrollIntoView({ block: 'nearest' }), 80);
             };
+            // مسار الترقية قائمة واحدة بلا وحدات وفيها كل المنتسبين: صفّه المفتوح بلا فلتر يخفيه
+            const openCoursesPath = (emp) => {
+                coursesView.setFilter('');
+                coursesView.jumpTo(emp.id, null);
+                openListFor('courses-path', '');
+                setTimeout(() => document.getElementById('listRow-' + emp.id)?.scrollIntoView({ block: 'center' }), 80);
+            };
             const openEmployeeIn = (place, emp) => {
                 if (place === 'file') openStaffFile(emp);
+                else if (place === 'courses') openCoursesPath(emp);
+                // اختيار اسم في «ترشيح الشهر»: رقمه في البحث، فتقول الشاشة سبب ترشيحه أو عدمه
+                else if (place === 'why') openListFor('courses', emp.jobNumber || emp.name || '');
                 else if (place === 'card') openPersonCard(emp);
                 // الموقف المفتوح على يوم سابق يبقى على يومه
                 else if (place === 'daily') openDailyFor(navTab === 'daily' ? dailyReportDate : localDateStr(), emp);
@@ -4295,6 +4341,13 @@ const BUILD_LABEL = (() => {
             const clearTableFilter = () => setTableText('');
             // عدد الصفوف التي ستظهر لو صُفّي الجدول بالنص. شاشات الوحدات لا تعرض كل مطابق: كل شاشة بشرطها
             const countInTable = (text) => {
+                if (navTab === 'courses-path') {
+                    if (courses.status !== 'ready') return 0;
+                    const shown = PATH_FILTERS.find(f => f.key === coursesView.filter) || PATH_FILTERS[0];
+                    return allPeople(staffToday.filter(s => matchesStaffSearch(s, text)), courses.data, localDateStr()).filter(p => shown.test(p) || p.emp.id === coursesView.openId).length;
+                }
+                // «ترشيح الشهر» يجيب عن كل مطابق، ومنهم من لا مسار له
+                if (navTab === 'courses') return courses.status === 'ready' ? askedPeople(staffToday, text).length : 0;
                 if (searchKind === 'table') return rowsFor(text).length;
                 if (navTab === 'time') {
                     return staff.filter(s => matchesStaffSearch(s, text)
@@ -5898,7 +5951,7 @@ const BUILD_LABEL = (() => {
 
 
 return (
-                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected) ? 'net-bar-on pb-[calc(11rem+var(--tabbar-h))] sm:pb-[calc(8rem+var(--tabbar-h))]' : 'pb-[var(--tabbar-h)]'}`}
+                <div className={`min-h-screen bg-[var(--ground)] ${(isOffline || justReconnected || unsavedNote) ? 'net-bar-on pb-[calc(11rem+var(--tabbar-h))] sm:pb-[calc(8rem+var(--tabbar-h))]' : 'pb-[var(--tabbar-h)]'}`}
                     style={{ marginInlineStart: 'var(--rail-w)' }}>
                     {/* الحاشية السفلية أعلاه أثناء شريط الانقطاع/العودة الثابت: لا يغطي التذييل (توقيع المهندس وبصمة البناء) عند التمرير إلى آخر الصفحة */}
 
@@ -5912,6 +5965,7 @@ return (
                                 {/* إشعار طلب الحذف السحابي المعلق لمدير النظام */}
             {pendingDeletionRequest && pendingDeletionRequest.status === 'pending' && <DeletionRequestBanner ctx={{ authorizeWipeApproval, currentUserRole, executeCompleteDatabaseWipe, pendingDeletionRequest, rejectDeletionRequest }} />}
                     <AuthViews.OfflineBanner ctx={{ isOffline, justReconnected, exportBackupJSON }} />
+                    {unsavedNote && <UnsavedBanner ctx={{ exportBackupJSON, note: unsavedNote }} />}
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
                     <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
@@ -5941,6 +5995,10 @@ return (
                             <SafetySizesScreen ctx={{ roster: staffToday.filter(isInSafetyRoster) }} />
                         ) : view === 'safety' ? (
                             <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
+                        ) : view === 'courses' ? (
+                            currentUserRole !== 'admin' ? null : activeNav.tab.sub === 'path'
+                                ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
+                                : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote, org, BOC_LOGO_DATA_URI, currentUserName }} />
                         ) : navTab === 'staff' ? (
                             <RosterScreen ctx={{ org, current, staffToday, staffRaw: staff, searchMatches: filtered, search, setSearch, staffFilter, setStaffFilter, missingOnly, setMissingOnly, selectedUnit, setSelectedUnit, view: rosterView, fileId: staffFileId, setFileId: setStaffFileId, fileOpen: staffFileOpen, setFileOpen: setStaffFileOpen,
                                 // الملف يشترك الوحدةَ المختارة مع بقية التبويبات: تعود كما كانت
@@ -5991,7 +6049,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, navTab, onClose: () => setShowHelp(false), org }} />}
+            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, currentUserRole, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave }} />}

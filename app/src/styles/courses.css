@@ -1,0 +1,168 @@
+/* قسم الدورات: صفوف مسار الترقية وتفاصيلها فوق صف الموقف اليومي (daily.css). للشاشة وحدها، وألوانه من متغيرات التصميم */
+@media screen {
+  .dy-courses .dy-row { grid-template-columns: minmax(150px, 1fr) 250px minmax(0, 1.7fr); padding-block: 4px; }
+  /* لا تحديد هنا، فخانة مربعه تُطوى */
+  .dy-courses .dy-row > span:first-child { display: none; }
+  .dy-courses .dy-acts { grid-column: auto; flex-wrap: wrap; justify-content: flex-start; gap: 3px 6px; overflow: visible; }
+
+  .cr-path { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+  .cr-path > .dy-chip { align-self: flex-start; }
+  .cr-due { margin-inline-start: 10px; color: var(--ink-2); white-space: nowrap; }
+  .cr-bar { display: flex; align-items: center; gap: 7px; }
+  .cr-bar > [role="progressbar"] { flex: 1; max-width: 170px; height: 8px; border-radius: 4px; background: var(--surface-muted); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }
+  .cr-bar i { display: block; height: 100%; background: var(--action); }
+  .cr-slot { padding: 1px 9px; border-radius: 7px; border: 1px solid var(--border-strong); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .cr-slot.done { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+  .cr-slot.nominated { border-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
+
+  .cr-note { color: var(--ink-2); font-size: 12.5px; }
+  .cr-link { color: var(--action-ink); text-decoration: underline; text-underline-offset: 4px; }
+
+  .cr-rec { display: flex; flex-direction: column; gap: 8px; }
+  .cr-rec h3 { font-size: 13.5px; font-weight: 600; }
+  .cr-fields { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin: 0; }
+  .cr-fields label { display: inline-flex; gap: 6px; align-items: center; }
+  .cr-in { height: 34px; min-width: 0; padding-inline: 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+  .cr-date { width: 130px; }
+  .cr-name { width: 230px; }
+  .cr-remind { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--warn); background: var(--warn-tint); }
+  .cr-list { margin: 0; padding: 0; list-style: none; }
+  .cr-list li { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .cr-list li > span { color: var(--ink-2); }
+  .dy .cr-del { margin-inline-start: auto; padding: 2px 9px; color: var(--danger); }
+  .cr-rec summary { cursor: pointer; color: var(--action-ink); }
+
+  .cr-save { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ok); }
+  .cr-save.wait { color: var(--warn); font-weight: 600; }
+  .cr-conflict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 8px; padding: 9px 14px; border: 2px solid var(--warn); border-radius: 10px; background: var(--warn-tint); }
+  .cr-fail { display: flex; flex-direction: column; gap: 9px; align-items: center; padding: 36px 20px; margin-inline: 4px; text-align: center; }
+  .dy-courses > :is(.dy-card) { margin-inline: 4px; }
+
+  /* «ترشيح الشهر»: بطاقة لكل دورة */
+  .cr-min { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .dy-courses > .cr-card, .cr-live > .cr-asked { margin-bottom: 8px; scroll-margin: 140px 0 90px; }
+  .cr-live > .cr-asked { margin-inline: 4px; }
+  .cr-card > header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .cr-days { font-weight: 600; white-space: nowrap; }
+  .cr-seats { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .cr-dots { color: var(--action-ink); letter-spacing: 2px; }
+  .cr-seated, .cr-found, .cr-errors, .cr-asked ul { margin: 0; padding: 0; list-style: none; }
+  .cr-seat { display: grid; grid-template-columns: 26px minmax(160px, 260px) 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 46px; padding: 4px 14px; border-bottom: 1px solid var(--border); }
+  .cr-n { color: var(--ink-2); text-align: center; }
+  .cr-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+  .cr-who > span { color: var(--ink-2); font-size: 12.5px; }
+  .cr-pct { font-weight: 600; }
+  .cr-why { min-width: 0; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
+  .cr-warn { display: block; color: var(--warn); font-size: 12.5px; font-weight: 600; }
+  .cr-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0; padding: 7px 14px; border-bottom: 1px solid var(--border); }
+  .cr-item { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+  .cr-wait { white-space: nowrap; }
+  .cr-conf { background: var(--warn-tint); }
+  .cr-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 14px; }
+  .cr-found { flex-basis: 100%; }
+  .cr-found li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; padding: 5px 0; border-top: 1px solid var(--border); }
+  .cr-found li > span { color: var(--ink-2); font-size: 12.5px; }
+  .cr-found li > button { margin-inline-start: auto; }
+  .cr-asked { padding: 8px 14px; }
+  .cr-why-person + .cr-why-person { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .cr-empty-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  .cr-form { display: flex; flex-direction: column; gap: 10px; color: var(--ink); font-size: 13.5px; }
+  .cr-tabs { align-self: flex-start; }
+  .cr-tabs button { cursor: pointer; }
+  .cr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; margin: 0; }
+  .cr-grid label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .cr-grid .cr-in { width: 100%; }
+  .cr-grid .wide { grid-column: 1 / -1; }
+  .cr-form .cr-paste { height: auto; width: 100%; padding-block: 8px; white-space: pre; }
+  .cr-form .cr-errors { color: var(--danger); font-weight: 600; }
+
+  /* المعتمد والتأكيد */
+  .cr-approved { display: inline-flex; gap: 4px; align-items: center; padding: 2px 10px; border: 1px solid var(--ok); border-radius: 7px; background: var(--ok-tint); color: var(--ok); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .cr-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .cr-why .cr-slot { justify-self: start; }
+  .cr-vacant { background: var(--action-tint); }
+  .dy-courses .cr-confirm { margin-bottom: 8px; }
+  .cr-confirm h2 { margin: 0; padding: 8px 14px 4px; font-size: 15px; font-weight: 600; }
+  .cr-break { flex-basis: 100%; height: 0; }
+  /* آخر سطر على حافة البطاقة بلا خط، ويعود الخط فوق سطر «تراجع» حين يظهر */
+  .cr-confirm > .cr-line:nth-last-child(2), .cr-confirm [role=status] .cr-line { border-bottom: 0; }
+  .cr-confirm > .cr-line + [role=status] .cr-line { border-top: 1px solid var(--border); }
+
+  .cr-letter-head label { display: inline-flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; font-size: 12.5px; }
+  .cr-letter-head label > span { flex-shrink: 0; }
+  .cr-letter-head .cr-check input { width: 18px; height: 18px; }
+
+  .cr-plan { overflow-wrap: anywhere; }
+  .cr-plan :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  .cr-plan-list { margin: 0; padding: 0; list-style: none; }
+  .cr-plan-list li { border-bottom: 1px solid var(--border); }
+  .cr-plan-list label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 2px; cursor: pointer; }
+  .cr-plan-list label.added { cursor: default; }
+  .cr-plan-list input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; }
+  .cr-plan-what { display: flex; flex-direction: column; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .cr-plan-what > span { color: var(--ink-2); font-size: 12.5px; }
+  .cr-plan-what > .cr-plan-need { color: var(--ink); font-weight: 600; }
+  .cr-plan-what > .cr-plan-need.done { color: var(--ok); }
+  .cr-plan .cr-link { align-self: flex-start; cursor: pointer; text-align: start; }
+
+  .cr-import { color: var(--ink); font-size: 13.5px; }
+  .cr-import h4 { margin: 12px 0 4px; font-weight: 600; }
+  .cr-import ul { margin: 0; padding-inline-start: 18px; list-style: disc; color: var(--ink-2); }
+}
+
+@media screen and (max-width: 940px) {
+  .dy-courses .dy-row { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding-block: 8px; }
+  .dy-courses .dy-state { max-width: none; }
+  .dy-courses .dy-acts { grid-column: auto; }
+}
+
+@media screen and (max-width: 767px) {
+  .cr-in { height: 40px; }
+  .cr-name { width: 100%; }
+  .dy .cr-del, .cr-rec summary { min-height: 40px; }
+  .cr-rec summary { line-height: 40px; }
+  .cr-seat { grid-template-columns: 22px minmax(0, 1fr) auto auto; row-gap: 2px; padding-inline: 10px; }
+  .cr-seat > .cr-why { grid-column: 2 / -1; grid-row: 2; }
+  .cr-line, .cr-add { padding-inline: 10px; }
+  /* أهداف اللمس */
+  .cr-line .cr-link, .cr-why-person .cr-link, .cr-plan .cr-link { min-height: 40px; }
+  .cr-seat > .cr-acts { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }
+  .cr-letter.preview-overlay { padding: 6px; }
+  .cr-letter-head { padding: 8px 10px; }
+  .cr-letter-head button, .cr-letter-head .cr-check { min-height: 40px; }
+}
+
+/* نافذة الكتاب وورقته. مقاسات الورقة خارج @media screen لأنها هي ما يُطبع */
+.cr-letter-box { width: 100%; max-width: 1000px; }
+.cr-letter-head { flex-shrink: 0; }
+.cr-letter-tools, .cr-letter-acts { min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cr-letter .preview-body { padding: 20px 24px; }
+.cr-doc { min-width: 700px; font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.6; }
+.cr-doc p { margin: 0; }
+.cr-doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 8px; margin-bottom: 8px; }
+.cr-doc-org { display: flex; gap: 10px; align-items: center; }
+.cr-doc-org img { width: 90px; height: 70px; object-fit: contain; }
+.cr-doc-ref { text-align: left; line-height: 2.2; }
+.cr-doc .cr-doc-to { font-size: 15px; font-weight: 700; }
+.cr-doc .cr-doc-subject { margin: 6px 0 10px; text-align: center; font-size: 15px; font-weight: 700; text-decoration: underline; }
+.cr-doc .cr-doc-intro { margin-bottom: 10px; }
+.cr-doc-table { width: 100%; font-size: 12px; line-height: 1.45; text-align: center; }
+.cr-doc-table :is(th, td) { padding: 4px 5px; vertical-align: middle; overflow-wrap: anywhere; }
+.cr-doc-table th { font-weight: 700; overflow-wrap: normal; }
+.cr-doc-table tr { break-inside: avoid; page-break-inside: avoid; }
+.cr-edit { white-space: pre-wrap; }
+.cr-doc-table .cr-nowrap { white-space: nowrap; }
+.cr-edit:focus { outline: 2px solid #2b6cb0; outline-offset: -2px; }
+.cr-doc-closing { break-inside: avoid; page-break-inside: avoid; }
+.cr-doc .cr-doc-thanks { margin-top: 18px; text-align: center; }
+.cr-doc .cr-doc-sign { width: 220px; margin-inline-start: auto; padding-block: 6px 56px; text-align: center; font-size: 15px; font-weight: 700; }
+.cr-doc .cr-doc-copy { font-weight: 700; text-decoration: underline; }
+
+@media print {
+  /* ما سوى الكتاب يُخفى كله، وإلا ترك غلاف التطبيق صفحة بيضاء قبله */
+  body.printing-courses > *:not(.cr-letter) { display: none !important; }
+  .cr-letter.preview-overlay .preview-body { padding: 4mm 6mm !important; }
+  .cr-doc { min-width: 0; }
+  .cr-doc-table thead { display: table-header-group; }
+}

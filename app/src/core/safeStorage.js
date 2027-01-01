@@ -2,11 +2,29 @@
 const memoryStorage = {};
 const hasMemory = (key) => Object.prototype.hasOwnProperty.call(memoryStorage, key);
 
+// ما بقي في الذاكرة لم يُكتب على الجهاز ويضيع بإغلاق الصفحة، فيُبلَّغ من يعرضه عند تغيّر الحال فقط
+const listeners = new Set();
+let reported = false;
+// تعديل لم يُكتب ثم غيّر تبويب آخر مفتاحه: هو على الشاشة وليس على الجهاز، حتى يكتب هذا التبويب المفتاح من جديد
+const overtaken = new Set();
+const SESSION_KEYS = ['currentUserName', 'devicePinLocks']; // دخول وخروج، لا تعديل يضيع
+export const hasUnsaved = () => Object.keys(memoryStorage).length > 0 || overtaken.size > 0;
+export const onUnsavedChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const report = () => {
+    if (hasUnsaved() === reported) return;
+    reported = !reported;
+    listeners.forEach(fn => fn());
+};
+
 // تبويب آخر غيّر المفتاح أو حذفه (خروج، إلغاء رمز): قيمته أحدث من نسخة الذاكرة هنا
 if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('storage', (e) => {
-        if (e.key === null) for (const k in memoryStorage) delete memoryStorage[k];
-        else delete memoryStorage[e.key];
+        for (const key of e.key === null ? Object.keys(memoryStorage) : [e.key]) {
+            if (!hasMemory(key)) continue;
+            if (memoryStorage[key] !== e.newValue && !SESSION_KEYS.includes(key)) overtaken.add(key);
+            delete memoryStorage[key];
+        }
+        report();
     });
 }
 
@@ -49,6 +67,17 @@ const writeAfterFreeing = (key, val) => {
     return false;
 };
 
+// نجحت كتابة بعد تعذّر: ربما اتسع المكان لما بقي في الذاكرة، فلا ينتظر تعديلاً جديداً عليه
+const flushMemory = () => {
+    for (const key of Object.keys(memoryStorage)) {
+        try {
+            window.localStorage.setItem(key, memoryStorage[key]);
+            delete memoryStorage[key];
+        } catch (e) { /* لم يتسع له بعد */ }
+    }
+    report();
+};
+
 export const safeStorage = {
     getItem: (key) => {
         // ما تعذّرت كتابته أحدث مما في المتصفح، فيُقرأ هو ما دامت الصفحة مفتوحة
@@ -67,19 +96,25 @@ export const safeStorage = {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.setItem(key, val);
                 delete memoryStorage[key];
+                overtaken.delete(key);
+                flushMemory();
                 return;
             }
         } catch (e) {
             if (key !== SNAPSHOTS_KEY && writeAfterFreeing(key, val)) {
                 delete memoryStorage[key];
+                overtaken.delete(key);
+                flushMemory();
                 return;
             }
             console.warn('localStorage setItem fallback:', e);
         }
         memoryStorage[key] = String(val);
+        report();
     },
     removeItem: (key) => {
         delete memoryStorage[key];
+        overtaken.delete(key);
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.removeItem(key);
@@ -87,9 +122,11 @@ export const safeStorage = {
         } catch (e) {
             console.warn('localStorage removeItem fallback:', e);
         }
+        flushMemory();
     },
     clear: () => {
         for (const k in memoryStorage) delete memoryStorage[k];
+        overtaken.clear();
         try {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.clear();
@@ -97,6 +134,7 @@ export const safeStorage = {
         } catch (e) {
             console.warn('localStorage clear fallback:', e);
         }
+        report();
     }
 };
 

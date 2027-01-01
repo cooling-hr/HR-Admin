@@ -13,12 +13,19 @@
 @media screen and (min-width: 768px) and (max-height: 619.98px) {
   .rail-item { height: 49px; padding-block: 2px; }
   .rail-icon { font-size: 19px; }
+  /* سبعة أقسام (المدير): «خروج» يبقى ظاهراً على ارتفاع 552 */
+  [data-rail]:has(ul > li:nth-child(7)) .rail-item { height: 44px; padding-block: 0; }
 }
 
 @media screen and (max-width: 767.98px) {
   :root { --tabbar-h: 66px; }
   .rail-item { font-size: 11px; }
   .rail-icon { font-size: 20px; }
+}
+
+/* سبعة أقسام (المدير) على أضيق الهواتف: «المنتسبون» أعرض من خانته */
+@media screen and (max-width: 374px) {
+  [data-rail] ul:has(> li:nth-child(7)) .rail-item { font-size: 10px; }
 }
 
 /* خط الشاشات أخف من Black كما في الرسم. الورقة والطباعة خارجها */

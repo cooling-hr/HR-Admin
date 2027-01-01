@@ -9,6 +9,7 @@ import { localDateStr } from '../../core/dates';
 import { saveDailySnapshot } from '../../core/safeStorage';
 import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
+import { coursesIO } from './coursesIO';
 
 // قفل الأقسام ميزة سحابية: كائن فارغ ثابت هنا حتى لا يتغيّر مرجعه بين الرسمات.
 const EMPTY_LOCKED_SECTIONS = {};
@@ -1112,6 +1113,7 @@ const setShowSyncModal = () => {};
     availableSnapshots,
     buildCloudBundle,
     canEdit,
+    coursesIO,
     currentUserIdRef,
     currentUserName,
     currentUserRole,

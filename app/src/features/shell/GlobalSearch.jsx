@@ -3,7 +3,7 @@ import { getTripleName, looseArabic, matchesStaffSearch, normalizeArabicForSearc
 import { localDateStr } from '../../core/dates';
 import { matchesOtherFields, matchesRecordText } from '../../domain/staffSearch';
 import { useArabicGuess, ArabicGuessHint, useSlashShortcut, isModalOpen, isFinePointer, revealFirstSearchHit } from '../../ui/SearchBox';
-import { NAV_SECTIONS, findTab, HOME, HOME_ELEMENTS } from './navSections';
+import { findTab, sectionsFor, HOME, HOME_ELEMENTS } from './navSections';
 import { searchGroups } from '../../domain/staffGroups';
 import { peopleWord, percent } from '../../domain/staffStats';
 
@@ -17,20 +17,25 @@ const PLACES = [
     { id: 'safety', icon: '🦺', label: 'السلامة' },
     { id: 'card', icon: '🪪', label: 'بطاقته' }
 ];
-const SECTION_PLACE = { attendance: 'daily', water: 'water', safety: 'safety' };
+// «مساره» يظهر والقسم المفتوح هو الدورات وحده
+const COURSES_PLACE = { id: 'courses', icon: '🎓', label: 'مساره' };
+// في «ترشيح الشهر» اختيار الاسم يجيب «لماذا» بدل فتح المسار، ورقاقة «مساره» باقية
+const WHY_PLACE = { id: 'why', icon: '❓', label: 'لماذا؟' };
+const SECTION_PLACE = { attendance: 'daily', water: 'water', safety: 'safety', courses: 'courses' };
 // النص الدلالي يقول ما يحدث عند اختيار اسم في المكان المفتوح
 const SECTION_HINT = {
     people: 'اكتب اسماً لفتح ملفه',
     attendance: 'اكتب اسماً لفتح موقفه',
     water: 'اكتب اسماً لفتح حصته من الماء',
     safety: 'اكتب اسماً لفتح تجهيزاته',
+    courses: 'اكتب اسماً لفتح مساره',
     data: 'اكتب اسم منتسب أو وظيفة'
 };
-// الوظائف: الرئيسية وعناصرها المكبَّرة وتبويبات الأقسام
-const FUNCTIONS = [
+// الوظائف: الرئيسية وعناصرها المكبَّرة وتبويبات الأقسام التي يراها صاحب هذا الدور
+const functionsFor = (role) => [
     { key: 't' + HOME.id, icon: HOME.icon, label: HOME.label, keys: HOME.keys, at: '' },
     ...Object.entries(HOME_ELEMENTS).map(([dim, [icon, label]]) => ({ key: 'e' + dim, dim, icon, label, keys: '', at: HOME.label })),
-    ...NAV_SECTIONS.flatMap(section => section.tabs.map(tab => ({ key: 't' + tab.id, id: tab.id, icon: tab.icon, label: tab.label, keys: tab.keys, at: section.label })))
+    ...sectionsFor(role).flatMap(section => section.tabs.map(tab => ({ key: 't' + tab.id, id: tab.id, icon: tab.icon, label: tab.label, keys: tab.keys, at: section.label })))
 ];
 
 const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--action)]';
@@ -38,7 +43,7 @@ const ROW = 'w-full text-right px-3 py-2 cursor-pointer focus-visible:outline fo
 // صندوق البحث الواحد في الشريط العلوي: منتسبون ومجموعات ووظائف، وتصفية الجدول المفتوح.
 // لا يُحسب شيء من المطابقات إلا والقائمة مفتوحة وفيها نص.
 export const GlobalSearch = ({ ctx }) => {
-    const { applyTableFilter, clearTableFilter, countInTable, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter } = ctx;
+    const { applyTableFilter, clearTableFilter, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter } = ctx;
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
@@ -57,13 +62,16 @@ export const GlobalSearch = ({ ctx }) => {
     const enough = (text.length >= 2 || /^\d$/.test(normalizeJobNumber(text))) && !!normalizeArabicForSearch(text);
     const listOpen = open && enough && !guess;
     const sectionId = findTab(navTab)?.section.id;
-    const place = SECTION_PLACE[sectionId] || 'file';
+    const asking = navTab === 'courses';
+    const place = asking ? 'why' : SECTION_PLACE[sectionId] || 'file';
     const sampleUnit = (org.units[3] || org.units[org.units.length - 1])?.shortName;
-    const hint = SECTION_HINT[sectionId] || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
+    const hint = (asking ? 'اكتب اسماً لتعرف سبب ترشيحه' : SECTION_HINT[sectionId]) || `اسم، أو ما تريد عدده: ${['مهندس', 'إناث', sampleUnit].filter(Boolean).join('، ')}`;
     // في الموقف اليومي يُعرض موقف اليوم المفتوح، وهو اليوم الذي يفتحه الاختيار
     const today = localDateStr();
     const day = navTab === 'daily' ? dailyReportDate : today;
     const dayLabel = day === today ? 'اليوم' : day;
+
+    const places = sectionId === 'courses' ? [...(asking ? [WHY_PLACE] : []), COURSES_PLACE, ...PLACES] : PLACES;
 
     const items = [];
     let morePeople = 0;
@@ -76,15 +84,16 @@ export const GlobalSearch = ({ ctx }) => {
             share: `${group.count} من ${stats.all.length}`
         })));
         const loose = looseArabic(text);
+        const functions = functionsFor(currentUserRole);
         const functionItem = (fn) => ({ type: 'function', key: fn.key, fn, name: fn.label });
-        const starting = loose ? FUNCTIONS.filter(fn => looseArabic(fn.label).startsWith(loose)) : [];
+        const starting = loose ? functions.filter(fn => looseArabic(fn.label).startsWith(loose)) : [];
         items.push(...starting.map(functionItem));
         if (staff.some(s => matchesOtherFields(s, text))) {
             const count = staff.filter(s => matchesRecordText(s, text)).length;
             items.push({ type: 'records', key: 'records', name: `${count} في سجلهم «${text}»` });
         }
         if (loose) {
-            items.push(...FUNCTIONS.filter(fn => !starting.includes(fn) && (looseArabic(fn.label).includes(loose) || looseArabic(fn.keys).includes(loose)))
+            items.push(...functions.filter(fn => !starting.includes(fn) && (looseArabic(fn.label).includes(loose) || looseArabic(fn.keys).includes(loose)))
                 .slice(0, MAX_OTHER_FUNCTIONS).map(functionItem));
         }
         if (findTab(navTab)?.tab.search) {
@@ -98,7 +107,7 @@ export const GlobalSearch = ({ ctx }) => {
     const done = () => { setQuery(''); setOpen(false); setActive(0); setRevealTick(t => t + 1); };
     const openPerson = (where, emp) => {
         // البطاقة نافذة: المؤشر لا يبقى في صندوق تحتها. الملف شاشة، فيبقى المؤشر لاسم تالٍ (إلا على اللمس)
-        if (where === 'card' || (where === 'file' && !isFinePointer())) inputRef.current?.blur();
+        if (where === 'card' || ((where === 'file' || where === 'why') && !isFinePointer())) inputRef.current?.blur();
         done();
         openEmployeeIn(where, emp);
     };
@@ -239,7 +248,7 @@ export const GlobalSearch = ({ ctx }) => {
                     {/* على الحاسبة بجانب الاسم بلا أيقونات، فلا يتغير ارتفاع الصف ولا تقفز الصفوف من تحت المؤشر؛ وعلى الهاتف تحته */}
                     {item.type === 'person' && on && (
                         <div className="flex flex-wrap md:flex-nowrap md:flex-shrink-0 gap-1 px-3 pb-2 md:ps-0 md:pb-0">
-                            {[...PLACES].sort((a, b) => (b.id === place) - (a.id === place)).map(p => (
+                            {[...places].sort((a, b) => (b.id === place) - (a.id === place)).map(p => (
                                 <button key={p.id} type="button" onClick={() => openPerson(p.id, item.emp)} aria-label={`${p.label}: ${item.name}`}
                                     className={`press rounded-lg px-2.5 md:px-2 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer border ${p.id === place
                                         ? 'bg-[var(--action)] text-[color:var(--on-action)] border-[color:var(--action)] hover:bg-[var(--action-hover)]'

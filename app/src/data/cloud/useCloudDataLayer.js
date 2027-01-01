@@ -9,6 +9,7 @@ import { localDateStr } from '../../core/dates';
 import { saveDailySnapshot } from '../../core/safeStorage';
 import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
+import { createCoursesIO } from './coursesIO';
 
 export function useCloudDataLayer(deps) {
   const {
@@ -2332,6 +2333,11 @@ const sessionKeyFor = (u) => {
 // صاحب الجلسة الحالية: صفّه يُظهر «أنت» بدل زر فك القفل.
 const isSelfUser = (u) => { const key = sessionKeyFor(u); return !!key && key === currentUserIdRef.current; };
 
+// مرجع ثابت لقسم الدورات (الخطّاف يعيد التحميل كلما تغيّر)، وcloudFetch يُقرأ من آخر رسم
+const cloudFetchRef = React.useRef(cloudFetch);
+cloudFetchRef.current = cloudFetch;
+const [coursesIO] = React.useState(() => createCoursesIO((url, options) => cloudFetchRef.current(url, options)));
+
   return {
     activeSessions,
     authorizeDirectWipe,
@@ -2345,6 +2351,7 @@ const isSelfUser = (u) => { const key = sessionKeyFor(u); return !!key && key ==
     cloudFetch,
     cloudSyncStatus,
     confirmSessionTakeover,
+    coursesIO,
     currentUserIdRef,
     currentUserName,
     currentUserPermissions,
