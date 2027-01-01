@@ -10,6 +10,7 @@ import { saveDailySnapshot } from '../../core/safeStorage';
 import { sanitizeOvertimeByMonth, withOvertimeMonth } from '../../domain/overtimeMonths';
 import { withFixedHolidays } from '../../domain/holidays';
 import { createCoursesIO } from './coursesIO';
+import { loginEmailOf } from './loginEmail';
 
 export function useCloudDataLayer(deps) {
   const {
@@ -960,12 +961,17 @@ const handleSaveUser = async (e) => {
             alert('⚠️ يرجى إدخال كلمة مرور من 6 أحرف على الأقل لإنشاء حساب هذا المستخدم!');
             return;
         }
-        const localPart = userFormLocalPart.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
-        if (!localPart) {
-            alert('⚠️ يرجى إدخال اسم الدخول بأحرف إنجليزية (مثال: fatima) — يُستخدم بريداً تقنياً للحساب، لذا يجب أن يكون سهل الحفظ والكتابة.');
+        // شاشة الدخول لا تقصّ كلمة المرور، فلا تُقصّ هنا بصمت
+        if (password !== userFormPassword) {
+            alert('⚠️ في أول كلمة المرور أو آخرها مسافة. احذفها ثم أعد الحفظ.');
             return;
         }
-        const autoEmail = localPart + '@hr-cooling.local';
+        const autoEmail = loginEmailOf(userFormLocalPart);
+        if (!autoEmail) {
+            alert('⚠️ اسم الدخول كلمة إنجليزية واحدة بلا مسافات (مثال: fatima). يُقبل فيها الرقم والنقطة والشرطة بين الحروف.');
+            return;
+        }
+        const localPart = autoEmail.split('@')[0];
         try {
             targetUid = await signUpWithEmail(autoEmail, password);
         } catch (err) {

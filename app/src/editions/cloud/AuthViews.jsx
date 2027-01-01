@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '../../ui/Button';
 import { ModalHeader } from '../../ui/ModalHeader';
+import { loginEmailOf } from '../../data/cloud/loginEmail';
 
 // كتل الواجهة الخاصة بالنسخة السحابية وحدها. كل مكوّن يستقبل prop واحداً اسمه ctx
 // يحوي ما تقرأه الكتلة من نطاق StaffSystem — اصطلاح موحَّد فلا قوائم props طويلة.
@@ -521,6 +522,7 @@ export const LoginFields = ({ ctx }) => {
 // وأولوية الجلسة عند دخول الحساب نفسه من جهازين. لا مقابل لها في الأوفلاين.
 export const UserCredentialFields = ({ ctx }) => {
     const { editingUserId, userFormManualUid, setUserFormManualUid, userFormUid, setUserFormUid, userFormLocalPart, setUserFormLocalPart, userFormPassword, setUserFormPassword, userFormPriority, setUserFormPriority } = ctx;
+    const loginEmail = loginEmailOf(userFormLocalPart);
     return (
         <>
         <div className="md:col-span-3 space-y-1">
@@ -550,8 +552,13 @@ export const UserCredentialFields = ({ ctx }) => {
                         onChange={(e) => setUserFormLocalPart(e.target.value)}
                         placeholder="مثال: fatima"
                         dir="ltr"
+                        aria-describedby="loginEmailPreview"
                         className="w-full bg-white border border-amber-400 focus:border-indigo-600 rounded-xl px-3 py-2 text-[11px] font-mono font-bold text-indigo-900 text-center outline-none focus:ring-2 focus:ring-indigo-500 transition shadow-sm"
                     />
+                    <p id="loginEmailPreview" className="text-[11px] font-bold text-[color:var(--ink-2)] break-all">
+                        {loginEmail ? <>بريد الدخول: <bdi className="text-[color:var(--ink)]">{loginEmail}</bdi></>
+                            : userFormLocalPart.trim() ? 'كلمة إنجليزية واحدة بلا مسافات' : 'اكتب الاسم وحده، والنظام يكمل البريد'}
+                    </p>
                     <label className="block text-[11px] font-black text-slate-700">🔑 كلمة مرور الحساب الجديد:</label>
                     <input
                         type="text"
