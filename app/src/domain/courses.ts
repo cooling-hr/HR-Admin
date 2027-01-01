@@ -16,13 +16,14 @@ export interface CourseEntry { id: string; courseId?: string; month?: string; na
 export interface PersonRecord { jobNumber: string; name: string; gradeDate: string; gradeOfDate: number; gradeOverride?: { title: string; grade: number }; courses: CourseEntry[] }
 export interface MonthCourse { id: string; name: string; cat: CourseCat; from: string; to: string; place: string; online: boolean; seats: number; grades: string }
 export interface MonthRecord { courses: MonthCourse[]; picks: Record<string, { added: string[]; removed: string[] }>; minPct: number; approvedAt: string }
-export interface CoursesData { rev: number; people: Record<string, PersonRecord>; months: Record<string, MonthRecord> }
+// plan: دورات الخطة السنوية المستوردة، تُنسخ منها إلى الأشهر
+export interface CoursesData { rev: number; people: Record<string, PersonRecord>; months: Record<string, MonthRecord>; plan: MonthCourse[] }
 export interface CoursePerson { emp: Employee; record: PersonRecord | null; grade: number; gradeDate: string; promoted: boolean; pct: number | null; due: string; slots: Slot[]; manualKind?: ManualKind }
 export type ManualKind = 'عقد' | 'حرفي' | 'بلا عنوان وظيفي';
 export interface Slot { label: string; cats: CourseCat[]; state: 'done' | 'nominated' | 'missing'; entry?: CourseEntry }
 export interface Nominee { person: CoursePerson; manual: boolean; reason: string }
 
-export const EMPTY_COURSES: CoursesData = { rev: 0, people: {}, months: {} };
+export const EMPTY_COURSES: CoursesData = { rev: 0, people: {}, months: {}, plan: [] };
 
 // سنوات البقاء في الدرجة قبل الترقية
 export const YEARS_REQUIRED: Record<number, number> = { 7: 4, 6: 4, 5: 5, 4: 5, 3: 5, 2: 5 };
@@ -431,11 +432,13 @@ const personOf = (p: Raw, key: string): PersonRecord => {
     };
 };
 
+const courseOf = (c: Raw, fallbackId: string): MonthCourse => ({
+    id: str(c.id) || fallbackId, name: str(c.name), cat: catOf(c.cat, str(c.name)), from: str(c.from), to: str(c.to),
+    place: str(c.place), online: !!c.online, seats: num(c.seats), grades: str(c.grades),
+});
+
 const monthOf = (m: Raw, key: string): MonthRecord => ({
-    courses: listOf(m.courses).map((c, i) => ({
-        id: str(c.id) || `${key}_${i}`, name: str(c.name), cat: catOf(c.cat, str(c.name)), from: str(c.from), to: str(c.to),
-        place: str(c.place), online: !!c.online, seats: num(c.seats), grades: str(c.grades),
-    })),
+    courses: listOf(m.courses).map((c, i) => courseOf(c, `${key}_${i}`)),
     picks: Object.fromEntries(entriesOf(m.picks).map(([id, p]) => [id, { added: idsOf(p.added), removed: idsOf(p.removed) }])),
     minPct: num(m.minPct),
     approvedAt: str(m.approvedAt),
@@ -447,6 +450,7 @@ export const sanitizeCoursesData = (raw: unknown): CoursesData => {
         rev: num(d.rev),
         people: Object.fromEntries(entriesOf(d.people).map(([k, p]) => [k, personOf(p, k)])),
         months: Object.fromEntries(entriesOf(d.months).map(([k, m]) => [k, monthOf(m, k)])),
+        plan: listOf(d.plan).map((c, i) => courseOf(c, `plan_${i}`)),
     };
 };
 
@@ -649,6 +653,33 @@ export const removeApproved = (data: CoursesData, monthKey: string, courseId: st
     return updateMonth(next, monthKey, month => changePick(month, courseId, p => ({
         added: p.added, removed: p.removed.includes(empId) ? p.removed : [...p.removed, empId],
     })));
+};
+
+// ===== الخطة السنوية =====
+
+export const setPlan = (data: CoursesData, plan: MonthCourse[]): CoursesData => ({ ...data, plan });
+
+// مضافة إلى الشهر: الاسم والتاريخان والمكان نفسها. المعرّف لا يصلح، فالاستيراد الثاني يولّد غيره
+const sameCourse = (a: MonthCourse, b: MonthCourse): boolean =>
+    norm(a.name) === norm(b.name) && a.from === b.from && a.to === b.to && norm(a.place) === norm(b.place);
+
+export interface PlanRow { course: MonthCourse; added: boolean; inside: CoursePerson[]; outside: CoursePerson[] }
+
+// دورات الخطة التي تبدأ في الشهر، الأكثر مستحقين أولاً. المستحق من يقبله الترشيح ويبلغ الحد الأدنى للشهر
+export const planRows = (data: CoursesData, key: string, people: CoursePerson[]): PlanRow[] => {
+    const month = monthRecord(data, key);
+    return data.plan.filter(c => c.from.slice(0, 7) === key).map(course => {
+        const due = people
+            .filter(p => nominationReason(p, course, false).ok && !(month.minPct > 0 && (p.pct ?? 0) < month.minPct))
+            .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+        return {
+            course,
+            added: month.courses.some(c => sameCourse(c, course)),
+            inside: due.filter(p => inTarget(course, p.grade)),
+            outside: due.filter(p => !inTarget(course, p.grade)),
+        };
+    }).sort((a, b) => b.inside.length - a.inside.length || b.outside.length - a.outside.length
+        || a.course.from.localeCompare(b.course.from) || a.course.name.localeCompare(b.course.name, 'ar'));
 };
 
 // ===== تأكيد المشاركة =====

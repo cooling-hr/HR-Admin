@@ -93,6 +93,16 @@
   .cr-letter-head label > span { flex-shrink: 0; }
   .cr-letter-head .cr-check input { width: 18px; height: 18px; }
 
+  .cr-plan-list { margin: 0; padding: 0; list-style: none; }
+  .cr-plan-list li { border-bottom: 1px solid var(--border); }
+  .cr-plan-list label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 2px; cursor: pointer; }
+  .cr-plan-list label.added { cursor: default; }
+  .cr-plan-list input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; }
+  .cr-plan-what { display: flex; flex-direction: column; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .cr-plan-what > span { color: var(--ink-2); font-size: 12.5px; }
+  .cr-plan-what > .cr-plan-need { color: var(--ink); font-weight: 600; }
+  .cr-plan .cr-link { align-self: flex-start; cursor: pointer; }
+
   .cr-import { color: var(--ink); font-size: 13.5px; }
   .cr-import h4 { margin: 12px 0 4px; font-weight: 600; }
   .cr-import ul { margin: 0; padding-inline-start: 18px; list-style: disc; color: var(--ink-2); }
@@ -113,7 +123,7 @@
   .cr-seat > .cr-why { grid-column: 2 / -1; grid-row: 2; }
   .cr-line, .cr-add { padding-inline: 10px; }
   /* أهداف اللمس */
-  .cr-line .cr-link, .cr-why-person .cr-link { min-height: 40px; }
+  .cr-line .cr-link, .cr-why-person .cr-link, .cr-plan .cr-link { min-height: 40px; }
   .cr-seat > .cr-acts { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }
   .cr-letter.preview-overlay { padding: 6px; }
   .cr-letter-head { padding: 8px 10px; }

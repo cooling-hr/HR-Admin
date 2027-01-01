@@ -15,6 +15,7 @@ import { CourseCard } from './CourseCard';
 import { CourseForm } from './CourseForm';
 import { ConfirmAttendance } from './ConfirmAttendance';
 import { CourseLetterModal } from './CourseLetterModal';
+import { PlanModal } from './PlanModal';
 import { CoursesGate, SaveState } from './CoursesGate';
 
 const MIN_PCTS = [0, 50, 60, 70, 80, 90];
@@ -41,6 +42,7 @@ export const MonthScreen = ({ ctx }) => {
     const { courses, staffToday, month, setMonth, search, openEmployeeIn, deniedNote, org, BOC_LOGO_DATA_URI, currentUserName } = ctx;
     const [form, setForm] = React.useState(null);
     const [adding, setAdding] = React.useState(null);
+    const [plan, setPlanOpen] = React.useState(false);
     const openerRef = React.useRef(null);
     // لقطة المنتسبين لحظة فتح الكتاب، وnull والنافذة مغلقة
     const [letter, setLetter] = React.useState(null);
@@ -80,6 +82,15 @@ export const MonthScreen = ({ ctx }) => {
             if (el?.isConnected && el !== document.body) el.focus();
             else focusLater(fallback, '[data-new-course]');
         }, 30);
+    };
+    const openPlan = () => {
+        openerRef.current = { el: document.activeElement, fallback: '[data-plan]' };
+        setPlanOpen(true);
+    };
+    const closePlan = () => {
+        setPlanOpen(false);
+        const { el } = openerRef.current || {};
+        setTimeout(() => { if (el?.isConnected && el !== document.body) el.focus(); else focusLater('[data-plan]'); }, 30);
     };
     const saveForm = (list) => {
         if (!write(d => saveCourses(d, month, list))) return false;
@@ -200,6 +211,7 @@ export const MonthScreen = ({ ctx }) => {
                             {listed && <button type="button" className="tb-btn" data-letter="" data-keep-focus="" onClick={openLetter}><span aria-hidden="true">📄 </span>الكتاب الرسمي</button>}
                             {approved && <span className="cr-approved"><span aria-hidden="true">✔ </span>معتمد <bdi>{record.approvedAt}</bdi></span>}
                             <button type="button" className="tb-btn" data-new-course="" data-keep-focus="" onClick={() => openForm(null, 'one')}><span aria-hidden="true">➕ </span>دورة</button>
+                            <button type="button" className="tb-btn" data-plan="" data-keep-focus="" onClick={openPlan}><span aria-hidden="true">📘 </span>من الخطة</button>
                             {!approved && <label className="cr-min">
                                 <span>الحد الأدنى للنسبة</span>
                                 <select className="cr-in" value={record.minPct}
@@ -236,8 +248,9 @@ export const MonthScreen = ({ ctx }) => {
                 )) : (
                     <div className="dy-card cr-fail">
                         <p><b>لا دورات في {monthLabelAr(month)}</b></p>
-                        <p>أضف دورة أو الصق أسطرها من Excel، فيظهر المرشحون لكل دورة فوراً.</p>
+                        <p>اخترها من الخطة السنوية، أو أضف دورة، أو الصق أسطرها من Excel، فيظهر المرشحون لكل دورة فوراً.</p>
                         <span className="cr-empty-acts">
+                            <button type="button" className="tb-btn" onClick={openPlan}><span aria-hidden="true">📘 </span>من الخطة</button>
                             <button type="button" className="tb-btn" onClick={() => openForm(null, 'one', '[data-new-course]')}><span aria-hidden="true">➕ </span>دورة</button>
                             <button type="button" className="tb-btn" onClick={() => openForm(null, 'paste', '[data-new-course]')}>لصق من Excel</button>
                         </span>
@@ -245,6 +258,7 @@ export const MonthScreen = ({ ctx }) => {
                 )}
             </CoursesGate>
             {letter && ready && <CourseLetterModal ctx={{ courses, month, people: letter, staffToday, org, BOC_LOGO_DATA_URI, currentUserName, close: closeLetter }} />}
+            {plan && ready && <PlanModal ctx={{ month, data: courses.data, people, write, close: closePlan }} />}
             {form && ready && <CourseForm ctx={{ month, course: form.course, startTab: form.tab, save: saveForm, close: closeForm }} />}
         </div>
     );
