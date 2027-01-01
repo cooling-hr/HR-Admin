@@ -20,7 +20,7 @@ const todayLabel = () => {
 // الشريط العلوي: تبويبات القسم والبحث وشارة الحفظ، وفي الرئيسية لوحة التاريخ.
 // الحالة في StaffSystem؛ هذا المكوّن يرسم فقط ويستلم ما يحتاجه عبر ctx صريح. يُرسم دائماً فيبقى --nav-h صحيحاً.
 export const TopBar = ({ ctx }) => {
-    const { AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
+    const { AuthViews, applyTableFilter, canCourses, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff, stats, syncStatus, tableFilter } = ctx;
     const tabsRef = React.useRef(null);
     const rowRef = React.useRef(null);
     const markerRef = React.useRef(null);
@@ -123,7 +123,7 @@ export const TopBar = ({ ctx }) => {
                 <div className={section
                     ? 'order-1 md:order-3 flex flex-1 min-w-[6rem] md:flex-[0_999_310px] md:min-w-[170px] md:ms-auto py-2 md:py-0'
                     : 'order-2 flex w-full pb-2 md:pb-0 md:flex-1 md:min-w-0 md:max-w-[560px] md:mx-auto'}>
-                    <GlobalSearch ctx={{ applyTableFilter, clearTableFilter, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
+                    <GlobalSearch ctx={{ applyTableFilter, canCourses, clearTableFilter, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, navTab, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, staff, stats, tableFilter }} />
                 </div>
                 {!section && (
                     <div className="order-1 md:order-3 flex flex-shrink-0 items-center gap-1.5 my-2 md:my-0 rounded-[10px] px-[14px] py-[5px] text-xs md:text-sm font-semibold whitespace-nowrap bg-[var(--day)] text-[color:var(--day-ink)]" title={occasion?.title}>

@@ -3,10 +3,10 @@
 // ما بين «» يظهر غامقاً، فأسماء الأزرار تُكتب بينهما كما هي على الشاشة. تغيير زر في شاشة = تغيير اسمه هنا.
 // ما يخص النسخة (الحفظ والدخول والحسابات) في editionTexts.help، وما يخص الجهة من org.
 
-const startTopics = (org, help, admin) => [
+const startTopics = (org, help, courses) => [
     {
         id: 'start', icon: '🧭', label: 'كيف يعمل النظام',
-        lead: `كل عمل في مكان واحد. الشريط الجانبي فيه ${admin ? 'سبعة' : 'ستة'} أقسام، وتبويبات كل قسم في أعلى الشاشة، والبحث بجانبها في كل الشاشات.`,
+        lead: `كل عمل في مكان واحد. الشريط الجانبي فيه ${courses ? 'سبعة' : 'ستة'} أقسام، وتبويبات كل قسم في أعلى الشاشة، والبحث بجانبها في كل الشاشات.`,
         tasks: [
             { q: 'ماذا في كل قسم؟', list: [
                 `🏠 «الرئيسية»: أعداد ${org.terms.the} ووحداتها. للعرض فقط، ولا يُسجَّل فيها شيء.`,
@@ -14,7 +14,7 @@ const startTopics = (org, help, admin) => [
                 '🕒 «الدوام»: موقف كل يوم، والإجازات والدورات، وضبط الوقت، والإضافي، والمناوبون.',
                 '💧 «الماء»: من يستلم هذا الشهر، ومن استُبعد وسببه، والمذكرة.',
                 '🦺 «السلامة»: من جُهّز ومتى، والمقاسات.',
-                ...(admin ? ['🎓 «الدورات»: مرشحو كل شهر وكتابهم، ومسار ترقية كل منتسب. يظهر لك وحدك.'] : []),
+                ...(courses ? ['🎓 «الدورات»: مرشحو كل شهر وكتابهم، ومسار ترقية كل منتسب.'] : []),
                 '💾 «البيانات»: النسخة الاحتياطية، والاستيراد من ملف.'
             ] },
             { q: 'ماذا أفعل كل صباح؟', steps: [
@@ -64,7 +64,7 @@ const startTopics = (org, help, admin) => [
     { id: 'save', icon: '☁️', label: 'الحفظ والدخول', ...help.save }
 ];
 
-// للمدير وحده، كالقسم نفسه (adminOnly في navSections)
+// لصاحب القسم وحده، كالقسم نفسه (coursesOnly في navSections)
 const coursesTopic = {
     id: 'courses', icon: '🎓', label: 'الدورات', tabs: ['courses', 'courses-path'],
     lead: 'من يُرشَّح لدورات كل شهر ولماذا، وما ينقص كل منتسب لترقيته. الأسماء والعناوين من الملاك كما هو اليوم، ولا يُكتب فيه شيء.',
@@ -95,7 +95,7 @@ const coursesTopic = {
     ]
 };
 
-const sectionTopics = (org, admin) => [
+const sectionTopics = (org, courses) => [
     {
         id: 'home', icon: '🏠', label: 'الرئيسية', tabs: ['home'],
         lead: `تجيب عن سؤال «كم؟» في ${org.terms.the} كلها.`,
@@ -251,7 +251,7 @@ const sectionTopics = (org, admin) => [
             { q: 'لماذا لا يظهر منتسب؟', a: 'ابحث عن اسمه، فيُذكر سبب عدم شموله.' }
         ]
     },
-    ...(admin ? [coursesTopic] : []),
+    ...(courses ? [coursesTopic] : []),
     {
         id: 'files', icon: '📁', label: 'استيراد وتصدير', tabs: ['files'],
         lead: 'النسخة الاحتياطية، ونقل البيانات من ملف.',
@@ -277,9 +277,9 @@ const systemTopics = (org, help) => [
     }
 ];
 
-export const helpGroups = (org, help, role) => [
-    { label: 'ابدأ من هنا', topics: startTopics(org, help, role === 'admin') },
-    { label: 'الشاشات', topics: sectionTopics(org, role === 'admin') },
+export const helpGroups = (org, help, courses) => [
+    { label: 'ابدأ من هنا', topics: startTopics(org, help, courses) },
+    { label: 'الشاشات', topics: sectionTopics(org, courses) },
     { label: 'النظام', topics: systemTopics(org, help) }
 ];
 

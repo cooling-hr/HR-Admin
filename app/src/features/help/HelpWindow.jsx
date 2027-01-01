@@ -18,9 +18,9 @@ const Answer = ({ task }) => (
 // دليل النظام و«حول النظام». تفتحه «مساعدة» في الشريط العلوي على موضوع الشاشة المفتوحة. نصوصه في helpTopics.js.
 // الموضوع المعروض حالة محلية: لا يحتاجه غير هذه النافذة.
 export const HelpWindow = ({ ctx }) => {
-    const { AuthViews, appVersion, buildLabel, currentUserRole, navTab, onClose, org } = ctx;
+    const { AuthViews, appVersion, buildLabel, canCourses, currentUserRole, navTab, onClose, org } = ctx;
     const { help, editionLabel } = AuthViews.editionTexts;
-    const groups = React.useMemo(() => helpGroups(org, help, currentUserRole), [org, help, currentUserRole]);
+    const groups = React.useMemo(() => helpGroups(org, help, canCourses), [org, help, canCourses]);
     const [topicId, setTopicId] = React.useState(() => helpTopicOf(groups, navTab));
     // انتهاء الجلسة والنافذة مفتوحة يُسقط مواضيع المدير، فيُعرض الأول بدل موضوع غير موجود
     const topics = groups.flatMap(g => g.topics);

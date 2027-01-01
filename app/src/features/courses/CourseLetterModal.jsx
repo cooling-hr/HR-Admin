@@ -43,7 +43,10 @@ export const CourseLetterModal = ({ ctx }) => {
     const [email, setEmail] = React.useState(false);
     const [only, setOnly] = React.useState('');
     // اسم الحساب قد يتبعه دوره بين قوسين، ولا يُطبع في كتاب رسمي
-    const [preparer, setPreparer] = React.useState(() => safeStorage.getItem(PREPARER_KEY) ?? String(currentUserName || '').replace(/\s*\([^)]*\)\s*$/, ''));
+    // لكل حساب اسمه. المفتاح القديم بلا حساب كان للمدير
+    const preparerKey = courses.uid ? `${PREPARER_KEY}_${courses.uid}` : PREPARER_KEY;
+    const [preparer, setPreparer] = React.useState(() => safeStorage.getItem(preparerKey) ?? (courses.isAdmin ? safeStorage.getItem(PREPARER_KEY) : null)
+        ?? String(currentUserName || '').replace(/\s*\([^)]*\)\s*$/, ''));
     const [edits] = React.useState(() => new Map());
     const paperRef = React.useRef(null);
     const boxRef = React.useRef(null);
@@ -102,19 +105,29 @@ export const CourseLetterModal = ({ ctx }) => {
         const body = [...paperRef.current.querySelectorAll('tbody tr')].map(tr => [...tr.cells].map(td => td.innerText.replace(/\n+$/, '')));
         downloadWord(`ترشيح_الدورات_${month}.doc`, buildWordDoc({ org, logo: BOC_LOGO_DATA_URI, subject, intro, headers, rows: body, preparer: signed }));
     };
-    // يُعتمد ما في الورقة: الاقتراح من لقطة المنتسبين لحظة فتحها
-    const approve = (then) => {
-        if (busy.current) return;
-        if (courses.saveState === 'conflict') { alert('لم تُعتمد القائمة: تغيّرت بيانات الدورات من جهاز آخر. أغلق النافذة واختر من شريط التعارض.'); return; }
+    // لا يخرج كتاب قبل وصول الحفظ
+    const issue = async (then) => {
         busy.current = true;
-        if (!courses.update(data => approveMonth(data, month, people, localDateStr()))) {
+        if (!await courses.saveNow()) {
             busy.current = false;
-            alert('لم تُعتمد القائمة: بيانات الدورات لم تكتمل قراءتها بعد.');
+            if (paperRef.current) alert('لم يصل الحفظ، فلا يخرج الكتاب. تحقق من الاتصال ومن شريط التنبيه، ثم أعد المحاولة.');
             return;
         }
         // بعد رسم الأزرار الجديدة؛ نص الورقة نفسه في الحالتين
         // أُغلقت النافذة قبلها: لا طباعة، وإلا طُبعت شاشة النظام
         setTimeout(() => { busy.current = false; if (paperRef.current) then(); }, 60);
+    };
+    const output = (then) => { if (!busy.current) issue(then); };
+    // يُعتمد ما في الورقة: الاقتراح من لقطة المنتسبين لحظة فتحها
+    const approve = (then) => {
+        if (busy.current) return;
+        if (courses.saveState === 'conflict') { alert('لم تُعتمد القائمة: تغيّرت بيانات الدورات من جهاز آخر. أغلق النافذة واختر من شريط التعارض.'); return; }
+        if (courses.whyNot()) { alert(courses.whyNot()); return; }
+        if (!courses.update(data => approveMonth(data, month, people, localDateStr()))) {
+            alert('لم تُعتمد القائمة: بيانات الدورات لم تكتمل قراءتها بعد.');
+            return;
+        }
+        issue(then);
     };
 
     return ReactDOM.createPortal(
@@ -128,7 +141,7 @@ export const CourseLetterModal = ({ ctx }) => {
                     </div>
                     <div className="cr-letter-tools">
                         <label><span>مُعِدّ الورقة</span>
-                            <input type="text" className="cr-in" value={preparer} onChange={(e) => { setPreparer(e.target.value); safeStorage.setItem(PREPARER_KEY, e.target.value); }} />
+                            <input type="text" className="cr-in" value={preparer} onChange={(e) => { setPreparer(e.target.value); safeStorage.setItem(preparerKey, e.target.value); }} />
                         </label>
                         <label className="cr-check"><input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} />البريد الإلكتروني</label>
                         {approved && withRows.length > 1 && (
@@ -143,8 +156,8 @@ export const CourseLetterModal = ({ ctx }) => {
                     <div className="cr-letter-acts">
                         {approved ? (
                             <>
-                                <Button variant="primary" onClick={print} disabled={!rows.length}>طباعة</Button>
-                                <Button variant="secondary" onClick={word} disabled={!rows.length}>Word</Button>
+                                <Button variant="primary" onClick={() => output(print)} disabled={!rows.length}>طباعة</Button>
+                                <Button variant="secondary" onClick={() => output(word)} disabled={!rows.length}>Word</Button>
                             </>
                         ) : (
                             <>

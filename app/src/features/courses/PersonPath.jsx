@@ -32,7 +32,9 @@ export const PersonPath = ({ ctx }) => {
 
     const write = (fn) => {
         view.markTouched(emp.id);
-        return courses.update(fn);
+        const ok = courses.update(fn);
+        if (!ok && courses.whyNot()) alert(courses.whyNot());
+        return ok;
     };
     const counting = new Set(p.slots.map(s => s.entry?.id));
     const missing = p.slots.filter(s => s.state === 'missing');

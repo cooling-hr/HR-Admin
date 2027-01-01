@@ -67,11 +67,25 @@ export const MonthScreen = ({ ctx }) => {
 
     const write = (fn) => {
         const ok = courses.update(fn);
-        if (!ok) alert('لم يُحفظ شيء: بيانات الدورات لم تكتمل قراءتها بعد.');
+        if (!ok) alert(courses.whyNot() || 'لم يُحفظ شيء: بيانات الدورات لم تكتمل قراءتها بعد.');
         return ok;
     };
+    // قبل فتح نموذج أو سؤال: لا يُملأ ما لن يُحفظ
+    const may = () => {
+        const why = courses.whyNot();
+        if (why) alert(why);
+        return !why;
+    };
+    React.useEffect(() => {
+        if (!courses.stale || !(form || plan || letter)) return;
+        setForm(null);
+        setPlanOpen(false);
+        setLetter(null);
+        alert('تغيّرت بيانات الدورات منذ تركت التعديل، فأُغلقت النافذة. افتحها من جديد.');
+    }, [courses.stale]);
 
     const openForm = (course, tab, fallback) => {
+        if (!may()) return;
         openerRef.current = { el: document.activeElement, fallback };
         setForm({ course, tab });
     };
@@ -84,6 +98,7 @@ export const MonthScreen = ({ ctx }) => {
         }, 30);
     };
     const openPlan = () => {
+        if (!may()) return;
         openerRef.current = { el: document.activeElement, fallback: '[data-plan]' };
         setPlanOpen(true);
     };
@@ -103,6 +118,7 @@ export const MonthScreen = ({ ctx }) => {
             alert(`لا تُحذف دورة «${course.name}» وفيها أسماء معتمدة.\nارفع أسماءها أو ألغِ الاعتماد من «⋯» أعلى الشاشة.`);
             return;
         }
+        if (!may()) return;
         if (!confirm(`حذف دورة «${course.name}» من ${monthLabelAr(month)}؟\nيُحذف معها ما أضفته ورفعته فيها.`)) return;
         if (write(d => removeCourse(d, month, course.id))) focusLater('[data-new-course]');
     };
@@ -115,6 +131,7 @@ export const MonthScreen = ({ ctx }) => {
     // يثبّته في الدورة. مقعده اليدوي المتقاطع يمنع، والمقترح المتقاطع ينتقل منه،
     // وما لا يتقاطع يُثبَّت معها، وإلا سقط منه لأن اليدوي يسبق الاقتراح
     const pin = (course, person, question) => {
+        if (!may()) return;
         const name = getThreeName(person.emp.name);
         const others = otherSeats(course, person);
         const crossing = others.filter(o => coursesOverlap(o, course));
@@ -166,6 +183,7 @@ export const MonthScreen = ({ ctx }) => {
     };
 
     const unapprove = () => {
+        if (!may()) return;
         if (!unapproveMonth(courses.data, month)) { alert('لا يُلغى الاعتماد: تأكدت مشاركة أو غياب بعض الأسماء.'); return; }
         if (!confirm(`إلغاء اعتماد قائمة ${monthLabelAr(month)}؟\nيُعاد حساب الاقتراح من الملاك الحالي.`)) return;
         if (write(d => unapproveMonth(d, month))) focusLater('[data-letter]', '[data-new-course]');

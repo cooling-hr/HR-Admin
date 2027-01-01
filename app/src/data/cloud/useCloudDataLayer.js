@@ -562,8 +562,8 @@ const handleLogin = async (e) => {
 
     // بعد نجاح دخول كامل ببريد وكلمة مرور فعلياً (لا حين توقّف الأمر عند مطالبة
     // بإنهاء جلسة جهاز آخر) اعرض إتاحة رمز رباعي لهذا الجهاز — لا يُعرض بعد دخول
-    // بالرمز نفسه (يملكه أصلاً)، ولا لحساب الاطلاع (بلا فائدة تُذكر)
-    if (loggedIn && targetUser.role !== 'viewer' && !hasUsableDevicePinLock(targetUser.id) && !safeStorage.getItem('pinOfferDeclined_' + targetUser.id)) {
+    // بالرمز نفسه (يملكه أصلاً)، ولا لحساب الاطلاع (بلا فائدة تُذكر) إلا من يعمل على الدورات
+    if (loggedIn && (targetUser.role !== 'viewer' || targetUser.permissions.courses === true) && !hasUsableDevicePinLock(targetUser.id) && !safeStorage.getItem('pinOfferDeclined_' + targetUser.id)) {
         setPendingPinOfferUser(targetUser);
         setShowSetPinOffer(true);
     }
@@ -827,6 +827,8 @@ const handleLogout = () => {
     // مشترك، خروج الموظف ليُسلّم الجهاز لزميله يجب ألا يُجبره على دخول كامل في دوره
     // القادم. جلسته محفوظة داخل تسجيله هو (لا في الجلسة الفاعلة التي تُمسح الآن)،
     // ومن أراد إلغاء وصوله السريع فعلاً فزرّ «إلغاء رمزي» موجود لذلك صراحةً.
+    // قبل محو الجلسة: قسم الدورات يحفظ المعلّق ويترك الدور بها
+    coursesIO.signingOut();
     signOutFirebase();
     currentUserIdRef.current = null;
     currentSessionIdRef.current = null;
@@ -1002,7 +1004,7 @@ const handleSaveUser = async (e) => {
     const permsToSave = (userFormRole === 'admin' || userFormRole === 'manager')
         ? { dailyReport: true, staffMaster: true, safety: true, evaluation: true }
         : userFormRole === 'viewer'
-            ? { dailyReport: false, staffMaster: false, safety: false, evaluation: false }
+            ? { dailyReport: false, staffMaster: false, safety: false, evaluation: false, courses: userFormPerms.courses === true }
             : userFormPerms;
 
     if (editingUserId) {
@@ -1027,7 +1029,9 @@ const handleSaveUser = async (e) => {
     safeStorage.setItem('systemUsersList', JSON.stringify(updatedUsers));
 
     // مصدر الحقيقة للصلاحيات هو عقدة roles/{uid} السحابية — تُقرأ عند كل تسجيل دخول
-    cloudFetch(`${FIREBASE_ROLES_URL}/${targetUid}.json`, {
+    // الحساب المعطَّل لا تُكتب عقدته، وإلا عاد قادراً على الدخول. تُكتب عند إعادة التفعيل
+    const disabled = editingUserId && updatedUsers.find(u => u.id === editingUserId)?.active === false;
+    if (!disabled) cloudFetch(`${FIREBASE_ROLES_URL}/${targetUid}.json`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, role: userFormRole, editPriority: priorityToSave, permissions: permsToSave })
@@ -1085,12 +1089,14 @@ const handleEditUserClick = (u) => {
     setUserFormLocalPart('');
     setUserFormManualUid(true);
     setUserFormPriority(String(u.editPriority || 99));
-    setUserFormPerms(u.permissions || {
+    const stored = u.permissions || {
         dailyReport: true,
         staffMaster: u.role === 'admin',
         safety: u.role === 'admin',
         evaluation: u.role === 'admin'
-    });
+    };
+    // المُدخل القديم بلا صلاحيات يملك الموقف اليومي ضمناً: تُثبَّت، فلا يفقده بإضافة خانة
+    setUserFormPerms(u.role === 'operator' && !Object.keys(stored).length ? { dailyReport: true } : stored);
     // تمرير الشاشة فورياً وسلساً للأعلى إلى حقول التعديل والتركيز عليها تلقائياً
     setTimeout(() => {
         const scrollContainer = document.getElementById('userModalScrollBody');
@@ -2334,9 +2340,19 @@ const sessionKeyFor = (u) => {
 const isSelfUser = (u) => { const key = sessionKeyFor(u); return !!key && key === currentUserIdRef.current; };
 
 // مرجع ثابت لقسم الدورات (الخطّاف يعيد التحميل كلما تغيّر)، وcloudFetch يُقرأ من آخر رسم
-const cloudFetchRef = React.useRef(cloudFetch);
-cloudFetchRef.current = cloudFetch;
-const [coursesIO] = React.useState(() => createCoursesIO((url, options) => cloudFetchRef.current(url, options)));
+const coursesAuthRef = React.useRef(null);
+coursesAuthRef.current = async () => {
+    // القفل المغلق يُردّ 401 محلياً في cloudFetch، وليس رفضاً من الخادم
+    if (!pinGateOpenRef.current) throw new Error('pin');
+    return refreshIdTokenIfNeeded();
+};
+const [coursesIO] = React.useState(() => createCoursesIO({
+    session: () => coursesAuthRef.current(),
+    storedSession: getStoredAuth,
+    fetchAs: (session, url, options) => fetchWithTimeout(`${url}${url.includes('?') ? '&' : '?'}auth=${session.idToken}`, options),
+}));
+// المدير، ومن منحه المدير خانة «الدورات»
+const canCourses = currentUserRole === 'admin' || (!!currentUserRole && currentUserPermissions?.courses === true);
 
   return {
     activeSessions,
@@ -2346,6 +2362,7 @@ const [coursesIO] = React.useState(() => createCoursesIO((url, options) => cloud
     availableSnapshots,
     buildCloudBundle,
     cancelSessionTakeover,
+    canCourses,
     canEdit,
     clearDevicePinLock,
     cloudFetch,

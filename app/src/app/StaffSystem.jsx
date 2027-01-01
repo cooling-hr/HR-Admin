@@ -78,7 +78,7 @@ import { shareText } from '../core/shareText';
 
 // بصمة البناء معروضة وقتاً بتوقيت بغداد (UTC+3 بلا توقيت صيفي) بدل الرقم الخام، ليعرف
 // المستخدم بنظرة أي نشر يعمل عنده (طلب أسامة 2026-11-30). الرقم نفسه في title للمقارنة الدقيقة.
-const APP_VERSION = 'v11.1';
+const APP_VERSION = 'v11.2';
 const BUILD_LABEL = (() => {
     const d = new Date(__BUILD_ID__ + 3 * 3600 * 1000);
     const p = (n) => String(n).padStart(2, '0');
@@ -761,6 +761,7 @@ const BUILD_LABEL = (() => {
                 availableSnapshots,
                 buildCloudBundle,
                 cancelSessionTakeover,
+                canCourses,
                 canEdit,
                 clearDevicePinLock,
                 cloudFetch,
@@ -897,11 +898,11 @@ const BUILD_LABEL = (() => {
                 twoShiftAnchorSquad,
                 useState,
             });
-            // قسم الدورات لمدير النظام وحده، بحالة وحفظ مستقلين عن حزمة الملاك. بعد useDataLayer: الدور يأتي منه
-            const courses = useCourses({ coursesIO, enabled: currentUserRole === 'admin', staff });
-            // رابط مباشر إلى تبويب المدير (#/courses) لغيره يعود به إلى الرئيسية
-            const blockedTab = !!activeNav?.section.adminOnly && currentUserRole !== 'admin';
-            // قبل الرسم، فلا تومض تبويبات القسم لغير المدير
+            // قسم الدورات للمدير ولمن مُنح خانته، بحالة وحفظ مستقلين عن حزمة الملاك. بعد useDataLayer: الصلاحية تأتي منه
+            const courses = useCourses({ coursesIO, enabled: canCourses, viewing: view === 'courses', staff, userName: currentUserName, isAdmin: currentUserRole === 'admin' });
+            // رابط مباشر إلى تبويب القسم (#/courses) لغير صاحب الصلاحية يعود به إلى الرئيسية
+            const blockedTab = !!activeNav?.section.coursesOnly && !canCourses;
+            // قبل الرسم، فلا تومض تبويبات القسم لغير صاحبها
             React.useLayoutEffect(() => { if (blockedTab) goHome(); }, [blockedTab]);
 
 
@@ -3510,8 +3511,8 @@ const BUILD_LABEL = (() => {
                     }
                 };
             }
-            // مشاركات انتهت دوراتها ولم تُسجَّل، للمدير بعد اكتمال قراءة الدورات
-            const attendanceCount = currentUserRole === 'admin' && courses.status === 'ready' ? pendingAttendance(courses.data, todayStr, staffToday).length : 0;
+            // مشاركات انتهت دوراتها ولم تُسجَّل، لصاحب القسم بعد اكتمال قراءة الدورات
+            const attendanceCount = canCourses && courses.status === 'ready' ? pendingAttendance(courses.data, todayStr, staffToday).length : 0;
             if (attendanceCount) {
                 navAlerts.courses = { count: attendanceCount, title: pendingTitle(attendanceCount), onOpen: () => openTab('courses') };
             }
@@ -3719,7 +3720,9 @@ const BUILD_LABEL = (() => {
                                 if (courses.status !== 'ready') {
                                     alert('⚠️ لم تُستبدل بيانات الدورات: البيانات الحالية لم تُحمَّل على هذا الجهاز.');
                                 } else if (window.confirm(`في الملف بيانات دورات لـ${count} منتسب. هل تستبدل الحالية؟`)) {
-                                    courses.replaceAll(data.coursesData);
+                                    courses.replaceAll(data.coursesData).then(done => {
+                                        if (!done) alert('⚠️ لم يكتمل استبدال بيانات الدورات. تحقق من الاتصال ومن قسم «الدورات».');
+                                    });
                                 }
                             }
                             setIncomingBundle(Array.isArray(data) ? null : data);
@@ -4112,7 +4115,7 @@ const BUILD_LABEL = (() => {
             const exportBackupJSON = () => {
                 try {
                     const backupData = {
-                        version: 'v11.1 Enterprise Cloud Edition',
+                        version: 'v11.2 Enterprise Cloud Edition',
                         exportDate: new Date().toISOString(),
                         staff: staff,
                         staffData: staff,
@@ -4130,8 +4133,8 @@ const BUILD_LABEL = (() => {
                         overtimeSelectedIds: overtimeIds,
                         overtimeByMonth: overtimeByMonth,
                         mergeTombstones: mergeTombstones,
-                        // قسم الدورات يُضمّ إن كان محمَّلاً فقط (للمدير)، وإلا ظهر في الملف فارغاً
-                        ...(courses.status === 'ready' ? { coursesData: courses.data } : {}),
+                        // قسم الدورات يُضمّ للمدير وحده وإن كان محمَّلاً، وإلا ظهر في الملف فارغاً
+                        ...(currentUserRole === 'admin' && courses.status === 'ready' ? { coursesData: courses.data } : {}),
                         // مرجع النسخة السحابية التي بُني عليها هذا الملف: يُقارَن قبل أي استبدال كامل
                         baseCloudUpdate: (typeof knownServerUpdateRef !== 'undefined' && knownServerUpdateRef && knownServerUpdateRef.current) ? knownServerUpdateRef.current : ''
                     };
@@ -5968,9 +5971,9 @@ return (
                     {unsavedNote && <UnsavedBanner ctx={{ exportBackupJSON, note: unsavedNote }} />}
                     <AuthViews.UpdateBanner ctx={{ updateAvailable, reloadForUpdate, isOffline, justReconnected }} />
                     {/* الشريط الجانبي والعلوي. الأقسام وتبويباتها في features/shell/navSections.js */}
-                    <SideRail ctx={{ BOC_LOGO_DATA_URI, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
+                    <SideRail ctx={{ BOC_LOGO_DATA_URI, canCourses, closeHomeZoom: () => navTab === 'home' && home.closeAll(), currentUserRole, handleLogout, isDarkTheme, navAlerts, navTab, occasion, setIsDarkTheme, setShowUserMenu, showUserMenu }} />
                     <UserMenu ctx={{ AuthViews, clearAllData, clearDevicePinLock, currentUserIdRef, currentUserName, currentUserRole, fetchAvailableSnapshots, getDevicePinLockFor, handleLogout, handleOpenUserManagement, setShowHelp, setShowRestoreCenterModal, setShowUserMenu, showUserMenu }} />
-                    <TopBar ctx={{ AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
+                    <TopBar ctx={{ canCourses, AuthViews, applyTableFilter, clearTableFilter, cloudSyncStatus, countInTable, currentUserRole, dailyReportDate, getEmployeeDailyStatus, isDarkTheme, isOffline, navAlerts, navBadges, navTab, observeNavHeight, occasion, openElement, openEmployeeIn, openGroup, openGroupNames, openHome, openRecordNames, openTab, org, setIsDarkTheme, setShowHelp, setShowSyncModal, setShowUserMenu, showUserMenu, staff: staffToday, stats: home.stats, syncStatus, tableFilter }} />
 
                     <main className="container mx-auto p-4">
                         {tableFilter && <TableFilterChip ctx={{ clearTableFilter, tableFilter }} />}
@@ -5996,7 +5999,7 @@ return (
                         ) : view === 'safety' ? (
                             <SafetyListScreen ctx={{ org, staffToday, current, search, setSearch, safetyFilter, setSafetyFilter, safetyGroupCounts, applySafetyDate, setSafetySizes, safetyUndo, setSafetyUndo, undoSafetyDate, canEdit, selectedUnit, setSelectedUnit, view: safetyView, openStaffPreview, downloadStaffExcel, openEmployeeIn }} />
                         ) : view === 'courses' ? (
-                            currentUserRole !== 'admin' ? null : activeNav.tab.sub === 'path'
+                            !canCourses ? null : activeNav.tab.sub === 'path'
                                 ? <PathScreen ctx={{ courses, staffToday, search, setSearch, view: coursesView, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote }} />
                                 : <MonthScreen ctx={{ courses, staffToday, month: coursesMonth, setMonth: setCoursesMonth, search, openEmployeeIn, deniedNote: AuthViews.editionTexts.coursesDeniedNote, org, BOC_LOGO_DATA_URI, currentUserName }} />
                         ) : navTab === 'staff' ? (
@@ -6049,7 +6052,7 @@ return (
             {/* نافذة تأكيد إعادة ضبط وتثبيت الوجبة الرئيسية */}
             {/* نافذة إدارة العطل الرسمية والأعياد */}
             {showCodesGuide && <CodesGuideModal ctx={{ timeFormCodeEdits, updateTimeFormCodeEdits, countCodeUsage, canEditCodes: canEdit('dailyReport'), codesLockedBy: lockedSections['dailyReport'] || '', setShowCodesGuide }} />}
-            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, currentUserRole, navTab, onClose: () => setShowHelp(false), org }} />}
+            {showHelp && <HelpWindow ctx={{ AuthViews, appVersion: APP_VERSION, buildLabel: BUILD_LABEL, canCourses, currentUserRole, navTab, onClose: () => setShowHelp(false), org }} />}
             {showHolidaysModal && <HolidaysModal ctx={{ upcomingHolidays, pendingHijri, confirmHijriHolidayStart, addOfficialHolidayRange, dailyReportDate, holidayRangeEnd, holidayRangeStart, officialHolidays, setHolidayRangeEnd, setHolidayRangeStart, setShowHolidaysModal, toggleOfficialHolidayDate }} />}
 
             {pendingHourlyLeave && <HourlyLeaveModal ctx={{ confirmHourlyLeave, removePendingStatus, pendingHourlyLeave, setPendingHourlyLeave }} />}
