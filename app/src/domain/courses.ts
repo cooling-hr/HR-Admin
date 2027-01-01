@@ -300,7 +300,7 @@ export const proposeMonth = (month: MonthRecord, people: CoursePerson[]): Record
         || a.gradeDate.localeCompare(b.gradeDate)
         || jobOrder.get(String(a.emp.id))! - jobOrder.get(String(b.emp.id))!);
 
-    // من يصلح لأكثر من دورة يُجلس في الأولى مكاناً
+    // من يصلح لأكثر من دورة يُجلس في الأولى مكاناً داخل الجولة الواحدة: الدرجات المستهدفة تسبق المكان
     const byPlace = [...month.courses].sort((a, b) => placeRank(a) - placeRank(b));
 
     // جولتان: من ضمن الدرجات المستهدفة للدورة، ثم من خارجها لما بقي من مقاعد
