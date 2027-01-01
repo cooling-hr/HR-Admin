@@ -33,7 +33,8 @@ export const PlanModal = ({ ctx }) => {
     const rows = React.useMemo(() => planRows(data, month, people), [data, month, people]);
     const needed = rows.filter(r => r.added || r.inside.length || r.outside.length);
     const idle = rows.filter(r => !needed.includes(r));
-    const shown = all ? [...needed, ...idle] : needed;
+    // المؤشَّرة تبقى ظاهرة ولو طُويت القائمة، وإلا أضاف «أضف» ما لا يُرى
+    const shown = all ? [...needed, ...idle] : [...needed, ...idle.filter(r => picked.has(r.course.id))];
     const chosen = rows.filter(r => !r.added && picked.has(r.course.id));
     const undated = people.filter(p => !p.manualKind && p.grade !== 1 && !p.gradeDate).length;
 
@@ -82,7 +83,7 @@ export const PlanModal = ({ ctx }) => {
                 <span className="cr-plan-what">
                     <b>{course.name}</b>
                     <span><bdi>{courseDateLabel(course.from, course.to)}</bdi> · {course.cat} · {placeLabel(course)}{course.grades && ` · الدرجات ${course.grades.replace('-', ' إلى ')}`}{course.seats > 1 && ` · المقاعد ${course.seats}`}</span>
-                    {added ? <span className="cr-plan-need">✔ مضافة إلى الشهر</span> : (
+                    {added ? <span className="cr-plan-need done"><span aria-hidden="true">✔ </span>مضافة إلى الشهر</span> : (
                         <>
                             <span className="cr-plan-need">المستحقون <bdi>{inside.length}</bdi>{inside.length > 0 && `: ${names(inside)}`}</span>
                             {outside.length > 0 && <span>ومن خارج الدرجات <bdi>{outside.length}</bdi>: {names(outside)}</span>}
@@ -108,6 +109,7 @@ export const PlanModal = ({ ctx }) => {
                             <p role="status">في «<bdi>{file.name}</bdi>»: <b><bdi>{file.rows.length}</bdi></b> دورة{file.rows.length > 0 && <>، في {monthsOf(file.rows).map(monthLabelAr).join('، ')}</>}.</p>
                             {file.repeated > 0 && <p className="cr-note">أسطر مكررة تُستورد مرة واحدة: <bdi>{file.repeated}</bdi>.</p>}
                             {data.plan.length > 0 && <p className="cr-warn">تحل محل الخطة المحفوظة (<bdi>{data.plan.length}</bdi> دورة). دورات الأشهر المضافة لا تتغير.</p>}
+                            {file.errors.length > 0 && <p className="cr-errors">لن تُستورد (<bdi>{file.errors.length}</bdi>):</p>}
                             {file.errors.length > 0 && (
                                 <ul className="cr-errors" role="alert" aria-label="أسطر لن تُستورد">
                                     {file.errors.map(x => <li key={x.key}>{x.text}</li>)}
@@ -133,13 +135,13 @@ export const PlanModal = ({ ctx }) => {
                 <div className="flex flex-wrap justify-end gap-2 px-4 py-3 border-t border-[color:var(--border)] flex-shrink-0">
                     {file ? (
                         <>
-                            <Button variant="secondary" onClick={() => setFile(null)}>إلغاء</Button>
+                            <Button variant="secondary" autoFocus onClick={() => setFile(null)}>إلغاء</Button>
                             <Button variant="primary" onClick={importPlan} disabled={!file.rows.length}>استورد</Button>
                         </>
                     ) : (
                         <>
                             <span className="me-auto">{pick}</span>
-                            <Button variant="secondary" onClick={close}>إغلاق</Button>
+                            <Button variant="secondary" autoFocus onClick={close}>إغلاق</Button>
                             {rows.length > 0 && <Button variant="primary" onClick={add} disabled={!chosen.length}>أضف <bdi>{chosen.length}</bdi></Button>}
                         </>
                     )}
