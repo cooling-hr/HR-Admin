@@ -60,7 +60,8 @@ export function createCoursesIO({ session, storedSession, fetchAs }) {
                 if (owner.uid && auth.uid !== owner.uid) return failure('network');
                 const [got, turn] = await Promise.all([read(call, 'current', { 'X-Firebase-ETag': 'true' }), read(call, 'editor')]);
                 // القاعدة تميّز الحساب لا النافذة: نافذة نُقل منها التعديل لا تحفظ
-                const holder = turn.ok ? await turn.json() : null;
+                if (!turn.ok) return failure(reasonOf(turn.status));
+                const holder = await turn.json();
                 if (holder && (holder.uid !== auth.uid || holder.tab !== owner.tab)) return failure('denied');
                 if (!got.ok) return failure(reasonOf(got.status));
                 const server = await got.json();
