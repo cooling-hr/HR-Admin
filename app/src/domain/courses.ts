@@ -657,11 +657,15 @@ export const removeApproved = (data: CoursesData, monthKey: string, courseId: st
 
 // ===== الخطة السنوية =====
 
-export const setPlan = (data: CoursesData, plan: MonthCourse[]): CoursesData => ({ ...data, plan });
-
 // مضافة إلى الشهر: الاسم والتاريخان والمكان نفسها. المعرّف لا يصلح، فالاستيراد الثاني يولّد غيره
 const sameCourse = (a: MonthCourse, b: MonthCourse): boolean =>
     norm(a.name) === norm(b.name) && a.from === b.from && a.to === b.to && norm(a.place) === norm(b.place);
+
+// السطر المكرر في الملف (ورقة إجمالية مع أوراق الأشهر) دورة واحدة
+export const uniqueCourses = (courses: MonthCourse[]): MonthCourse[] =>
+    courses.filter((c, i) => courses.findIndex(x => sameCourse(x, c)) === i);
+
+export const setPlan = (data: CoursesData, plan: MonthCourse[]): CoursesData => ({ ...data, plan: uniqueCourses(plan) });
 
 export interface PlanRow { course: MonthCourse; added: boolean; inside: CoursePerson[]; outside: CoursePerson[] }
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { getThreeName } from '../../core/arabic';
-import { courseDateLabel, planRows, saveCourses, setPlan } from '../../domain/courses';
+import { courseDateLabel, planRows, saveCourses, setPlan, uniqueCourses } from '../../domain/courses';
 import { Button } from '../../ui/Button';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { monthLabelAr } from '../../ui/MonthPicker';
@@ -45,7 +45,10 @@ export const PlanModal = ({ ctx }) => {
         setError('');
         try {
             const result = await readPlanFile(chosenFile);
-            if (result) setFile({ ...result, name: chosenFile.name });
+            if (result) {
+                const unique = uniqueCourses(result.rows);
+                setFile({ ...result, rows: unique, repeated: result.rows.length - unique.length, name: chosenFile.name });
+            }
         } catch (x) {
             setError('تعذّرت قراءة الملف. اختر ملف Excel.');
         }
@@ -78,7 +81,7 @@ export const PlanModal = ({ ctx }) => {
                 <input type="checkbox" checked={added || picked.has(course.id)} disabled={added} onChange={() => toggle(course.id)} />
                 <span className="cr-plan-what">
                     <b>{course.name}</b>
-                    <span><bdi>{courseDateLabel(course.from, course.to)}</bdi> · {course.cat} · {placeLabel(course)}{course.grades && ` · الدرجات ${course.grades.replace('-', ' إلى ')}`}</span>
+                    <span><bdi>{courseDateLabel(course.from, course.to)}</bdi> · {course.cat} · {placeLabel(course)}{course.grades && ` · الدرجات ${course.grades.replace('-', ' إلى ')}`}{course.seats > 1 && ` · المقاعد ${course.seats}`}</span>
                     {added ? <span className="cr-plan-need">✔ مضافة إلى الشهر</span> : (
                         <>
                             <span className="cr-plan-need">المستحقون <bdi>{inside.length}</bdi>{inside.length > 0 && `: ${names(inside)}`}</span>
@@ -103,6 +106,7 @@ export const PlanModal = ({ ctx }) => {
                     {file ? (
                         <>
                             <p role="status">في «<bdi>{file.name}</bdi>»: <b><bdi>{file.rows.length}</bdi></b> دورة{file.rows.length > 0 && <>، في {monthsOf(file.rows).map(monthLabelAr).join('، ')}</>}.</p>
+                            {file.repeated > 0 && <p className="cr-note">أسطر مكررة تُستورد مرة واحدة: <bdi>{file.repeated}</bdi>.</p>}
                             {data.plan.length > 0 && <p className="cr-warn">تحل محل الخطة المحفوظة (<bdi>{data.plan.length}</bdi> دورة). دورات الأشهر المضافة لا تتغير.</p>}
                             {file.errors.length > 0 && (
                                 <ul className="cr-errors" role="alert" aria-label="أسطر لن تُستورد">

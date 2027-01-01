@@ -22,13 +22,16 @@ export const planFromSheets = (sheets) => {
     const rows = [];
     const errors = [];
     let found = false;
+    const skipped = [];
     for (const sheet of sheets) {
         const head = sheet.rows.findIndex(r => (r || []).some(c => plain(c) === plain(HEADERS[0])));
-        if (head < 0) continue;
-        const titles = [...sheet.rows[head]].map(plain);
+        const titles = head < 0 ? [] : [...sheet.rows[head]].map(plain);
         const at = HEADERS.map(h => titles.indexOf(plain(h)));
-        // الاسم و«من» و«إلى» لازمة
-        if (at.slice(0, 3).some(i => i < 0)) continue;
+        // الاسم و«من» و«إلى» لازمة. والورقة التي فيها شيء ولا تُقرأ تُذكر، وإلا استُبدلت الخطة بناقصة دون علم
+        if (at.slice(0, 3).some(i => i < 0)) {
+            if (sheet.rows.some(r => (r || []).some(c => cellText(c)))) skipped.push(sheet.name);
+            continue;
+        }
         found = true;
         sheet.rows.slice(head + 1).forEach((row, i) => {
             const cells = at.map(col => col < 0 ? '' : cellText((row || [])[col]));
@@ -40,6 +43,7 @@ export const planFromSheets = (sheets) => {
         });
     }
     if (!found) errors.push({ key: 'head', text: 'لا ورقة فيها الرؤوس «اسم الدورة» و«من» و«إلى».' });
+    else errors.unshift(...skipped.map(name => ({ key: `skip:${name}`, text: `ورقة «${name}» لم تُقرأ: ليس فيها الرؤوس «اسم الدورة» و«من» و«إلى».` })));
     return { rows, errors };
 };
 
